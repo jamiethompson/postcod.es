@@ -59,6 +59,14 @@ safe merely because triggers normally reject application writes. Parent reads
 hold table locks while the stage consumes verified content. Grant pointer locks
 prevent changing a relevant current grant between admission checks and commit.
 
+Admission and reuse also independently read the complete reachable source/evidence
+closure. They check original typed input rows, stable source coordinates and facts,
+canonical evidence identities, parent DAG and exact grant union, referenced
+evidence, foreign keys, postcode key coverage, and the complete flattened L
+projection. Immutable node edges must exactly match declared dependency roles and
+keys. The engine and verifier share the evidence/lineage rules in one location;
+the verifier obtains fresh stored rows rather than trusting engine success.
+
 ## Hashes and explicit recovery
 
 Logical hashes use the C0 relation encoder: declared schema digest, ordered exact
@@ -94,3 +102,29 @@ incidents without a live database DSN. Fixture grants are explicitly registered
 by test setup; neither `lock` nor execution invents permissions. Final installed
 CLI, one/two-worker fixture, corruption/recovery and full-suite results are
 recorded with their tested commits in the PR and M2 acceptance page.
+
+## Command surface
+
+```sh
+pipeline v4 ingest --lock resolved.json --checkout "$REVIEWED_GIT_REVISION" --environment lab --root "$POSTCODES_V4_ROOT" --workers 1
+pipeline v4 build --lock resolved.json --checkout "$REVIEWED_GIT_REVISION" --environment lab --root "$POSTCODES_V4_ROOT" --workers 2
+pipeline v4 inspect --lock resolved.json --run-id "$RUN_ID" --environment lab --root "$POSTCODES_V4_ROOT"
+```
+
+DSN selection uses the existing global `--dsn` or explicit `PIPELINE_DSN`.
+`--engine postgres` is the sole execution engine. `--actor` records an operational
+actor and defaults to the authenticated database role; it confers no rights.
+`--resume RUN_ID` and `--rebuild` are mutually exclusive. Ingest stops after P/I;
+build runs the complete executable graph. Results expose each node's identity,
+semantic/lineage/physical hashes, materialization UUID, reuse/replay/recovery
+decision and output table handles/counts. Inspection rechecks current rights and
+admitted physical outputs; it never updates public views. The common command
+run UUID matches the new execution attempt and its private audit receipt.
+
+The initial complete PostgreSQL fixture run passed with two workers: 12 directory
+rows, 8 street rows, 466 lineage rows, 7 notices and 6 capabilities. The following
+one-worker run independently verified and reused every non-policy node; P was
+rechecked and replayed. Six focused store tests pass, including transactional
+rollback, expired-fence rejection, immutable incidents and equal-content replica
+recovery. The final installed CLI and wider acceptance results follow below once
+the shared candidate identity is integrated.

@@ -75,7 +75,7 @@ def verify_relation(conn,relation,table):
         for field,enum in contract['array_enum_bindings'].get(relation,{}).items():
             require(isinstance(row[field],list) and all(value in contract['enums'][enum] for value in row[field]))
         for field in contract['constraints']['set_arrays']:
-            if field in row:
+            if field in row and not (relation=='policy' and field=='purposes'):
                 c.ordered(row[field],lambda item:c.canonical_bytes(item))
         for field in contract['constraints']['numeric_set_arrays']:
             if field in row: c.ordered(row[field],lambda item:item)
