@@ -103,7 +103,17 @@ def validate_metadata(metadata):
             require(domain["street_mode"] == "status_only" and domain["evidence_completeness"] == "unavailable")
         if domain["domain"] == "BT":
             require(domain["directory"] == "denied" and domain["street_mode"] == "disabled")
-    return state, {row["domain"]: row for row in capability["domains"]}
+    domains = {row["domain"]: row for row in capability["domains"]}
+    if capability["production_scope_eligible"]:
+        standard = domains["STANDARD"]
+        require(scope["closure_digest"] is not None
+                and standard["directory"] == "supported"
+                and set(standard["territories"]) == set(DOMAIN_TERRITORIES["STANDARD"])
+                and standard["street_mode"] == "property"
+                and standard["evidence_completeness"] == "complete")
+        require(all(domain["directory_completeness"] == "complete"
+                    for domain in domains.values() if domain["directory"] == "supported"))
+    return state, domains
 
 
 def validate_row(row, postcode_norm, domain):
