@@ -40,6 +40,17 @@ These pure contracts do not acquire operational leases. Registry persistence, ex
 
 ## Fixture evidence and review corrections
 
-The targeted policy/identity suite has 25 tests. Its seven tiny local CSV members resolve to seven input IDs and a 16-node plan; no rows are materialized. Tests cover missing/extra/hash/size/count failures, traversal and an escaping symlink, repeated physical members, normalized duplicate JSON and closed nested fields, CSV header/row-width safety, pending-count resolution without source mutation, operation-time expiry/review and scoped permissions before source audit. Relocation/retrieval changes preserve all semantic IDs. Ranking-only changes preserve I–S, name-only configuration preserves U/D, and an unrelated name-source grant revision preserves U. Complete matching cache metadata produces 15 `reuse_pending_checks` decisions with physical checks still pending; a lost unlogged ancestor invalidates its descendants and integrity corruption refuses reuse.
+The targeted policy/identity suite has 27 tests. Its seven tiny local CSV members resolve to seven input IDs and a 16-node plan; no rows are materialized. Tests cover missing/extra/hash/size/count failures, traversal and an escaping symlink, repeated physical members, normalized duplicate JSON and closed nested fields, CSV header/row-width safety, pending-count resolution without source mutation, operation-time expiry/review and scoped permissions before source audit. Credential-bearing origin/terms references and unsupported CRS declarations fail. The immutable writer rejects incoherent retained preimages before creating any destination or temporary residue. Relocation/retrieval changes preserve all semantic IDs. Ranking-only changes preserve I–S, name-only configuration preserves U/D, and an unrelated name-source grant revision preserves U. Complete matching cache metadata produces 15 `reuse_pending_checks` decisions with physical checks still pending; a lost unlogged ancestor invalidates its descendants and integrity corruption refuses reuse.
 
 Quinn's independent checkpoint review found a malformed native-role scalar that escaped as `TypeError`; it now fails safely before role composition and has a regression. The review also found omitted wheel contract resources in the M1a-only checkpoint. The shared package-data declaration now includes JSON contracts and migration SQL, and missing packaged contracts raise a safe V4 error. Grace independently owns actual installed-wheel CLI and disposable-registry integration evidence; those results are reported separately from this pure/local fixture suite.
+
+Final M1a-branch verification on Python 3.15/Unicode 17 passes **112 root unittest tests** and **seven identifier pytest tests**. The unchanged offline C0 validator also passes its 13 envelope hashes, three JSON hashes, 32 rejection vectors, two positive row streams and remaining fixture/link/source checks. An additional exploratory 3,091 nested-type mutations returned no raw exceptions; this is robustness evidence, not proof that every semantically invalid input is rejected. `git diff --check` is clean. Reproduce with an isolated supported environment:
+
+```sh
+PYTHONPATH=pipeline/src:tests "$V4_PYTHON" -m unittest discover -s tests -p 'test_*.py' -v
+"$V4_PYTHON" -m pytest -q pipeline/tests
+"$V4_PYTHON" docs/spec/pipeline_v4/contracts/validate_vectors.py
+git diff --check
+```
+
+No live downloads, national processing, production migrations, candidate activation or API-serving scope were added. The original handover and the user's pre-existing V3 workflow patch remain outside these changes.

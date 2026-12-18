@@ -297,6 +297,27 @@ class LocalPlanningTests(unittest.TestCase):
             self.plan(lock, records, name="bad-cache.json")
         self.assertEqual((caught.exception.code, caught.exception.exit_code), ("cache_integrity_mismatch", 4))
 
+    def test_immutable_writer_refuses_incoherent_retained_preimages(self):
+        lock = self.resolve()
+        changed = deepcopy(lock)
+        changed["config"]["R"]["revision"] = "silently-edited"
+        with self.assertRaises(V4Error):
+            write_lock(changed, self.root / "should-not-exist.json")
+        self.assertFalse((self.root / "should-not-exist.json").exists())
+        self.assertEqual(list(self.root.glob(".v4-lock-*")), [])
+
+    def test_credentialed_references_and_unknown_crs_are_rejected(self):
+        for reference in ("https://user:password@example.invalid/terms", "https://example.invalid/terms?token=NEVER_LOG", "https://example.invalid/terms#secret"):
+            changed = deepcopy(self.spec); changed["grants"][0]["terms_uri"] = reference
+            with self.subTest(reference=reference), self.assertRaises(V4Error) as caught:
+                self.resolve(changed)
+            self.assertEqual(caught.exception.code, "schema_mismatch")
+            self.assertNotIn("NEVER_LOG", str(caught.exception))
+        changed = deepcopy(self.spec); changed["inputs"][0]["envelope"]["crs"] = "EPSG:999999"
+        with self.assertRaises(V4Error) as caught:
+            self.resolve(changed)
+        self.assertEqual(caught.exception.code, "crs_mismatch")
+
 
 class LeaseContractTests(unittest.TestCase):
     def test_attempts_are_audit_identities_and_stale_fences_fail(self):

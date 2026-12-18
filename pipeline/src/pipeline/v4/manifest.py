@@ -182,6 +182,8 @@ def validate_input(item, *, resolved):
         require(envelope[name + "_digest"] == c.canonical_digest(descriptor), detail="A retained semantic descriptor does not match its digest.")
     require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
             detail="M1 local resolution supports only declared UTF-8 CSV members; native adapters are deferred.")
+    require(envelope["crs"] is None or envelope["crs"] in ("EPSG:27700", "EPSG:4326"),
+            "crs_mismatch", "The source declares an unsupported CRS.", "Use a reviewed supported CRS declaration; never infer coordinates.")
     if not resolved:
         for name, replacement in (("bytes", 0), ("records", 0), ("member_sha256", "0" * 64)):
             if envelope[name] is None:
@@ -228,7 +230,7 @@ def audit_member(root, item):
     item["input_id"] = identity_digest(item["envelope"])
 
 
-def validate_shared(value, *, environment, resolved):
+def validate_shared(value, *, environment, resolved, check_rights=True):
     require(environment in ("lab", "production"), "target_scope_forbidden", "Unknown target environment.", "Select an explicit configured environment.", 3)
     require(value["profile"] in ("fixture", "gb_open", "v3_control"))
     c.day(value["as_of"]); c.relative_member(value["input_directory"])
@@ -253,8 +255,9 @@ def validate_shared(value, *, environment, resolved):
         identities.add(identity)
         require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
         require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
-        rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
-                        envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+        if check_rights:
+            rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
+                            envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
     require(set(grants) == {item["grant_id"] for item in value["inputs"]}, detail="Unused grant declarations are not part of a resolved input lock.")
     if value["profile"] == "gb_open":
         require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),

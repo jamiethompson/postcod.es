@@ -51,7 +51,14 @@ def write_lock(lock: dict, out: Path) -> None:
     # Publication of lock bytes is no-clobber and same-filesystem atomic. This
     # operation has no rights clock or data root: it persists a resolver result.
     c.fields(lock, RESOLVED_FIELDS)
-    require(lock["schema"] == "v4.resolved-lock/1" and lock["lock_digest"] == identity_digest(lock["lock"]))
+    require(lock["schema"] == "v4.resolved-lock/1" and lock["current_grant_state"] == "pending")
+    # Persistence is not a rights admission, but every retained preimage must be
+    # coherent before immutable bytes can be published as a resolved lock.
+    m.validate_shared(lock, environment="lab", resolved=True, check_rights=False)
+    c.ordered(lock["inputs"], lambda item: item["role"].encode())
+    c.ordered(lock["grants"], lambda grant: grant["id"].encode())
+    require(lock["lock"] == m.semantic_lock(lock) and lock["lock_digest"] == identity_digest(lock["lock"]),
+            "lock_digest_mismatch", "The lock and its retained preimages disagree.", "Persist the unchanged resolver result.")
     content = c.canonical_bytes(lock)
     temporary = None
     try:

@@ -48,6 +48,7 @@ def validate_grant(grant):
     for name in ("products", "source_releases", "roles", "fields", "territories", "environments"):
         text_set(grant[name]); require(bool(grant[name]))
     require(set(grant["products"]) <= set(PRODUCTS) and set(grant["environments"]) <= {"lab", "production"})
+    require(set(grant["territories"]) <= {"GB-ENG", "GB-SCT", "GB-WLS", "GY", "JE", "IM", "BT", "SPECIAL"})
     c.fields(grant["purposes"], " ".join(PURPOSES))
     require(all(type(value) is bool for value in grant["purposes"].values()))
     start = c.instant(grant["valid_from"])
@@ -57,7 +58,7 @@ def validate_grant(grant):
     c.digest(grant["terms_sha256"])
     try:
         terms = urlsplit(grant["terms_uri"])
-        require(terms.scheme in ("https", "fixture") and bool(terms.netloc) and not terms.username and not terms.password)
+        require(terms.scheme in ("https", "fixture") and bool(terms.netloc) and not terms.username and not terms.password and not terms.query and not terms.fragment)
     except ValueError:
         raise V4Error("schema_mismatch", "Invalid terms reference.", "Use a credential-free reviewed terms reference.") from None
 
