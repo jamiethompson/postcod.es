@@ -57,6 +57,14 @@ class FixtureAdapterTests(unittest.TestCase):
         self.assertTrue(plausible("St Peter's Road"))
         self.assertEqual(name_key("St Peter’s Road"),"ST PETER'S ROAD")
 
+    def test_name_adapters_require_positive_usrn_but_allow_ordinary_zero(self):
+        from pipeline.v4.adapters.fixture_common import integer
+        for product,row in [('lids_10',{'IDENTIFIER_1':'osgb101','IDENTIFIER_2':'0'}),
+                            ('os_open_usrn',{'usrn':'0','street_type':'1'})]:
+            with self.subTest(product=product),self.assertRaises(V4Error):parse(product,row)
+        self.assertEqual(integer('0'),0)
+        self.assertEqual(parse('os_open_usrn',{'usrn':'1','street_type':'0'})['street_type'],0)
+
 
 @unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'requires isolated PostgreSQL/PostGIS')
 class PostgresTransformTests(unittest.TestCase):
@@ -76,7 +84,7 @@ class PostgresTransformTests(unittest.TestCase):
     def tearDown(self):
         self.conn.rollback()
 
-    def run_fixture(self,mutate=None):
+    def run_fixture(self,mutate=None,request_mutation=None):
         import csv
         from pipeline.v4.engines.postgres import materialize
         from pipeline.v4.manifest import audit_member
@@ -86,10 +94,14 @@ class PostgresTransformTests(unittest.TestCase):
         from pipeline.v4.engines.common import query
         from pipeline.v4.fixtures.request import make_request,refresh_request
         from pipeline.v4.service import resolve_lock
-        fingerprint=query(self.conn,"SELECT current_setting('server_version_num')::integer postgres_version_num,public.postgis_full_version() postgis_full_version,current_setting('server_encoding') server_encoding,datcollate lc_collate,datctype lc_ctype FROM pg_database WHERE datname=current_database()")[0]
+        from pipeline.v4.engines.postgres import engine_fingerprint
+        fingerprint=engine_fingerprint(self.conn)
         spec=(refresh_request if mutate else make_request)(root,engine_fingerprint=fingerprint)
+        if request_mutation:request_mutation(spec)
         request=root/'request.json';request.write_text(json.dumps(spec))
         lock=resolve_lock(request,environment='lab',root=root)
+        from pipeline.v4.manifest import validate_execution
+        validate_execution(lock,environment='lab',engine_fingerprint=fingerprint)
         prefix='t'+hashlib.sha256(str(root).encode()).hexdigest()[:12]
         outputs={}
         def execute(stage,role,parents):
@@ -215,3 +227,96 @@ class PostgresTransformTests(unittest.TestCase):
             self.assertEqual(sorted(first['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))),
                              sorted(second['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))))
         self.assertNotEqual(first['L']['lineage'],second['L']['lineage'])
+
+    def test_narrowed_territory_scope_refuses_islands_before_retention(self):
+        def narrow(spec):spec['scope']['territories']=['GB-ENG']
+        with self.assertRaises(V4Error) as caught:self.run_fixture(request_mutation=narrow)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+
+    def test_country_unknown_property_influence_requires_full_gb_grant(self):
+        def narrow(spec):spec['grants'][0]['territories']=['GB-ENG','GY','IM','JE']
+        with self.assertRaises(V4Error) as caught:self.run_fixture(request_mutation=narrow)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+
+    def test_empty_street_decision_retains_consulted_sources(self):
+        data,_,_,_=self.run_fixture()
+        for postcode_norm in ('LN11AH','LN11AF'):
+            row=next(row for row in data['L']['directory'] if row['postcode_norm']==postcode_norm)
+            self.assertEqual(row['sources'],['lids_10','lids_11','nsul','onspd','os_open_names','os_open_usrn'])
+
+    def test_retired_assignment_keeps_history_without_vetoing_live_vote(self):
+        def mutate(root):
+            with (root/'inputs/part02.csv').open('a') as stream:stream.write('15,LN1 1AG\n')
+        data,_,_,_=self.run_fixture(mutate)
+        pairs=[row for row in data['U']['property_postcode'] if row['uprn']==15]
+        self.assertEqual({row['postcode_norm'] for row in pairs},{'LN11AB','LN11AG'})
+        self.assertTrue(all(row['eligible'] for row in pairs))
+        row=next(row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AB')
+        self.assertEqual((row['property_count'],str(row['support_share'])),(3,'1.0000'))
+        decision=next(row for row in data['R']['postcode_decision'] if row['postcode_norm']=='LN11AB')
+        self.assertEqual((decision['street_state'],decision['decision'],decision['reason_codes']),('suggested','offer',[]))
+        self.assertFalse(any(row['postcode_norm']=='LN11AG' for row in data['E']['support']))
+        self.assertFalse(any(row['postcode_norm']=='LN11AG' for row in data['L']['street']))
+        retired=next(row for row in data['D']['directory_base'] if row['postcode_norm']=='LN11AG')
+        direct_influence=next(row for row in data['E']['influence'] if row['subject_id']=='LN11AG' and row['evidence_id']==retired['evidence_ids'][0])
+        self.assertEqual(direct_influence['decision'],'included')
+        summary=next(row for row in data['E']['postcode_evidence'] if row['postcode_norm']=='LN11AB')
+        claim=next(row for row in data['E']['evidence'] if row['evidence_id']==summary['evidence_ids'][0])
+        self.assertTrue(any(parent['role']=='directory_history' for parent in claim['parents']))
+
+    def test_unresolved_external_assignment_still_withholds_live_vote(self):
+        def mutate(root):
+            with (root/'inputs/part02.csv').open('a') as stream:stream.write('15,LN1 1AZ\n')
+        data,_,_,_=self.run_fixture(mutate)
+        self.assertEqual(len(data['U']['property_postcode']),27)
+        row=next(row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AB')
+        self.assertEqual(row['property_count'],2)
+        summary=next(row for row in data['E']['postcode_evidence'] if row['postcode_norm']=='LN11AB')
+        self.assertIn('multiple_current_postcodes',summary['reason_codes'])
+        self.assertIn('temporal_uncertain',summary['reason_codes'])
+
+    def test_same_lifetime_conflicting_directory_facts_fail(self):
+        def mutate(root):
+            with (root/'inputs/directory.csv').open('a') as stream:stream.write('LN1 1AF,E92000001,202001,,600000,360000,1,,\n')
+        with self.assertRaises(V4Error) as caught:self.run_fixture(mutate)
+        self.assertEqual(caught.exception.code,'directory_lifetime_overlap')
+
+    def test_exact_directory_duplicates_retain_both_source_parents(self):
+        def mutate(root):
+            path=root/'inputs/directory.csv'
+            original=next(line for line in path.read_text().splitlines() if line.startswith('LN1 1AF,'))
+            with path.open('a') as stream:stream.write(original+'\n')
+        data,_,_,_=self.run_fixture(mutate)
+        self.assertEqual(len(data['D']['directory_base']),12)
+        row=next(row for row in data['D']['directory_base'] if row['postcode_norm']=='LN11AF')
+        claim=next(claim for claim in data['D']['evidence'] if claim['evidence_id']==row['evidence_ids'][0])
+        self.assertEqual(len(claim['parents']),2)
+        self.assertEqual(len({parent['parent_evidence_id'] for parent in claim['parents']}),2)
+        spatial=next(row for row in data['S']['spatial'] if row['segment_id']=='s1')
+        self.assertEqual(str(spatial['distance_m']),'20.000')
+
+    def test_bt_property_assignment_is_excluded_before_vote_and_lineage(self):
+        def mutate(root):
+            with (root/'inputs/part02.csv').open('a') as stream:stream.write('1,BT1 1AA\n')
+        data,_,_,_=self.run_fixture(mutate)
+        source=data['I:nsul.part02']
+        self.assertEqual(sum(row['count'] for row in source['quarantine']),1)
+        self.assertNotIn('BT1',json.dumps(source))
+        self.assertNotIn('BT1',json.dumps(data['L']['lineage']))
+        self.assertEqual(len(data['U']['property_postcode']),26)
+        aa=sorted([row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AA'],key=lambda row:row['rank'])
+        self.assertEqual([(row['property_count'],str(row['support_share'])) for row in aa],[(13,'0.9286'),(1,'0.0714')])
+        decision=next(row for row in data['R']['postcode_decision'] if row['postcode_norm']=='LN11AA')
+        self.assertEqual(decision['reason_codes'],['multiple_streets'])
+
+    def test_property_pair_inserts_are_batched_per_relation(self):
+        from unittest.mock import patch
+        from pipeline.v4.engines import support
+        original=support.insert
+        batches=[]
+        def counted(conn,tables,relation,values):
+            batches.append((relation,len(values)))
+            return original(conn,tables,relation,values)
+        with patch.object(support,'insert',side_effect=counted):self.run_fixture()
+        self.assertEqual(batches,[('property_postcode',27),('property_street',26),
+                                  ('property_postcode',26),('property_street',25)])

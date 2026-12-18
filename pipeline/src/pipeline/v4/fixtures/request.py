@@ -54,7 +54,7 @@ def _request(root, *, engine_fingerprint, refresh):
                            "products": list(PRODUCTS), "source_releases": ["synthetic-1"],
                            "roles": sorted(item["role"] for item in request["inputs"]),
                            "fields": sorted({field for item in request["inputs"] for field in item["selection"]["fields"]}),
-                           "territories": request["scope"]["territories"], "environments": ["lab"],
+                           "territories": sorted(set(request["scope"]["territories"]) | {"GB-SCT", "GB-WLS"}), "environments": ["lab"],
                            "purposes": {purpose: True for purpose in PURPOSES},
                            "valid_from": "2020-01-01T00:00:00Z", "valid_until": "2099-01-01T00:00:00Z", "review_due": "2098-01-01T00:00:00Z",
                            "reviewer": "synthetic-fixture-reviewer", "evidence_id": "golden-1-invented-inputs",

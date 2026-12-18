@@ -1,5 +1,6 @@
 """Executable fixture boundaries, independent of PostgreSQL table construction."""
 from pathlib import Path
+import tempfile
 import unittest
 
 from pipeline.v4 import capabilities, manifest
@@ -7,6 +8,54 @@ from pipeline.v4.errors import V4Error
 
 
 class FixtureContractTests(unittest.TestCase):
+    def test_executable_lock_binds_actual_family_code_and_engine(self):
+        from copy import deepcopy
+        from pipeline.v4 import canonical, service, planner
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request
+        fingerprint = {"postgres_version_num": 180001, "postgis_full_version": "unit-test-only", "server_encoding": "UTF8",
+                       "lc_collate": "C", "lc_ctype": "C"}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            generate_fixture(root)
+            request = make_request(root, engine_fingerprint=fingerprint)
+            path = root / "request.json"
+            path.write_bytes(canonical.canonical_bytes(request))
+            lock = service.resolve_lock(path, environment="lab", root=root)
+            manifest.validate_execution(lock, environment="lab", engine_fingerprint=fingerprint)
+            plan = planner.build_plan(lock, environment="lab")
+            self.assertTrue(plan["execution_supported"])
+            self.assertEqual(len(plan["nodes"]), 17)
+            nodes = {node["role"]: node for node in plan["nodes"]}
+            self.assertEqual({edge["role"] for edge in nodes["S"]["envelope"]["dependencies"]}, {"D", "E", "N"})
+            self.assertEqual({edge["role"] for edge in nodes["L"]["envelope"]["dependencies"]}, set("DUNOESR"))
+            for changed, actual in ((lock, {**fingerprint, "postgres_version_num": 180002}),
+                                    (deepcopy(lock), fingerprint)):
+                if changed is not lock:
+                    changed["transforms"]["U"]["code"][0]["sha256"] = "0" * 64
+                with self.assertRaises(V4Error) as raised:
+                    manifest.validate_execution(changed, environment="lab", engine_fingerprint=actual)
+                self.assertEqual(raised.exception.code, "semantic_dependency_mismatch")
+            mixed = deepcopy(lock)
+            mixed["transforms"]["U"] = manifest.default_transforms(lock["config"])["U"]
+            with self.assertRaises(V4Error):
+                manifest.validate_transforms(mixed["transforms"], mixed["config"])
+            for mutation, code in (("old_epoch", "temporal_alignment_unsupported"), ("old_bounds", "temporal_alignment_unsupported"), ("mapping", "unsupported_adapter"),
+                                   ("selection", "unsupported_adapter")):
+                changed = deepcopy(lock)
+                item = next(item for item in changed["inputs"] if item["envelope"]["product"] == "nsul")
+                if mutation == "old_epoch":
+                    item["envelope"]["coverage"]["source_epoch"] = "2019-11-01"
+                elif mutation == "old_bounds":
+                    item["envelope"]["coverage"].update(start="2019-01-01", end="2019-11-01")
+                elif mutation == "mapping":
+                    item["mapping"]["columns"][0]["target"] = "ignored_alias"
+                else:
+                    item["selection"]["partitions"] = ["ignored_filter"]
+                with self.subTest(mutation=mutation), self.assertRaises(V4Error) as raised:
+                    manifest.validate_execution(changed, environment="lab", engine_fingerprint=fingerprint)
+                self.assertEqual(raised.exception.code, code)
+
     def test_packaged_rules_are_the_reviewed_c0_bytes(self):
         from importlib.resources import files
         source = Path(__file__).resolve().parents[1] / "docs/spec/pipeline_v4/contracts"

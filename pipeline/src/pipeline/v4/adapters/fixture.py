@@ -30,3 +30,26 @@ def mapping(product):
     return {"schema": "v4.mapping/1", "columns": [
         {"source": name, "target": name, "type": "text", "nullable": False}
         for name in sorted(headers(product), key=lambda name: name.encode())]}
+
+
+def validate_scope(product, typed, scope, grant):
+    """Validate observed territory; never infer a GB country from an outward area."""
+    if typed.get("excluded"):
+        return
+    territory = None
+    if product == "onspd":
+        territory = {"ENG": "GB-ENG", "WLS": "GB-WLS", "SCT": "GB-SCT", "GG": "GY",
+                     "IM": "IM", "JE": "JE", "SPECIAL": "SPECIAL"}[typed["territory"]]
+    elif product == "nsul":
+        postcode_norm = typed["postcode_norm"]
+        if postcode_norm == "GIR0AA":
+            territory = "SPECIAL"
+        else:
+            territory = next((prefix for prefix in ("GY", "JE", "IM") if postcode_norm.startswith(prefix)), None)
+        if territory is None:
+            require({"GB-ENG", "GB-SCT", "GB-WLS"} <= set(grant["territories"]), "grant_scope_mismatch",
+                    "A country-unknown property assignment requires permitted influence across all GB countries.",
+                    "Use an explicitly reviewed full-GB fixture grant or provide a supported country-aware source.", 3)
+    if territory is not None:
+        require(territory in scope["territories"] and territory in grant["territories"], "grant_scope_mismatch",
+                "An observed territory falls outside the declared scope or grant.", "Review the intended source and territory scope before rebuilding.", 3)
