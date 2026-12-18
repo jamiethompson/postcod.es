@@ -43,3 +43,13 @@ retains its influencing sources. The golden answer counts and shares are
 unchanged; LN11AH/LN11AF now report the six consulted directory/property/name
 products instead of only `onspd`. No private spatial source is promoted to a
 public street vote.
+
+## Current assignments and review regressions
+
+U retains every deduplicated property/postcode pair without deciding whether a directory lifetime is current. E joins those pairs to D at the locked cutoff. Known terminated assignments do not compete with a live assignment; an assignment absent from D remains unresolved and conservatively competes. Two live assignments still withhold votes in both postcodes. E binds the assignment and directory history parents used by this classification into summary and support evidence. Historical pairs remain available for replay, while terminated directory rows have no current named support.
+
+The review mutation `15,LN1 1AG` adds one historical pair (27 total), leaves AB suggested/offer with three St Peter's Road votes and share 1.0000, and produces no AG street. The existing two-live mutation retains its 12:1 AA and three-vote ambiguous AB answers. An unresolved `15,LN1 1AZ` assignment withholds the competing AB vote and retains temporal uncertainty. The exact BT mutation `1,BT1 1AA` is excluded before source retention: quarantine reconciles the excluded row, no BT value enters source or lineage, and AA remains 13:1.
+
+Directory rows with identical lifetimes coalesce only when all typed facts agree, ignoring evidence identity. Different coordinates or any other contradictory typed fact fail `directory_lifetime_overlap`; exact duplicates retain distinct source parents. LIDS10 and Open USRN both require positive USRNs, while ordinary integer fields can still be zero.
+
+U inserts raw and final pairs once per relation: four batches of 27, 26, 26 and 25 rows in the original fixture, replacing 104 single-row calls. Each batch prepares its field list once through the existing insertion helper; there is no new cache or alternate engine path. The focused suite passes 24 tests against isolated PostgreSQL/PostGIS, including the new review cases and a regression asserting those batch sizes.

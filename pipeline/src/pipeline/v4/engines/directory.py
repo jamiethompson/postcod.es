@@ -14,6 +14,10 @@ def materialize(conn, *, node, lock, root, tables, parents):
     cutoff=lock["as_of"].replace("-","")[:6]
     # Histories with identical semantic dates are one observation with multiple
     # lawful source parents. Different intersecting intervals are a hard failure.
+    contradictory=query(conn,"""SELECT 1 FROM jsonb_array_elements(%s) r
+      GROUP BY r->>'postcode_norm',r->>'introduced_ym',r->>'terminated_ym'
+      HAVING count(DISTINCT (r-'evidence_id'))>1 LIMIT 1""",[Jsonb(records)])
+    require(not contradictory,"directory_lifetime_overlap","Directory facts conflict within one lifetime.","Review source histories before materializing.")
     overlaps=query(conn,"""WITH r AS(SELECT DISTINCT postcode_norm,introduced_ym,terminated_ym FROM
       jsonb_to_recordset(%s) x(postcode_norm text,introduced_ym text,terminated_ym text))
       SELECT 1 FROM r a JOIN r b ON a.postcode_norm=b.postcode_norm
