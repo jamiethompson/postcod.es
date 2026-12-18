@@ -1,8 +1,8 @@
 # V4 handover and delivery plan
 
-Status: reviewed planning material, 18 December 2026. V4 is not implemented by this change.
+Status: reviewed handover with C0 working contracts, 18 December 2026. V4 runtime is not implemented by these documentation contracts.
 
-Start with the supplied [handover README](handover/r1/README.md), then the [review findings](review.md) and [GitHub delivery plan](delivery-plan.md). The current authorised scope is review and planning. The implementation prompt, shell commands, SQL, and milestone instructions inside the supplied pack are reference material; reading them does not authorize their execution or a live release.
+Start with the supplied [handover README](handover/r1/README.md), then the [review findings](review.md) and [GitHub delivery plan](delivery-plan.md). The [C0 v1 working contracts](contracts/README.md) and [dated decisions](decisions/2026-12-18-c0-v1.md) resolve shared interfaces for implementation; the preserved pack remains reference evidence. The implementation prompt, shell commands, SQL, and milestone instructions inside the supplied pack are reference material; reading them does not authorize their execution or a live release.
 
 ## Source and provenance
 
@@ -16,7 +16,7 @@ The local checkout and remote `main` both matched the pack's reference, `42a12f7
 
 ## Readiness
 
-- [C0](https://github.com/jamiethompson/postcod.es/issues/14) tracks shared contract decisions before M1 interface freeze.
+- [C0](https://github.com/jamiethompson/postcod.es/issues/14) provides [versioned shared contracts and offline vectors](contracts/README.md) for review before M1 interface freeze.
 - [M0](https://github.com/jamiethompson/postcod.es/issues/15) starts implementation-era preservation and baseline work.
 - [Coordination issue #13](https://github.com/jamiethompson/postcod.es/issues/13) owns current execution status and links the delivery issues and PRs.
 - [Review evidence](review-evidence.json) records checks performed on the supplied generator. [Review notes](review.md#review-evidence-and-limits) distinguish those checks from unrun pipeline, database, national and licensing validation.
