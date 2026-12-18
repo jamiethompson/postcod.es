@@ -167,3 +167,9 @@ validation failures while reading committed relation content, including decoded
 JSON floats, are physical-integrity failures (exit 4) with quarantine and a
 separate incident. New input errors and grant failures retain their own exits.
 Seven real PostgreSQL store tests pass with the four focused review regressions.
+
+The stored numeric-set validator checks list shape and each positive signed
+64-bit USRN before ordering or uniqueness. A committed R row containing nested
+`usrns=[[]]` now fails with exit 4, exactly one integrity incident and quarantined
+admission; no raw Python type error escapes. All eight store tests pass against
+disposable PostgreSQL (15.33 seconds at this checkpoint).
