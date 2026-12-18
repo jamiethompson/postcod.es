@@ -60,8 +60,19 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Dispatch V4 before V3 parser construction: V4 must never inherit default_dsn.
+    actual = list(sys.argv[1:] if argv is None else argv)
+    if actual and actual[0] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[1:])
+    if len(actual) >= 3 and actual[0] == "--dsn" and actual[2] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[3:], dsn=actual[1])
+    if len(actual) >= 2 and actual[0].startswith("--dsn=") and actual[1] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[2:], dsn=actual[0].split("=", 1)[1])
     parser = _parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(actual)
 
     try:
         if args.command == "db" and args.db_command == "migrate":

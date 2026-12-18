@@ -8,7 +8,7 @@ material; these working documents describe the implemented revision.
 
 - [Policy, canonical identities and cache planning](policy-planning.md).
 - [Logical relations and public projection schemas](relations.md).
-- Registry, installation and CLI instructions are maintained with issue #17.
+- [Registry, installation and CLI instructions](registry-cli.md).
 
 The supported M1 surface is `pipeline v4 doctor`, `migrate`, `lock` and `plan`.
 The runtime uses the pinned Unicode 17 canonical contract. Database operations
