@@ -1,5 +1,7 @@
 # Pipeline V3 Data Model
 
+V3 boundary: the [isolated V4 M1 foundation](../pipeline_v4/m1/README.md) adds its own contracts, runtime and migration ledger. The V3 behavior, tables, defaults and canonical rules described here are unchanged; V4 identities must never be substituted for V3 hashes.
+
 ## Meta Layer
 
 ### `meta.ingest_run`
