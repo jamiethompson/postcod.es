@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 from copy import deepcopy
 from psycopg import sql
 from psycopg.rows import dict_row
@@ -39,12 +41,23 @@ def validate(conn,node,lock,tables,ancestors,*,root):
         from .adapters.fixture import parse
         item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
         manifest.audit_member(root,deepcopy(item))
+        raw=manifest.safe_path(root,item['acquisition']['path']).read_bytes()
+        require(hashlib.sha256(raw).hexdigest()==item['envelope']['member_sha256'] and len(raw)==item['envelope']['bytes'],
+                'input_digest_mismatch','Source bytes changed before typed source verification.','Restore the immutable locked member.')
         expected=[]
-        with manifest.safe_path(root,item['acquisition']['path']).open(encoding='utf-8',newline='') as stream:
+        excluded=[]
+        with io.StringIO(raw.decode('utf-8'),newline='') as stream:
             for number,native in enumerate(csv.DictReader(stream),1):
                 typed=parse(item['envelope']['product'],native)
-                if not typed.get('excluded'):
+                if typed.get('excluded'):
+                    excluded.append({'input_id':item['input_id'],'source_record':'row:'+str(number),
+                                     'rule_id':'territory_excluded','severity':'excluded','count':1,'diagnostic_reference':None})
+                else:
                     expected.append({'input_id':item['input_id'],'row_number':number,'layer':item['envelope']['layer'],'feature_id':None,'fields':{'native':native,'typed':typed}})
+        require(len(expected)+len(excluded)==item['envelope']['records'],'input_count_mismatch',
+                'Typed source reconciliation differs from the locked record count.','Restore the complete immutable member.')
+        require(sorted(map(c.canonical_bytes,read_rows(conn,tables['quarantine'])))==sorted(map(c.canonical_bytes,excluded)),
+                'provenance_broken','Typed input exclusions do not reconcile with the authorized source.','Rebuild the complete typed intake and exclusion receipts.',4)
         require(sorted(map(c.canonical_bytes,read_rows(conn,tables['source'])))==sorted(map(c.canonical_bytes,expected)),
                 'provenance_broken','Typed source rows differ from the original authorized member.','Restore the source and rebuild its typed adapter.',4)
     if not rows('evidence') and not rows('parent') and not rows('influence') and 'lineage' not in tables:
