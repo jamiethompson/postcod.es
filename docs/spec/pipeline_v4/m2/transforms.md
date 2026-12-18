@@ -56,3 +56,5 @@ U inserts raw and final pairs once per relation: four batches of 27, 26, 26 and 
 
 
 The PostgreSQL engine module owns engine fingerprint collection and normalization. The operational store re-exports these helpers, and direct transform tests import the engine module. This keeps transform validation independent of the companion executor/store package boundary without duplicating fingerprint rules.
+
+Where one evidence item serves both a direct-directory and history role, E merges those roles before constructing its single influence edge. Direct directory facts remain included in the derivation of retired outcomes. Sorted evidence identities and one explicit decision rule prevent set iteration order from selecting conflicting influence values.
