@@ -9,6 +9,8 @@ Morgan reviews critical contracts. The [C0 contracts](../contracts/README.md),
 [M1 foundation](../m1/README.md) and preserved [synthetic fixture](../handover/r1/12-fixtures.md)
 govern behavior. This page records agreed interfaces, not completed acceptance.
 
+V3 has never been in production; the whole application remains preproduction. This milestone does not carry a live V3 migration or live-user compatibility requirement.
+
 ## Direct PostgreSQL interface
 
 The engine exposes `materialize(conn, *, node, lock, root, tables, parents) -> None`.
