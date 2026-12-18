@@ -99,6 +99,8 @@ class PostgresStore:
                          (key,Jsonb(node['envelope']),node['envelope']['output_schema_digest']))
             original=conn.execute('SELECT manifest FROM v4_meta.node WHERE node_key=%s',(key,)).fetchone()[0]
             require(c.canonical_bytes(original)==c.canonical_bytes(node['envelope']),'cache_integrity_mismatch','Node key metadata conflicts with the reviewed plan.','Investigate the immutable identity.',4)
+            blocked=conn.execute('SELECT i.code FROM v4_meta.node_admission a JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s',(key,)).fetchone()
+            require(not blocked or blocked[0]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
             lease=conn.execute('SELECT expires_at>clock_timestamp() FROM v4_meta.lease WHERE node_key=%s FOR UPDATE',(key,)).fetchone()
             if lease and lease[0]: lease_conflict()
             conn.execute("UPDATE v4_meta.attempt SET state='abandoned',ended_at=clock_timestamp(),error_code='lease_expired' WHERE node_key=%s AND state='running'",(key,))
@@ -152,35 +154,46 @@ class PostgresStore:
             conn.execute('INSERT INTO v4_meta.materialization_incident(incident_id,node_key,materialization_id,code,receipt) VALUES(%s,%s,%s,%s,%s)',
                          (identifier,node_key,materialization_id,code,Jsonb(receipt)))
             if materialization_id is not None:
-                conn.execute("UPDATE v4_meta.node_admission SET state='quarantined',incident_id=%s WHERE node_key=%s AND materialization_id=%s",
+                conn.execute("UPDATE v4_meta.node_admission SET state='quarantined',incident_id=%s WHERE node_key=%s AND materialization_id=%s AND NOT EXISTS (SELECT 1 FROM v4_meta.materialization_incident i WHERE i.incident_id=node_admission.incident_id AND i.code='determinism_incident')",
                              (identifier,node_key,materialization_id))
         return identifier
 
-    def ancestor_tables(self,conn,node):
-        pending=[item['key'] for item in node['envelope']['dependencies'] if item['kind']=='node']
+    def ancestor_tables(self,conn,node,materialization_id=None):
+        if materialization_id is None:
+            pending=[(item['key'],None) for item in node['envelope']['dependencies'] if item['kind']=='node']
+        else:
+            pending=conn.execute('SELECT parent_node_key,parent_materialization_id FROM v4_meta.materialization_parent WHERE materialization_id=%s',(materialization_id,)).fetchall()
         result={}
         while pending:
-            key=pending.pop()
+            key,receipt=pending.pop()
             if key in result: continue
-            row=conn.execute("SELECT n.manifest,a.materialization_id,a.state FROM v4_meta.node n JOIN v4_meta.node_admission a USING(node_key) WHERE n.node_key=%s",(key,)).fetchone()
-            require(row and row[2]=='admitted','cache_integrity_mismatch','A required ancestor has no admitted materialization.','Inspect its incident and explicitly rebuild.',4)
-            records=conn.execute('SELECT role,table_schema,table_name FROM v4_meta.materialized_relation WHERE materialization_id=%s',(row[1],)).fetchall()
+            if receipt is None:
+                row=conn.execute("SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s",(key,)).fetchone()
+                require(row and row[1]=='admitted','cache_integrity_mismatch','A required ancestor has no admitted materialization.','Inspect its incident and explicitly rebuild.',4)
+                receipt=row[0]
+            records=conn.execute('SELECT role,table_schema,table_name FROM v4_meta.materialized_relation WHERE materialization_id=%s',(receipt,)).fetchall()
             result[key]={role:(schema,table) for role,schema,table in records}
-            pending.extend(item['key'] for item in row[0]['dependencies'] if item['kind']=='node')
+            pending.extend(conn.execute('SELECT parent_node_key,parent_materialization_id FROM v4_meta.materialization_parent WHERE materialization_id=%s',(receipt,)).fetchall())
         return result
 
-    def verified(self,conn,node,lock,_visited=None):
+    def verified(self,conn,node,lock,_visited=None,*,materialization_id=None,historical=False):
         _visited={} if _visited is None else _visited
-        if node['node_key'] in _visited: return _visited[node['node_key']]
+        visit_key=(node['node_key'],str(materialization_id),historical)
+        if visit_key in _visited: return _visited[visit_key]
         self.authorize(conn,lock)
         from .identity import identity_digest
         require(identity_digest(node['envelope'])==node['node_key'],'cache_integrity_mismatch','A node envelope differs from its full digest.','Investigate the immutable node registry.',4)
-        admission=conn.execute('''SELECT a.materialization_id,a.state,m.manifest,m.semantic_hash,m.lineage_hash,m.physical_hash
-            FROM v4_meta.node_admission a JOIN v4_meta.materialization m USING(materialization_id)
-            WHERE a.node_key=%s FOR SHARE OF a''',(node['node_key'],)).fetchone()
-        if admission is None: return None
-        identifier,state,manifest,semantic,lineage,physical_hash=admission
-        require(state=='admitted','cache_integrity_mismatch','A prior integrity incident quarantined this node.','Use explicit --rebuild to produce and compare a new physical materialization.',4)
+        current=conn.execute('SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s FOR SHARE',(node['node_key'],)).fetchone()
+        if materialization_id is None:
+            if current is None: return None
+            materialization_id=current[0]
+        blocked=conn.execute('SELECT i.code FROM v4_meta.node_admission a JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s',(node['node_key'],)).fetchone()
+        if not historical:
+            require(not blocked or blocked[0]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
+            require(current and current[1]=='admitted','cache_integrity_mismatch','A prior integrity incident quarantined this node.','Use explicit --rebuild for physical damage; investigate determinism incidents.',4)
+        admission=conn.execute('SELECT materialization_id,manifest,semantic_hash,lineage_hash,physical_hash FROM v4_meta.materialization WHERE node_key=%s AND materialization_id=%s',(node['node_key'],materialization_id)).fetchone()
+        require(admission is not None,'cache_integrity_mismatch','The exact recorded materialization is missing.','Investigate its immutable run receipt.',4)
+        identifier,manifest,semantic,lineage,physical_hash=admission
         rows=conn.execute('''SELECT role,table_schema,table_name,table_oid,schema_digest,row_count,semantic_hash,physical_hash,byte_count
             FROM v4_meta.materialized_relation WHERE materialization_id=%s ORDER BY role COLLATE "C"''',(identifier,)).fetchall()
         require([row[0] for row in rows]==sorted(physical.output_names(node['stage'])),'cache_integrity_mismatch','The committed output roster is incomplete.','Rebuild explicitly into new tables.',4)
@@ -190,7 +203,12 @@ class PostgresStore:
             present=conn.execute('SELECT to_regclass(%s)',(sql.Identifier(schema,table).as_string(conn),)).fetchone()[0]
             require(present is not None,'cache_integrity_mismatch','A committed table is missing.','Use an explicit rebuild into new tables.',4)
             conn.execute(sql.SQL('LOCK TABLE {} IN SHARE MODE').format(sql.Identifier(schema,table)))
-            value=physical.verify_relation(conn,role,(schema,table))
+            try:
+                value=physical.verify_relation(conn,role,(schema,table))
+            except V4Error as error:
+                # This boundary reads committed storage, never a new input or
+                # policy declaration. Invalid decoded JSON is physical damage.
+                raise V4Error('cache_integrity_mismatch','Stored relation content violates its canonical schema.','Preserve its receipt and explicitly rebuild physical damage.',4) from None
             expected=(oid,schema_hash,count,semantic_hash,dump_hash,size)
             actual=tuple(value[key] for key in ('table_oid','schema_digest','row_count','semantic_sha256','physical_sha256','byte_count'))
             require(actual==expected,'cache_integrity_mismatch','Committed physical content or schema differs from its retained receipt.','Use explicit --rebuild; never overwrite the original evidence.',4)
@@ -199,20 +217,24 @@ class PostgresStore:
         registered=conn.execute('SELECT manifest,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s',(node['node_key'],)).fetchone()
         require(c.canonical_bytes(registered[0])==c.canonical_bytes(node['envelope']) and registered[1:]==(semantic,lineage),
                 'cache_integrity_mismatch','The admitted replica conflicts with immutable node identity.','Investigate the retained node and materialization.',4)
-        for dependency in node['envelope']['dependencies']:
-            if dependency['kind']=='node':
-                parent=conn.execute('SELECT manifest FROM v4_meta.node WHERE node_key=%s',(dependency['key'],)).fetchone()
-                require(parent is not None,'provenance_broken','A declared parent node is missing.','Rebuild the full graph.',4)
-                self.verified(conn,{'role':dependency['role'],'stage':parent[0]['stage'],'node_key':dependency['key'],'envelope':parent[0]},lock,_visited)
+        parent_receipts=conn.execute('SELECT parent_role,parent_node_key,parent_materialization_id FROM v4_meta.materialization_parent WHERE materialization_id=%s ORDER BY parent_role COLLATE "C"',(identifier,)).fetchall()
+        expected_parents=sorted((item['role'],item['key']) for item in node['envelope']['dependencies'] if item['kind']=='node')
+        require([(role,key) for role,key,receipt in parent_receipts]==expected_parents,'provenance_broken','Recorded parent replicas differ from the pinned dependency roles.','Investigate the immutable materialization receipts.',4)
+        for role,key,receipt in parent_receipts:
+            parent=conn.execute('SELECT manifest FROM v4_meta.node WHERE node_key=%s',(key,)).fetchone()
+            require(parent is not None,'provenance_broken','A declared parent node is missing.','Rebuild the full graph.',4)
+            checked=self.verified(conn,{'role':role,'stage':parent[0]['stage'],'node_key':key,'envelope':parent[0]},lock,_visited,materialization_id=receipt,historical=historical)
+            require(checked is not None,'cache_integrity_mismatch','A recorded parent replica is unavailable.','Investigate its producing receipt.',4)
         edges=conn.execute('SELECT parent_role,parent_key FROM v4_meta.edge WHERE child_key=%s ORDER BY parent_role COLLATE "C"',(node['node_key'],)).fetchall()
         require(edges==sorted((item['role'],item['key']) for item in node['envelope']['dependencies'] if item['kind']=='node'),
                 'provenance_broken','Node dependency edges differ from the pinned identity.','Investigate the immutable graph.',4)
         from .stage_validation import validate
-        validate(conn,node,lock,{row['role']:(row['table_schema'],row['table_name']) for row in observed},self.ancestor_tables(conn,node),root=self.selected.root)
+        validate(conn,node,lock,{row['role']:(row['table_schema'],row['table_name']) for row in observed},self.ancestor_tables(conn,node,identifier),root=self.selected.root)
         result={'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'materialization_id':str(identifier),
                 'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':physical_hash,
-                'outputs':{row['role']:row for row in observed}}
-        _visited[node['node_key']]=result
+                'outputs':{row['role']:row for row in observed},'superseded':current is not None and current[0]!=identifier,
+                'admission_state':current[1] if current else 'missing'}
+        _visited[visit_key]=result
         return result
 
     def commit_materialization(self,conn,node,claim,tables,lock):
@@ -226,12 +248,18 @@ class PostgresStore:
         self.check_fence(conn,claim)
         original=conn.execute('SELECT state,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s FOR UPDATE',(node['node_key'],)).fetchone()
         mismatch=original[0]=='complete' and original[1:]!=(semantic,lineage)
-        prior=conn.execute('SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s FOR UPDATE',(node['node_key'],)).fetchone()
+        prior=conn.execute('SELECT a.materialization_id,a.state,i.code FROM v4_meta.node_admission a LEFT JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s FOR UPDATE OF a',(node['node_key'],)).fetchone()
+        require(not prior or prior[2]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
         identifier=str(uuid.uuid4())
         manifest={'schema':'v4.materialization/1','node_key':node['node_key'],'outputs':outputs,
                   'physical_encoding':'postgres-ordered-copy-binary/1','repair_of':str(prior[0]) if prior else None}
         conn.execute('''INSERT INTO v4_meta.materialization(materialization_id,node_key,run_id,try_number,semantic_hash,lineage_hash,physical_hash,manifest)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''',(identifier,node['node_key'],claim['run_id'],claim['try_number'],semantic,lineage,dump_hash,Jsonb(manifest)))
+        for dependency in node['envelope']['dependencies']:
+            if dependency['kind']=='node':
+                parent=conn.execute("SELECT materialization_id FROM v4_meta.node_admission WHERE node_key=%s AND state='admitted' FOR SHARE",(dependency['key'],)).fetchone()
+                require(parent is not None,'cache_integrity_mismatch','A consumed parent lost admission.','Rebuild the complete dependency graph.',4)
+                conn.execute('INSERT INTO v4_meta.materialization_parent VALUES(%s,%s,%s,%s)',(identifier,dependency['role'],dependency['key'],parent[0]))
         for row in outputs:
             conn.execute('INSERT INTO v4_meta.materialized_relation VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
                          (identifier,row['role'],row['table_schema'],row['table_name'],row['table_oid'],row['schema_digest'],row['row_count'],row['semantic_sha256'],row['physical_sha256'],row['byte_count']))

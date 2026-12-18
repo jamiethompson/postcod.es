@@ -121,7 +121,7 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                 # the candidate claim; worker results alone are not authority.
                 verified=[]
                 for node,previous in zip(nodes,results):
-                    checked=store.verified(conn,node,lock)
+                    checked=store.verified(conn,node,lock,materialization_id=previous['materialization_id'])
                     require(checked is not None,'cache_integrity_mismatch','A completed output lost admission.','Rebuild the complete candidate explicitly.',4)
                     checked['decision']=previous['decision']
                     verified.append(checked)
@@ -145,13 +145,13 @@ def inspect_run(dsn,selected,lock_path,run_id):
         store.authorize(conn,lock)
         run=conn.execute('SELECT state,lock_hash,resumed_from,candidate_release_id FROM v4_meta.run WHERE run_id=%s',(run_id,)).fetchone()
         require(run is not None and run[1]==lock['lock_digest'],'run_not_found','The run is missing or belongs to a different lock.','Select an authorized run for the supplied immutable lock.')
-        rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest
+        rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest,e.materialization_id
             FROM v4_meta.run_node e JOIN v4_meta.node n USING(node_key) WHERE e.run_id=%s
             ORDER BY e.node_role,e.event_id DESC''',(run_id,)).fetchall()
         results=[]
-        for role,key,decision,envelope in rows:
+        for role,key,decision,envelope,receipt in rows:
             node={'role':role,'node_key':key,'stage':envelope['stage'],'envelope':envelope}
-            result=store.verified(conn,node,lock)
+            result=store.verified(conn,node,lock,materialization_id=receipt,historical=True)
             require(result is not None,'cache_integrity_mismatch','A run output is no longer admitted.','Inspect the retained incident and rebuild explicitly.',4)
             result['decision']=decision
             results.append(result)

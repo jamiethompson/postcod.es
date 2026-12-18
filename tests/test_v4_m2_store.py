@@ -115,6 +115,25 @@ class StoreTests(unittest.TestCase):
                     with self.assertRaises(V4Error) as caught: validate(conn,node,lock,tables,{},root=root)
                 self.assertEqual(caught.exception.code,'input_digest_mismatch')
         finally: original.write_bytes(raw)
+        # A D checkpoint with directory references but no evidence rows must
+        # fail first admission, rather than relying on a downstream failure.
+        with patch('pipeline.v4.engines.directory.Evidence.flush',return_value=None):
+            with self.assertRaises(V4Error) as caught: run_lock(dsn,target,path,checkout='a'*40,workers=2)
+        self.assertEqual(caught.exception.code,'provenance_broken')
+        with store.connect() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM v4_meta.materialization m JOIN v4_meta.node n USING(node_key) WHERE n.manifest->>'stage'='D'").fetchone()[0],0)
+        # JSONB can contain floats that are forbidden by canonical JSON. This
+        # is stored damage, not a new user document error.
+        table=sql.Identifier(*tables['source'])
+        with store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET fields=%s WHERE row_number=1").format(table),(Jsonb({"bad":1.5}),))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
+        with store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
 
     def test_engine_fingerprint_and_fresh_verified_reuse(self):
         with self.store.connect() as conn:
@@ -186,6 +205,12 @@ class StoreTests(unittest.TestCase):
         second=self.commit(self.store.acquire(self.run,self.node,owner='two'))
         self.assertEqual(second['decision'],'replayed')
         self.assertEqual(first['semantic_sha256'],second['semantic_sha256'])
+        with self.store.connect() as conn: self.store.record_run_node(conn,self.run,first)
+        from pipeline.v4.executor import inspect_run
+        inspected=inspect_run(self.dsn,self.target,self.root/'lock.json',self.run)
+        self.assertEqual(inspected['nodes'][0]['materialization_id'],first['materialization_id'])
+        self.assertEqual(inspected['nodes'][0]['outputs'],first['outputs'])
+        self.assertTrue(inspected['nodes'][0]['superseded'])
         from unittest.mock import patch
         # Inject a differing output-set receipt to exercise the durable incident
         # path independently of the policy stage's exact declaration check.
@@ -196,5 +221,13 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT semantic_hash FROM v4_meta.node').fetchone()[0],first['semantic_sha256'])
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],3)
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission').fetchone()[0],'quarantined')
+            original_incident=conn.execute('SELECT incident_id FROM v4_meta.node_admission').fetchone()[0]
+        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        self.assertEqual(caught.exception.code,'determinism_incident')
+        with self.assertRaises(V4Error) as caught: self.store.acquire(self.run,self.node,owner='ordinary_policy_retry')
+        self.assertEqual(caught.exception.code,'determinism_incident')
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT incident_id FROM v4_meta.node_admission').fetchone()[0],original_incident)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0],1)
 
 if __name__=='__main__': unittest.main()

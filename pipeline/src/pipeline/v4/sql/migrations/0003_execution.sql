@@ -58,3 +58,16 @@ REVOKE ALL ON v4_meta.run_node FROM PUBLIC;
 
 -- Retain the exact unpublished candidate identity for a completed private build.
 ALTER TABLE v4_meta.run ADD COLUMN candidate_release_id v4_meta.digest REFERENCES v4_meta.release;
+
+-- Exact parent replicas consumed by each immutable physical materialization.
+CREATE TABLE v4_meta.materialization_parent (
+    materialization_id uuid REFERENCES v4_meta.materialization NOT NULL,
+    parent_role text NOT NULL, parent_node_key v4_meta.digest NOT NULL,
+    parent_materialization_id uuid NOT NULL,
+    PRIMARY KEY(materialization_id,parent_role),
+    FOREIGN KEY(parent_node_key,parent_materialization_id)
+        REFERENCES v4_meta.materialization(node_key,materialization_id)
+);
+CREATE TRIGGER materialization_parent_immutable BEFORE UPDATE OR DELETE ON v4_meta.materialization_parent
+FOR EACH ROW EXECUTE FUNCTION v4_meta.append_only();
+REVOKE ALL ON v4_meta.materialization_parent FROM PUBLIC;
