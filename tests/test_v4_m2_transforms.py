@@ -37,6 +37,14 @@ class FixtureAdapterTests(unittest.TestCase):
         with self.assertRaises(V4Error):parse('nsul',{'UPRN':'01','PCDS':'LN1 1AA'})
         with self.assertRaises(V4Error):parse('nsul',{'UPRN':'1','PCDS':'LN1 1AA','extra':'secret'})
 
+    def test_stale_exclusion_is_not_current_temporal_conflict(self):
+        from pipeline.v4.engines.ranking import decide
+        summary={'reason_codes':['temporal_mismatch'],'street_mode':'property','evidence_complete':True,'directory_status':'active',
+                 'non_geographic':None,'confirmed_streetless':None,'named_property_total':1,'property_total':2}
+        self.assertEqual(decide(summary,1)['street_state'],'suggested')
+        summary['reason_codes']=['temporal_uncertain']
+        self.assertEqual(decide(summary,1)['street_state'],'ambiguous')
+
 
 @unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'requires isolated PostgreSQL/PostGIS')
 class PostgresTransformTests(unittest.TestCase):
@@ -47,7 +55,7 @@ class PostgresTransformTests(unittest.TestCase):
         cls.cluster=postgres(Path(os.environ['V4_TEST_POSTGRES_BIN']))
         cls.lab=cls.cluster.__enter__()
         cls.conn=psycopg.connect(cls.lab['dsn'])
-        cls.conn.execute('CREATE EXTENSION postgis');cls.conn.execute('CREATE SCHEMA v4_work');cls.conn.commit()
+        cls.conn.execute('CREATE EXTENSION postgis');cls.conn.execute('CREATE SCHEMA v4_work');cls.conn.execute('SET search_path=pg_catalog');cls.conn.commit()
 
     @classmethod
     def tearDownClass(cls):
@@ -63,19 +71,13 @@ class PostgresTransformTests(unittest.TestCase):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
         root=Path(temp.name);legacy=json.loads(generate_fixture(root).read_text())
         if mutate:mutate(root)
-        grant={'id':'fixture-local','products':[],'attribution':'Synthetic fixture.','terms_uri':'fixture://terms/local'}
-        lock={'profile':'fixture','as_of':legacy['as_of'],'scope':{'complete':True},'grants':[grant],
-              'policy':{'observations_enabled':False},'config':{'N':{'parameters':{'aliases':[]}},'S':{'parameters':{'radius_m':'150.000'}}},'inputs':[]}
-        for source in legacy['inputs']:
-            for member in source['files']:
-                product=member['role'] if source['source']=='os_open_lids' else source['source']
-                grant['products'].append(product)
-                item={'role':product+'.'+member['role'],'grant_id':'fixture-local','acquisition':{'path':'inputs/'+member['member'],'expected_header':member['header']},
-                    'envelope':{'schema':'v4.input/1','publisher':'fixture','product':product,'source_release':'synthetic-1','role':member['role'],'member':member['member'],
-                    'member_sha256':None,'bytes':None,'records':None,'format':'csv','encoding':'utf-8','layer':None,'crs':member['crs'],
-                    'coverage':{'start':None,'end':None,'source_epoch':None},'selection_digest':'1'*64,'parser_digest':'2'*64,'mapping_digest':'3'*64}}
-                audit_member(root,item);lock['inputs'].append(item)
-        grant['products']=sorted(set(grant['products']))
+        from pipeline.v4.engines.common import query
+        from pipeline.v4.fixtures.request import make_request,refresh_request
+        from pipeline.v4.service import resolve_lock
+        fingerprint=query(self.conn,"SELECT current_setting('server_version_num')::integer postgres_version_num,public.postgis_full_version() postgis_full_version,current_setting('server_encoding') server_encoding,datcollate lc_collate,datctype lc_ctype FROM pg_database WHERE datname=current_database()")[0]
+        spec=(refresh_request if mutate else make_request)(root,engine_fingerprint=fingerprint)
+        request=root/'request.json';request.write_text(json.dumps(spec))
+        lock=resolve_lock(request,environment='lab',root=root)
         prefix='t'+hashlib.sha256(str(root).encode()).hexdigest()[:12]
         outputs={}
         def execute(stage,role,parents):
@@ -84,14 +86,18 @@ class PostgresTransformTests(unittest.TestCase):
             outputs[role]=tables
             # Every actual relation is encodable under the frozen typed contract.
             from pipeline.v4.engines.common import rows
-            for name,ref in tables.items():relation_bytes(relation_schema(name),[list(row.values()) for row in rows(self.conn,ref)])
+            for name,ref in tables.items():
+                schema=relation_schema(name)
+                encoded=[[str(row[field['name']]) if field['type'].startswith('decimal:') and row[field['name']] is not None else row[field['name']]
+                          for field in schema['fields']] for row in rows(self.conn,ref)]
+                relation_bytes(schema,encoded)
         for item in lock['inputs']:execute('I','I:'+item['role'],[])
         roles=list(outputs)
         execute('D','D',[role for role in roles if role.startswith('I:onspd.')])
         execute('U','U',[role for role in roles if role.startswith(('I:nsul.','I:lids_11.'))])
         execute('N','N',[role for role in roles if role.startswith(('I:lids_10.','I:os_open_usrn.','I:os_open_names.','I:os_open_roads.'))])
         execute('O','O',[]);execute('E','E',['D','U','N','O']);execute('S','S',['D','E','N']);execute('R','R',['E','S'])
-        # L helper is integrated once the shared capability contract lands.
+        execute('L','L',['D','U','N','O','E','S','R'])
         from pipeline.v4.engines.common import rows
         return {stage:{name:rows(self.conn,ref) for name,ref in result.items()} for stage,result in outputs.items()},lock,outputs,root
 
@@ -110,6 +116,11 @@ class PostgresTransformTests(unittest.TestCase):
         from pipeline.v4.engines.projection import lineage_rows
         closure=lineage_rows(self.conn,lock,{stage:outputs[stage] for stage in ['D','U','N','O','E','S','R']})
         self.assertGreater(len(closure),100)
+        self.assertEqual(len(data['L']['directory']),12);self.assertEqual(len(data['L']['street']),8)
+        self.assertEqual(sum(row['decision']=='prefill' for row in data['L']['directory']),0)
+        self.assertEqual(sum(row['multi_street'] for row in data['L']['directory']),3)
+        self.assertEqual(sum(row['status']=='active' for row in data['L']['directory']),11)
+        self.assertTrue(all(row['post_town'] is None and row['locality'] is None for row in data['L']['directory']))
 
     def test_cross_postcode_assignment_withholds_both_votes(self):
         def mutate(root):
@@ -122,3 +133,47 @@ class PostgresTransformTests(unittest.TestCase):
         self.assertFalse(decisions['LN11AB']['multi_street'])
         aa=sorted([row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AA'],key=lambda row:row['rank'])
         self.assertEqual([(row['property_count'],str(row['support_share'])) for row in aa],[(12,'0.9231'),(1,'0.0769')])
+
+    def test_multiple_current_usrns_keep_denominator_and_remove_vote(self):
+        def mutate(root):
+            with (root/'inputs/lids_11.csv').open('a') as stream:stream.write('1,102\n')
+        data,_,_,_=self.run_fixture(mutate)
+        summary=next(row for row in data['E']['postcode_evidence'] if row['postcode_norm']=='LN11AA')
+        self.assertEqual((summary['property_total'],summary['named_property_total'],summary['unresolved_property_total']),(14,13,1))
+        self.assertIn('multiple_current_usrns',summary['reason_codes'])
+
+    def test_new_permitted_name_changes_unnamed_street(self):
+        def mutate(root):
+            with (root/'inputs/lids_10.csv').open('a') as stream:stream.write('osgb106,106\n')
+            with (root/'inputs/names.csv').open('a') as stream:stream.write('osgb106,Named Road,New Road,LN1\n')
+        data,_,_,_=self.run_fixture(mutate)
+        row=next(row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AH')
+        self.assertEqual((row['display_name'],row['property_count'],str(row['support_share'])),('New Road',1,'1.0000'))
+        self.assertEqual(len(data['U']['property_postcode']),26)
+
+    def test_equal_size_link_edit_changes_street_not_property_total(self):
+        def mutate(root):
+            path=root/'inputs/lids_11.csv';raw=path.read_bytes();before=path.stat()
+            for uprn in (15,16,17):raw=raw.replace(f'{uprn},103'.encode(),f'{uprn},102'.encode())
+            self.assertEqual(len(raw),before.st_size);path.write_bytes(raw);os.utime(path,ns=(before.st_atime_ns,before.st_mtime_ns))
+        data,_,_,_=self.run_fixture(mutate)
+        row=next(row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AB')
+        self.assertEqual((row['display_name'],row['usrns'],row['property_count']),('Park Street',[102],3))
+
+    def test_spatial_boundary_and_low_quality_are_not_public_choices(self):
+        def boundary(root):
+            path=root/'inputs/roads.csv';path.write_text(path.read_text().replace('500020','500150'))
+        data,_,_,_=self.run_fixture(boundary)
+        self.assertTrue(any(row['segment_id']=='s1' and str(row['distance_m'])=='150.000' for row in data['S']['spatial']))
+        self.assertFalse(any(row['postcode_norm']=='LN11AF' for row in data['L']['street']))
+        def low_quality(root):
+            path=root/'inputs/directory.csv';path.write_text(path.read_text().replace('500000,360000,1','500000,360000,6'))
+        data,_,_,_=self.run_fixture(low_quality)
+        self.assertEqual(data['S']['spatial'],[])
+
+    def test_invalid_geometry_error_does_not_echo_source(self):
+        def mutate(root):
+            path=root/'inputs/roads.csv';path.write_text(path.read_text().replace('LINESTRING(500020 359990,500020 360010)','private-invalid-geometry'))
+        with self.assertRaises(V4Error) as caught:self.run_fixture(mutate)
+        self.assertEqual(caught.exception.code,'geometry_invalid')
+        self.assertNotIn('private-invalid',str(caught.exception))
