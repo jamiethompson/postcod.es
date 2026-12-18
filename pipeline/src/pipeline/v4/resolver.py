@@ -1,6 +1,7 @@
 """Pure consumer decisions over one caller-owned, authorised read snapshot."""
 from copy import deepcopy
 from decimal import Decimal
+from functools import cache
 import re
 
 from . import canonical as c
@@ -13,6 +14,13 @@ STATE_FIELDS = "schema environment generation availability active_release_id dat
 CAPABILITY_FIELDS = "schema contract_digest policy_digest routing_digest profile as_of scope domains prefill production_scope_eligible"
 DOMAIN_FIELDS = "domain territories directory directory_completeness absence_claims street_mode evidence_completeness coverage_evidence_digest reason_codes"
 ROW_FIELDS = "postcode directory_status territory street_state decision streets reason_codes"
+
+
+@cache
+def consumer_enums():
+    """Installed contract constants only; release and policy facts stay uncached."""
+    enums = relation_bundle()["enums"]
+    return frozenset(enums["public_reason"]), frozenset(enums["street_state"])
 
 
 def normalize_postcode(value):
@@ -65,14 +73,17 @@ def validate_metadata(metadata):
     require(type(capability["production_scope_eligible"]) is bool)
     if capability["profile"] != "gb_open" or scope["kind"] != "national":
         require(capability["production_scope_eligible"] is False)
-    require(capability["profile"] != "fixture" or scope["kind"] == "fixture")
+    require((capability["profile"] == "fixture") == (scope["kind"] == "fixture"))
+    if state["environment"] == "production":
+        require(capability["profile"] == "gb_open" and scope["kind"] == "national"
+                and capability["production_scope_eligible"] is True)
     require(isinstance(capability["domains"], list))
     c.ordered(capability["domains"], lambda row: row["domain"])
     require({row["domain"] for row in capability["domains"]} == set(DOMAIN_TERRITORIES))
     for domain in capability["domains"]:
         c.fields(domain, DOMAIN_FIELDS)
         text_set(domain["territories"]); text_set(domain["reason_codes"])
-        require(set(domain["reason_codes"]) <= set(relation_bundle()["enums"]["public_reason"]))
+        require(set(domain["reason_codes"]) <= consumer_enums()[0])
         require(set(domain["territories"]) <= set(DOMAIN_TERRITORIES[domain["domain"]]))
         require(domain["directory"] in ("supported", "disabled", "denied"))
         require(domain["directory_completeness"] in ("complete", "incomplete", "unavailable"))
@@ -88,6 +99,8 @@ def validate_metadata(metadata):
         if domain["absence_claims"]:
             require(scope["kind"] == "national" and domain["directory"] == "supported"
                     and domain["directory_completeness"] == "complete" and domain["coverage_evidence_digest"] is not None)
+        if domain["domain"] in ("GY", "IM", "JE", "SPECIAL") and domain["directory"] == "supported":
+            require(domain["street_mode"] == "status_only" and domain["evidence_completeness"] == "unavailable")
         if domain["domain"] == "BT":
             require(domain["directory"] == "denied" and domain["street_mode"] == "disabled")
     return state, {row["domain"]: row for row in capability["domains"]}
@@ -99,10 +112,10 @@ def validate_row(row, postcode_norm, domain):
     require(row["directory_status"] in ("active", "terminated"))
     expected = {"SPECIAL"} if domain["domain"] == "SPECIAL" else set(domain["territories"])
     require(row["territory"] in expected)
-    enums = relation_bundle()["enums"]
-    require(row["street_state"] in enums["street_state"] and row["decision"] in ("manual", "offer", "prefill"))
+    public_reasons, street_states = consumer_enums()
+    require(row["street_state"] in street_states and row["decision"] in ("manual", "offer", "prefill"))
     text_set(row["reason_codes"])
-    require(set(row["reason_codes"]) <= set(enums["public_reason"]))
+    require(set(row["reason_codes"]) <= public_reasons)
     require(isinstance(row["streets"], list) and row["decision"] != "prefill")
     shares = Decimal(0)
     for rank, street in enumerate(row["streets"], 1):

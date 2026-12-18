@@ -107,3 +107,51 @@ class ResolverTests(unittest.TestCase):
         row["street_state"] = "ambiguous"
         row["streets"][0]["usrn"] = str(2**63)
         self.assertEqual(resolve()["result"], "unavailable")
+
+    def test_contradictory_environment_and_status_only_capabilities_refuse_membership(self):
+        case = next(case for case in self.cases if case["id"] == "active_no_link")
+        for mutation in ("production_fixture", "production_ineligible", "profile_scope", "GY", "IM", "JE", "SPECIAL"):
+            with self.subTest(mutation=mutation):
+                metadata = oracle_metadata(case)
+                capability = metadata["capabilities"]
+                if mutation == "production_fixture":
+                    capability["profile"] = "fixture"
+                    capability["scope"]["kind"] = "fixture"
+                    for domain in capability["domains"]:
+                        domain["absence_claims"] = False
+                    metadata["state"]["environment"] = "production"
+                elif mutation == "production_ineligible":
+                    metadata["state"]["environment"] = "production"
+                elif mutation == "profile_scope":
+                    capability["scope"]["kind"] = "fixture"
+                else:
+                    domain = next(domain for domain in capability["domains"] if domain["domain"] == mutation)
+                    domain.update(street_mode="property", evidence_completeness="complete")
+                metadata["state"]["capability_digest"] = c.canonical_digest(capability)
+                result = resolve_postcode(case["input"], read_metadata=lambda: metadata,
+                    read_row=lambda *_: self.fail("contradictory metadata must not query membership"))
+                self.assertEqual(result["result"], "unavailable")
+
+    def test_repeated_lookup_uses_installed_constants_but_rechecks_policy(self):
+        from unittest.mock import patch
+        from pipeline.v4 import capabilities, resolver
+        case = next(case for case in self.cases if case["id"] == "active_no_link")
+        metadata = oracle_metadata(case)
+        # Warm immutable package constants, then reject any package reads.
+        resolver.consumer_enums()
+        capabilities.contract_digest()
+        capabilities.rule_digest("territories-v1.md")
+        reads = []
+        def read_metadata():
+            reads.append("metadata")
+            return metadata
+        with patch("pipeline.v4.capabilities.files", side_effect=AssertionError("repeated rule read")), \
+             patch("pipeline.v4.relations.files", side_effect=AssertionError("repeated schema read")):
+            for _ in range(2):
+                result = resolve_postcode(case["input"], read_metadata=read_metadata, read_row=lambda *_: case["row"])
+                self.assertEqual(result["result"], "available")
+            metadata["policy_validated"] = False
+            result = resolve_postcode(case["input"], read_metadata=read_metadata,
+                read_row=lambda *_: self.fail("revoked policy must not query membership"))
+            self.assertEqual(result["result"], "unavailable")
+        self.assertEqual(reads, ["metadata"] * 3)

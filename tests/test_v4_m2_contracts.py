@@ -40,12 +40,14 @@ class FixtureContractTests(unittest.TestCase):
             mixed["transforms"]["U"] = manifest.default_transforms(lock["config"])["U"]
             with self.assertRaises(V4Error):
                 manifest.validate_transforms(mixed["transforms"], mixed["config"])
-            for mutation, code in (("old_epoch", "temporal_alignment_unsupported"), ("mapping", "unsupported_adapter"),
+            for mutation, code in (("old_epoch", "temporal_alignment_unsupported"), ("old_bounds", "temporal_alignment_unsupported"), ("mapping", "unsupported_adapter"),
                                    ("selection", "unsupported_adapter")):
                 changed = deepcopy(lock)
                 item = next(item for item in changed["inputs"] if item["envelope"]["product"] == "nsul")
                 if mutation == "old_epoch":
                     item["envelope"]["coverage"]["source_epoch"] = "2019-11-01"
+                elif mutation == "old_bounds":
+                    item["envelope"]["coverage"].update(start="2019-01-01", end="2019-11-01")
                 elif mutation == "mapping":
                     item["mapping"]["columns"][0]["target"] = "ignored_alias"
                 else:
