@@ -53,3 +53,6 @@ The review mutation `15,LN1 1AG` adds one historical pair (27 total), leaves AB 
 Directory rows with identical lifetimes coalesce only when all typed facts agree, ignoring evidence identity. Different coordinates or any other contradictory typed fact fail `directory_lifetime_overlap`; exact duplicates retain distinct source parents. LIDS10 and Open USRN both require positive USRNs, while ordinary integer fields can still be zero.
 
 U inserts raw and final pairs once per relation: four batches of 27, 26, 26 and 25 rows in the original fixture, replacing 104 single-row calls. Each batch prepares its field list once through the existing insertion helper; there is no new cache or alternate engine path. The focused suite passes 24 tests against isolated PostgreSQL/PostGIS, including the new review cases and a regression asserting those batch sizes.
+
+
+The PostgreSQL engine module owns engine fingerprint collection and normalization. The operational store re-exports these helpers, and direct transform tests import the engine module. This keeps transform validation independent of the companion executor/store package boundary without duplicating fingerprint rules.

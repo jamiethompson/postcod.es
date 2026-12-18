@@ -15,23 +15,7 @@ from .errors import V4Error, require
 from . import materialization as physical
 from .registry import connection, current_grants, inspect
 from .service import validate_lock
-
-
-def engine_fingerprint(conn):
-    """Exact tested engine settings bound by executable transform descriptors."""
-    ext_schema=conn.execute("SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'").fetchone()
-    require(ext_schema is not None,'prerequisite_unsupported','PostGIS must be installed.','Install the supported lab extension.')
-    postgis=conn.execute(sql.SQL('SELECT {}.postgis_full_version()').format(sql.Identifier(ext_schema[0]))).fetchone()[0]
-    postgis=normalize_postgis_version(postgis)
-    settings=conn.execute("SELECT current_setting('server_version_num')::int,current_setting('server_encoding'),datcollate,datctype FROM pg_catalog.pg_database WHERE datname=current_database()").fetchone()
-    return {'postgres_version_num':settings[0],'postgis_full_version':postgis,'server_encoding':settings[1],
-            'lc_collate':settings[2],'lc_ctype':settings[3]}
-
-
-def normalize_postgis_version(value):
-    # These two PROJ fields describe local installation/cache locations, not
-    # transform semantics. Preserve all versions, feature flags and endpoints.
-    return re.sub(r'\s+(?:USER_WRITABLE_DIRECTORY|DATABASE_PATH)=.*?(?=\s+[A-Z_]+=|"|$)','',value)
+from .engines.postgres import engine_fingerprint, normalize_postgis_version
 
 
 def lease_conflict():
