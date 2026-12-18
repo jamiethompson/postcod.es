@@ -94,7 +94,7 @@ class PostgresTransformTests(unittest.TestCase):
         from pipeline.v4.engines.common import query
         from pipeline.v4.fixtures.request import make_request,refresh_request
         from pipeline.v4.service import resolve_lock
-        from pipeline.v4.store import engine_fingerprint
+        from pipeline.v4.engines.postgres import engine_fingerprint
         fingerprint=engine_fingerprint(self.conn)
         spec=(refresh_request if mutate else make_request)(root,engine_fingerprint=fingerprint)
         if request_mutation:request_mutation(spec)
