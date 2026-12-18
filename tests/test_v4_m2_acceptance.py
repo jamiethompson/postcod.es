@@ -4,7 +4,7 @@ Reference checks exercise invented CSVs and a small SQLite join. The separately
 enabled PostgreSQL tests exercise the real installed CLI and typed node outputs.
 """
 from collections import defaultdict
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from copy import deepcopy
 import csv
 from decimal import Decimal
@@ -77,7 +77,7 @@ def generate_reference(root):
 
 def reference_memberships(root):
     """Small independent relational control; no production helpers or hashing."""
-    with sqlite3.connect(":memory:") as conn:
+    with closing(sqlite3.connect(":memory:")) as conn:
         conn.executescript("""
             CREATE TABLE property_postcode(uprn INTEGER, postcode_norm TEXT);
             CREATE TABLE property_street(uprn INTEGER, usrn INTEGER);
@@ -188,6 +188,82 @@ class FixtureExpectationTests(unittest.TestCase):
         self.assertEqual(sorted(reference_memberships(self.root)[3]), expected_votes(GOLDEN_STREETS))
 
 
+class ResolutionAcceptanceTests(unittest.TestCase):
+    """Independent read-boundary oracles; they never activate fixture data."""
+
+    def metadata(self, *, complete_absence=False):
+        from pipeline.v4 import canonical as canonical
+        from pipeline.v4.capabilities import fixture_capabilities
+        capabilities = fixture_capabilities({"profile": "fixture", "scope": {"kind": "fixture", "complete": True},
+            "policy": {}, "as_of": "2026-11-30"}, coverage_evidence_digest="a" * 64)
+        if complete_absence:
+            # A pure national-complete oracle, never an executable fixture lock.
+            capabilities["profile"] = "gb_open"
+            capabilities["scope"]["kind"] = "national"
+            next(row for row in capabilities["domains"] if row["domain"] == "STANDARD")["absence_claims"] = True
+        release_id = "b" * 64
+        state = {"schema": "v4.active-state/1", "environment": "lab", "generation": 1, "availability": "available",
+                 "active_release_id": release_id, "dataset_version": "v4_" + release_id[:24],
+                 "capability_digest": canonical.canonical_digest(capabilities), "verification_receipt_id": "c" * 64,
+                 "effective_policy_digest": "d" * 64, "health": "healthy", "eligibility": "eligible",
+                 "reason_codes": [], "revocation_receipt_id": None}
+        return {"state": state, "capabilities": capabilities, "policy_validated": True}
+
+    @staticmethod
+    def row():
+        return {"postcode": "LN1 1AB", "directory_status": "active", "territory": "ENG", "street_state": "suggested",
+                "decision": "offer", "reason_codes": [], "streets": [{"rank": 1, "name": "St Peter's Road", "usrn": "103",
+                "confidence": "medium", "support_share": "1.0000"}]}
+
+    def test_invalid_and_bt_inputs_do_not_read_metadata_or_membership(self):
+        from pipeline.v4.resolver import resolve_postcode
+        def forbidden(*arguments):
+            self.fail("Routing must precede both metadata and membership reads")
+        for value in (None, 123, "LN1_1AB", "ＬＮ１１ＡＢ", "LN1\t1AB", "A" * 33):
+            with self.subTest(value=value):
+                result = resolve_postcode(value, read_metadata=forbidden, read_row=forbidden)
+                self.assertEqual((result["result"], result["reason_codes"], result["dataset_version"]),
+                                 ("invalid_format", ["invalid_format"], None))
+        responses = [resolve_postcode(value, read_metadata=forbidden, read_row=forbidden)
+                     for value in ("bt1 1aa", " BT99 9ZZ ")]
+        self.assertEqual(responses[0], responses[1])
+        self.assertEqual(responses[0], {"schema": "v4.resolution/1", "result": "unsupported", "postcode": None,
+            "directory_status": None, "territory": None, "street_state": None, "decision": "manual", "streets": [],
+            "reason_codes": ["unsupported_territory"], "dataset_version": None})
+
+    def test_fixture_absence_complete_oracle_absence_and_unavailable_state_are_distinct(self):
+        from pipeline.v4.resolver import resolve_postcode
+        fixture = self.metadata()
+        complete = self.metadata(complete_absence=True)
+        incomplete = resolve_postcode("LN1 1AZ", read_metadata=lambda: fixture, read_row=lambda *_: None)
+        unknown = resolve_postcode("LN1 1AZ", read_metadata=lambda: complete, read_row=lambda *_: None)
+        self.assertEqual((incomplete["result"], incomplete["reason_codes"]), ("incomplete", ["incomplete_coverage"]))
+        self.assertEqual((unknown["result"], unknown["reason_codes"]), ("unknown", ["not_in_release"]))
+        fixture["state"]["health"] = "unknown"
+        unavailable = resolve_postcode("LN1 1AZ", read_metadata=lambda: fixture,
+                                       read_row=lambda *_: self.fail("Unavailable metadata must not query membership"))
+        self.assertEqual((unavailable["result"], unavailable["reason_codes"], unavailable["dataset_version"]),
+                         ("unavailable", ["lookup_unavailable"], None))
+
+    def test_one_rounded_zero_share_does_not_remove_a_positive_score_candidate(self):
+        from pipeline.v4.resolver import resolve_postcode
+        row = self.row()
+        row.update(street_state="ambiguous", reason_codes=["multiple_streets"])
+        row["streets"].append({"rank": 2, "name": "Rare Street", "usrn": "102", "confidence": "medium", "support_share": "0.0000"})
+        result = resolve_postcode("LN1 1AB", read_metadata=self.metadata, read_row=lambda *_: row)
+        self.assertEqual(result["result"], "available")
+        self.assertEqual(result["streets"], row["streets"])
+        self.assertEqual(result["decision"], "offer")
+
+    def test_two_visible_choices_cannot_be_labelled_suggested(self):
+        from pipeline.v4.resolver import resolve_postcode
+        row = self.row()
+        row["streets"][0]["support_share"] = "0.5000"
+        row["streets"].append({"rank": 2, "name": "Park Street", "usrn": "102", "confidence": "medium", "support_share": "0.5000"})
+        result = resolve_postcode("LN1 1AB", read_metadata=self.metadata, read_row=lambda *_: row)
+        self.assertEqual((result["result"], result["reason_codes"]), ("unavailable", ["lookup_unavailable"]))
+
+
 @unittest.skipUnless(os.environ.get("V4_TEST_POSTGRES_BIN"),
                      "Set V4_TEST_POSTGRES_BIN for owned PostgreSQL M2 acceptance")
 class PostgresAcceptanceTests(unittest.TestCase):
@@ -220,7 +296,8 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected_exit, result.stdout)
         document = json.loads(result.stdout)
         self.assertEqual(document["schema"], "v4.command/1")
-        self.assertIsNone(document["release_id"])
+        if command not in ("build", "inspect") or expected_exit:
+            self.assertIsNone(document["release_id"])
         return document
 
     def fixture(self, name):
@@ -294,6 +371,9 @@ class PostgresAcceptanceTests(unittest.TestCase):
         result = document["result"]
         self.assertFalse(result["published"])
         self.assertEqual(document["run_id"], result["run_id"])
+        self.assertEqual(document["release_id"], result["release_id"])
+        self.assertRegex(result["release_id"], r"^[0-9a-f]{64}$")
+        self.assertEqual(result["dataset_version"], "v4_" + result["release_id"][:24])
         return result
 
     def rows(self, case, outputs, relation):
@@ -371,19 +451,108 @@ class PostgresAcceptanceTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT count(*) FROM api_v4.postcode_lookup").fetchone()[0], 0)
             self.assertEqual(conn.execute("SELECT count(*) FROM api_v4.postcode_street_lookup").fetchone()[0], 0)
 
+    def assert_lineage(self, case, result, lock):
+        """Reconstruct hashes/parent closure independently of engine validators."""
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                              separators=(",", ":")).encode("utf-8")).hexdigest()
+        lineage = self.rows(case, result["outputs"], "lineage")
+        self.assertEqual(len({row["record_id"] for row in lineage}), len(lineage))
+        evidence = {row["subject_id"]: row for row in lineage if row["kind"] == "evidence"}
+        self.assertTrue(evidence)
+        parents = defaultdict(list)
+        for row in lineage:
+            self.assertEqual(row["record_id"], digest({"schema": "v4.lineage-record/1",
+                             **{field: value for field, value in row.items() if field != "record_id"}}))
+            if row["kind"] == "parent":
+                self.assertIn(row["subject_id"], evidence)
+                self.assertEqual(len(row["parent_ids"]), 1)
+                self.assertIn(row["parent_ids"][0], evidence)
+                parents[row["subject_id"]].append({"role": row["parent_role"],
+                                                   "parent_evidence_id": row["parent_ids"][0]})
+        grants = {grant["id"]: digest(grant) for grant in lock["grants"]}
+        inputs = {item["input_id"]: item for item in lock["inputs"]}
+        native_rows = {}
+        for input_id, item in inputs.items():
+            with (case["root"] / item["acquisition"]["path"]).open(encoding="utf-8", newline="") as stream:
+                for row_number, row in enumerate(csv.DictReader(stream), 1):
+                    native_rows[(input_id, "row:" + str(row_number))] = row
+        seen_source_rows = set()
+        visited, visiting = set(), set()
+        def visit(identifier):
+            self.assertNotIn(identifier, visiting, "A provenance cycle was admitted")
+            if identifier in visited:
+                return
+            visiting.add(identifier)
+            row = evidence[identifier]
+            edges = sorted(parents[identifier], key=lambda parent: (parent["role"].encode("utf-8"), parent["parent_evidence_id"]))
+            self.assertEqual(len(edges), len({(parent["role"], parent["parent_evidence_id"]) for parent in edges}))
+            self.assertEqual(row["parent_ids"], sorted({parent["parent_evidence_id"] for parent in edges}))
+            claim = {"schema": "v4.evidence/1", "input_id": row["input_id"], "source_record": row["source_record"],
+                     "method": row["method"], "grant_digests": row["grant_digests"], "parents": edges, "facts": row["facts"]}
+            self.assertEqual(identifier, digest(claim))
+            if row["input_id"] is not None:
+                self.assertEqual(edges, [])
+                source_key = (row["input_id"], row["source_record"])
+                self.assertIn(source_key, native_rows)
+                seen_source_rows.add(source_key)
+                self.assertEqual(row["facts"]["fields"]["native"], native_rows[source_key])
+                item = inputs[row["input_id"]]
+                self.assertEqual(row["grant_digests"], [grants[item["grant_id"]]])
+                self.assertEqual(row["facts"]["layer"], item["envelope"]["layer"])
+                self.assertIsNone(row["facts"]["feature_id"])
+                native, typed = native_rows[source_key], row["facts"]["fields"]["typed"]
+                if item["envelope"]["product"] == "nsul":
+                    self.assertEqual(typed, {"uprn": int(native["UPRN"]), "postcode_norm": native["PCDS"].replace(" ", "").upper()})
+                elif item["envelope"]["product"] == "lids_11":
+                    self.assertEqual(typed, {"uprn": int(native["IDENTIFIER_1"]), "usrn": int(native["IDENTIFIER_2"])})
+            else:
+                self.assertTrue(edges)
+                for parent in edges:
+                    visit(parent["parent_evidence_id"])
+                self.assertEqual(row["grant_digests"], sorted({grant for parent in edges for grant in
+                                 evidence[parent["parent_evidence_id"]]["grant_digests"]}))
+            visiting.remove(identifier)
+            visited.add(identifier)
+        for identifier in evidence:
+            visit(identifier)
+        self.assertEqual(seen_source_rows, set(native_rows), "Lawful duplicate/losing source evidence was lost")
+        candidate_ids = {row["candidate_id"] for row in self.rows(case, result["outputs"], "street")}
+        postcode_norms = {row["postcode_norm"] for row in self.rows(case, result["outputs"], "directory")}
+        influenced_postcodes = set()
+        excluded = []
+        for row in lineage:
+            if row["kind"] != "influence":
+                continue
+            self.assertEqual(len(row["parent_ids"]), 1)
+            self.assertIn(row["parent_ids"][0], evidence)
+            if row["subject_kind"] == "candidate":
+                self.assertIn(row["subject_id"], candidate_ids)
+            elif row["subject_kind"] == "postcode":
+                self.assertIn(row["subject_id"], postcode_norms)
+                influenced_postcodes.add(row["subject_id"])
+            else:
+                self.assertIn(row["subject_id"], evidence)
+            if row["decision"] == "excluded":
+                excluded.append(row)
+        self.assertEqual(influenced_postcodes, postcode_norms)
+        self.assertTrue(excluded, "Missing/route-only/terminated fixture evidence needs excluded influence records")
+
     def test_golden_answers_and_duplicate_links_match_with_one_and_two_workers(self):
         first = self.fixture("one-worker")
-        first_path, _ = self.resolve(first, "original")
+        first_path, first_lock = self.resolve(first, "original")
         one_worker = self.build(first, first_path, workers=1)
         self.assertEqual(len(one_worker["nodes"]), 17)
         self.assert_answers(first, one_worker)
+        self.assert_lineage(first, one_worker, first_lock)
         property_outputs = self.node(one_worker, "U")["outputs"]
         self.assertEqual(len(self.rows(first, property_outputs, "property_postcode")), 26)
         self.assertEqual(len(self.rows(first, property_outputs, "property_street")), 25)
         second = self.fixture("two-workers")
-        second_path, _ = self.resolve(second, "original")
+        second_path, second_lock = self.resolve(second, "original")
         two_workers = self.build(second, second_path, workers=2)
         self.assert_answers(second, two_workers)
+        self.assert_lineage(second, two_workers, second_lock)
         self.assertEqual(self.answers(first, one_worker), self.answers(second, two_workers))
         self.assertEqual([(node["node_key"], node["semantic_sha256"], node["lineage_sha256"])
                           for node in one_worker["nodes"]],
@@ -446,6 +615,7 @@ class PostgresAcceptanceTests(unittest.TestCase):
         changed = self.build(case, changed_path, workers=2)
         streets = {**GOLDEN_STREETS, "LN11AB": [("Park Street", 102, 3, "1.0000")]}
         self.assert_answers(case, changed, streets=streets)
+        self.assert_lineage(case, changed, changed_lock)
         original_input = next(item["input_id"] for item in original_lock["inputs"] if item["envelope"]["product"] == "lids_11")
         changed_input = next(item["input_id"] for item in changed_lock["inputs"] if item["envelope"]["product"] == "lids_11")
         self.assertNotEqual(original_input, changed_input)
