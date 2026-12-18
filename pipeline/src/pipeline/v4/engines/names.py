@@ -21,7 +21,7 @@ def name_key(value, aliases=()):
 
 def plausible(value):
     key = name_key(value)
-    return bool(key) and re.fullmatch(r"(?:[AB][0-9]+(?:\(M\))?|[0-9]+|UNNAMED(?: ROAD)?)", key, re.ASCII) is None
+    return bool(key) and re.fullmatch(r"(?:[ABM]\s*[0-9]+(?:\s*\(M\))?|[0-9]+|UNNAMED(?: ROAD)?)", key, re.ASCII) is None
 
 
 def materialize(conn, *, node, lock, root, tables, parents):

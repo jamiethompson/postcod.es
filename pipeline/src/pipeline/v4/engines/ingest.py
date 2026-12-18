@@ -20,11 +20,17 @@ def materialize(conn, *, node, lock, root, tables, parents):
     require(hashlib.sha256(raw).hexdigest()==item["envelope"]["member_sha256"] and len(raw)==item["envelope"]["bytes"],
             "input_digest_mismatch","Source bytes changed before typed intake.","Restore the immutable locked member.")
     values = []
+    excluded = []
     with io.StringIO(raw.decode("utf-8"),newline="") as stream:
         for number, row in enumerate(csv.DictReader(stream), 1):
             typed = parse(item["envelope"]["product"], row)
             if typed.get("excluded"):
+                excluded.append({"input_id":item["input_id"],"source_record":"row:"+str(number),
+                    "rule_id":"territory_excluded","severity":"excluded","count":1,"diagnostic_reference":None})
                 continue
             values.append({"input_id": item["input_id"], "row_number": number, "layer": item["envelope"]["layer"],
                            "feature_id": None, "fields": {"native": row, "typed": typed}})
+    require(len(values)+len(excluded)==item["envelope"]["records"],"input_count_mismatch",
+            "Typed input reconciliation differs from the locked record count.","Restore and verify the complete immutable member.")
     insert(conn, tables, "source", values)
+    insert(conn, tables, "quarantine", excluded)
