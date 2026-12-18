@@ -11,6 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline/src"))
 from pipeline.v4 import relations
+from pipeline.v4.errors import V4Error
 
 
 class RelationContracts(unittest.TestCase):
@@ -82,6 +83,13 @@ class RelationContracts(unittest.TestCase):
         descriptor = relations.relation_schema("street")
         descriptor["fields"].clear()
         self.assertEqual(original, relations.schema_digest("street"))
+
+    def test_missing_installed_resource_is_a_safe_contract_error(self):
+        with patch.object(relations, "files", side_effect=FileNotFoundError("PRIVATE-CANARY")):
+            with self.assertRaises(V4Error) as caught:
+                relations.relation_bundle()
+        self.assertEqual(caught.exception.code, "package_resource_missing")
+        self.assertNotIn("PRIVATE-CANARY", str(caught.exception))
 
 
 if __name__ == "__main__":
