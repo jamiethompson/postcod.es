@@ -8,13 +8,13 @@ def decide(summary, candidate_count, multiple_ids=False):
     """The sole material decision rule; spatial QA never supplies a candidate."""
     internal=set(summary["reason_codes"])
     material=bool(internal & {"multiple_current_postcodes","multiple_current_usrns","conflicting_names","independent_contradiction"})
-    temporal=bool(internal & {"temporal_uncertain","temporal_mismatch"})
+    temporal=bool(internal & {"temporal_uncertain"})
     reasons=[]
     available=summary["street_mode"]=="property" and summary["evidence_complete"] and summary["directory_status"]=="active"
     if summary["directory_status"]=="terminated": state,decision,reasons="not_applicable","manual",["retired"]
     elif summary["non_geographic"] is True: state,decision,reasons="not_applicable","manual",["non_geographic"]
     elif summary["confirmed_streetless"] is True: state,decision,reasons="not_applicable","manual",["no_named_street"]
-    elif summary["street_mode"]!="property": state,decision,reasons="unavailable","manual",["status_only"]
+    elif summary["street_mode"]!="property": state,decision,reasons="unavailable","manual",["status_only"] + (["review_required"] if "temporal_uncertain" in internal else [])
     elif not summary["evidence_complete"]: state,decision,reasons="unavailable","manual",["incomplete_coverage"]
     elif not candidate_count: state,decision,reasons="insufficient","manual",["insufficient_evidence"]
     elif candidate_count>1 or material or temporal or multiple_ids: state,decision="ambiguous","offer"

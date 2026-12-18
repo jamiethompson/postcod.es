@@ -1,8 +1,8 @@
 """Whole-road identifier joins, Unicode17 keys, and private road geometry."""
 import re
 import unicodedata
-from psycopg import sql
-from ..errors import require
+from psycopg import sql, Error
+from ..errors import require, V4Error
 from .common import Evidence, insert, query, sources
 
 
@@ -55,10 +55,17 @@ def materialize(conn, *, node, lock, root, tables, parents):
         insert(conn, tables, "street_name", [{"usrn": row["usrn"], "name_key": key, "language": "en", "evidence_id": identifier,
               "display_name": row["display_name"], "name_type": "Named Road", "status": "current", "path": "whole_road_lids10",
               "valid_from": None, "valid_until": None, "quality": {"contemporary_fixture": True, "eligible_name": plausible(row["display_name"])}}])
+    namespace=query(conn,"SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'")
+    require(len(namespace)==1,"extension_missing","The required PostGIS extension is unavailable.","Restore the designated PostGIS lab database.")
+    functions={name:sql.Identifier(namespace[0]["nspname"],name) for name in
+               ("st_geomfromtext","st_isvalid","st_isempty","geometrytype","st_ndims","st_asewkb")}
     for typed, parent in by_product.get("os_open_roads", []):
-        geometry = query(conn, """WITH g AS(SELECT ST_GeomFromText(%s,27700) geom)
-            SELECT ST_IsValid(geom) valid,ST_IsEmpty(geom) empty,GeometryType(geom) kind,
-              ST_NDims(geom) dimensions,encode(ST_AsEWKB(geom),'hex') ewkb FROM g""", [typed["wkt"]])[0]
+        try:
+            geometry = query(conn, sql.SQL("""WITH g AS(SELECT {st_geomfromtext}(%s,27700) geom)
+                SELECT {st_isvalid}(geom) valid,{st_isempty}(geom) empty,{geometrytype}(geom) kind,
+                  {st_ndims}(geom) dimensions,encode({st_asewkb}(geom),'hex') ewkb FROM g""").format(**functions), [typed["wkt"]])[0]
+        except Error:
+            raise V4Error("geometry_invalid", "A fixture road geometry cannot be decoded.", "Restore a valid declared EPSG:27700 line.") from None
         require(geometry["valid"] and not geometry["empty"] and geometry["kind"] in ("LINESTRING", "MULTILINESTRING") and geometry["dimensions"] == 2,
                 "geometry_invalid", "A fixture road geometry is invalid.", "Restore valid two dimensional lines in EPSG:27700.")
         identifier = evidence.derived("road_segment/1", [("road_segment", parent)],

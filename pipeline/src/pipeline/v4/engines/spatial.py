@@ -1,5 +1,6 @@
 """Private residual QA: declared BNG points/lines and unrounded 150 m tests."""
 from psycopg import sql
+from ..errors import require
 from ..canonical import fixed_decimal
 from .common import Evidence, insert, query, table
 
@@ -7,16 +8,20 @@ from .common import Evidence, insert, query, table
 def materialize(conn, *, node, lock, root, tables, parents):
     evidence=Evidence(conn,lock,parents)
     radius=lock["config"]["S"]["parameters"]["radius_m"]
+    namespace=query(conn,"SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'")
+    require(len(namespace)==1,"extension_missing","The required PostGIS extension is unavailable.","Restore the designated PostGIS lab database.")
+    functions={name:sql.Identifier(namespace[0]["nspname"],name) for name in
+               ("st_distance","st_setsrid","st_makepoint","st_geomfromewkb","st_dwithin")}
     found=query(conn,sql.SQL("""
       SELECT d.postcode_norm,r.input_id,r.segment_id,r.quality,r.evidence_ids road_evidence,
         d.evidence_ids directory_evidence,e.evidence_ids summary_evidence,
-        ST_Distance(ST_SetSRID(ST_MakePoint(d.easting,d.northing),27700),ST_GeomFromEWKB(decode(r.geometry_ewkb,'hex'))) distance
+        {st_distance}({st_setsrid}({st_makepoint}(d.easting,d.northing),27700),{st_geomfromewkb}(decode(r.geometry_ewkb,'hex'))) distance
       FROM {} d JOIN {} e USING(postcode_norm) CROSS JOIN {} r
       WHERE d.status='active' AND d.territory IN('ENG','WLS','SCT') AND e.named_property_total=0
         AND e.evidence_complete AND d.easting IS NOT NULL AND d.northing IS NOT NULL AND d.grid_quality IN('1','2','3','4')
-        AND ST_DWithin(ST_SetSRID(ST_MakePoint(d.easting,d.northing),27700),ST_GeomFromEWKB(decode(r.geometry_ewkb,'hex')),%s::numeric)
+        AND {st_dwithin}({st_setsrid}({st_makepoint}(d.easting,d.northing),27700),{st_geomfromewkb}(decode(r.geometry_ewkb,'hex')),%s::numeric)
       ORDER BY d.postcode_norm COLLATE "C",r.input_id,r.segment_id COLLATE "C"
-    """).format(table(parents["D"]["directory_base"]),table(parents["E"]["postcode_evidence"]),table(parents["N"]["road_segment"])),[radius])
+    """).format(table(parents["D"]["directory_base"]),table(parents["E"]["postcode_evidence"]),table(parents["N"]["road_segment"]),**functions),[radius])
     for row in found:
         included=row["quality"]["eligible_name"]
         reasons=[] if included else ["no_eligible_name"]
