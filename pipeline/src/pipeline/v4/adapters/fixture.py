@@ -40,15 +40,15 @@ def validate_scope(product, typed, scope, grant):
     if product == "onspd":
         territory = {"ENG": "GB-ENG", "WLS": "GB-WLS", "SCT": "GB-SCT", "GG": "GY",
                      "IM": "IM", "JE": "JE", "SPECIAL": "SPECIAL"}[typed["territory"]]
-    elif product == "nsul":
-        postcode_norm = typed["postcode_norm"]
-        if postcode_norm == "GIR0AA":
+    elif product in ("nsul", "os_open_names"):
+        postcode_norm = typed["postcode_norm"] if product == "nsul" else typed["postcode_district"]
+        if postcode_norm in ("GIR0AA", "GIR"):
             territory = "SPECIAL"
         else:
             territory = next((prefix for prefix in ("GY", "JE", "IM") if postcode_norm.startswith(prefix)), None)
         if territory is None:
             require({"GB-ENG", "GB-SCT", "GB-WLS"} <= set(grant["territories"]), "grant_scope_mismatch",
-                    "A country-unknown property assignment requires permitted influence across all GB countries.",
+                    "A country-unknown postcode-bearing input requires permitted influence across all GB countries.",
                     "Use an explicitly reviewed full-GB fixture grant or provide a supported country-aware source.", 3)
     if territory is not None:
         require(territory in scope["territories"] and territory in grant["territories"], "grant_scope_mismatch",
