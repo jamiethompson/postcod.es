@@ -78,6 +78,8 @@ class PostgresStore:
             grant=grants[item['grant_id']]
             conn.execute('INSERT INTO v4_meta.lock_input VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
                          (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)))
+            membership=conn.execute('SELECT input_id,grant_id,grant_revision,grant_digest FROM v4_meta.lock_input WHERE lock_digest=%s AND role=%s',(lock['lock_digest'],item['role'])).fetchone()
+            require(membership==(item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)),'provenance_broken','A registered lock membership conflicts with its immutable declaration.','Investigate the retained input and grant records.',4)
         conn.execute('''INSERT INTO v4_meta.run(run_id,profile,checkout,lock_hash,machine_fingerprint,engine_fingerprint,actor,state)
             VALUES(%s,%s,%s,%s,%s,%s,%s,'running')''',
             (run_id,lock['profile'],checkout,lock['lock_digest'],Jsonb({'python':platform.python_version(),'unicode':c.UNICODE_VERSION}),Jsonb(engine_fingerprint(conn)),actor))
