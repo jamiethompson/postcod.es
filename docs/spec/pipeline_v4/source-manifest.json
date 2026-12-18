@@ -1,0 +1,89 @@
+{
+  "archive": "postcod.es-V4-Handover.zip",
+  "archive_sha256": "966a3a5f64477d7a2efecd3902c0c807965e15f534e4b70a69c01bd84fa16f2a",
+  "pack_revision": 1,
+  "pack_date": "2026-12-18",
+  "reference_commit": "42a12f7adfa1141664b3cd34dc2ec313d816ae8e",
+  "documents": [
+    {
+      "path": "handover/r1/00-delivery.md",
+      "bytes": 7445,
+      "sha256": "55b6cac3d6bace7e95311d73ac6b807b28e84764d34618d891d5556d391d16dd"
+    },
+    {
+      "path": "handover/r1/01-v3-baseline.md",
+      "bytes": 15531,
+      "sha256": "911243d2d0458a60e778405d79ce41c5622833c85d223d481c0aea7427cd909d"
+    },
+    {
+      "path": "handover/r1/02-architecture.md",
+      "bytes": 9922,
+      "sha256": "05e021c502d23ca13793993c6d0c7a501ccce9bdc1cf9ee6029a98687a7d7c0e"
+    },
+    {
+      "path": "handover/r1/03-rights.md",
+      "bytes": 10046,
+      "sha256": "7eebecac0d673128d92ea48f3784deea78958412b2b7a6f5f96ff305d76d5cd2"
+    },
+    {
+      "path": "handover/r1/04-sources.md",
+      "bytes": 15267,
+      "sha256": "1ae8ca60acf6da5deb33d8a663b9997ac1b739ee2d66499a74815fa33bf28220"
+    },
+    {
+      "path": "handover/r1/05-model.md",
+      "bytes": 11295,
+      "sha256": "1238fb07afdb2b8ae2c70687e66a6b9b8ec62514ad0cf73e8e79fe6f06a5b5f9"
+    },
+    {
+      "path": "handover/r1/06-matching.md",
+      "bytes": 11923,
+      "sha256": "68a723663ea970e431b9ffb94fb10962e108c4086d7f84b120ac9fc77e570585"
+    },
+    {
+      "path": "handover/r1/07-territories.md",
+      "bytes": 11294,
+      "sha256": "bbef78237f983706327b83f334da5c8c22852d0ba772bb4b19808a638b54185b"
+    },
+    {
+      "path": "handover/r1/08-performance.md",
+      "bytes": 10606,
+      "sha256": "0e3b77afcbed05059d6649125b8b218f8c8a3fb51ae2934d9abadd19eb581786"
+    },
+    {
+      "path": "handover/r1/09-verification.md",
+      "bytes": 11174,
+      "sha256": "f2a9faa5baf8b64de43f3afeaf34d306ed1e0f24bea7cf3cf30eddf8f3d783f1"
+    },
+    {
+      "path": "handover/r1/10-release.md",
+      "bytes": 12520,
+      "sha256": "37fbce009cf79eeabf4ef1cee0e3ec7bc336e5c3499afafb59082edd3538e92f"
+    },
+    {
+      "path": "handover/r1/11-consumers.md",
+      "bytes": 6382,
+      "sha256": "28eb8db9485c84422b6027a38af7fb5bade871bcbfca641167eec88824dbdaf3"
+    },
+    {
+      "path": "handover/r1/12-fixtures.md",
+      "bytes": 8518,
+      "sha256": "51ff7fd2cb35a84e4e426390b92cbaf47c23728779f1b789e5cc591866f39584"
+    },
+    {
+      "path": "handover/r1/13-inventory.md",
+      "bytes": 9901,
+      "sha256": "b74a8cf83801618f12696ecbd0dfe0d55a98fca8291b0ea827ba505bd06fb1e0"
+    },
+    {
+      "path": "handover/r1/14-evidence.md",
+      "bytes": 6782,
+      "sha256": "34e544e5f468cf8aa24121e45f1837d907d50f91480f810b1f86b7c55e26176b"
+    },
+    {
+      "path": "handover/r1/README.md",
+      "bytes": 7842,
+      "sha256": "46723243b83f5c4828c2840cd726670a0d7f218fe1b251c9b41335b4a5a5775d"
+    }
+  ]
+}

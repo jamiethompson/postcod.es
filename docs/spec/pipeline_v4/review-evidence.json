@@ -1,0 +1,19 @@
+{
+  "python_blocks_parsed": [
+    "09-verification.md:python-block-1",
+    "12-fixtures.md:python-block-1",
+    "13-inventory.md:python-block-1"
+  ],
+  "fixture_stdout": [
+    "12 26 25 8",
+    "12 26 25 8"
+  ],
+  "repeat_generation_identical": true,
+  "input_hashes_sizes_headers_record_counts_verified": true,
+  "b_changed_files": [
+    "lids_10.csv",
+    "lock.json",
+    "names.csv"
+  ],
+  "v4_pipeline_executed": false
+}
