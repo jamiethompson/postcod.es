@@ -162,7 +162,13 @@ def current_grants(conn) -> dict:
                       record['purposes'],record['territories'],c.instant(record['valid_from']),
                       None if record['valid_until'] is None else c.instant(record['valid_until']),record['terms_sha256'],record['reviewer'])
             actual=(identifier,revision,digest,decision,scope,purposes,territories,start,end,terms,reviewer)
-            valid=actual==expected and c.normalized(record)==record
+            # Python equality conflates True with 1; raw canonical JSON bytes
+            # preserve scalar types and reject non-NFC duplicated metadata.
+            exact=lambda value,wanted: json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode('utf-8') == c.canonical_bytes(wanted)
+            valid=(actual[:4]==expected[:4] and actual[7:]==expected[7:]
+                   and exact({'scope':scope,'purposes':purposes,'territories':territories},
+                             {'scope':expected[4],'purposes':expected[5],'territories':expected[6]})
+                   and exact(record,record))
         except (V4Error,KeyError,TypeError,ValueError):
             valid=False
         if not valid:

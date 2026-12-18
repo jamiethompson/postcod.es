@@ -159,7 +159,8 @@ snapshot. Revision strings have no inferred ordering. Missing current pointers
 require review; the immutable grant snapshot alone is not current permission.
 Every current record is schema-validated and its canonical digest, stable ID,
 revision, decision, exact permission-scope projection, purposes, territories,
-effective dates, terms digest and reviewer must match queryable metadata. A
+effective dates, terms digest and reviewer must match queryable metadata. Duplicated JSON uses exact raw canonical bytes, preserving boolean
+versus integer types and rejecting non-NFC text; Python equality is insufficient. A
 contradiction fails with `grant_registry_integrity_mismatch` (exit 4) before
 authorization or node catalogue reads. No rights registration/refresh command
 exists in M1; fixture tests seed reviewed

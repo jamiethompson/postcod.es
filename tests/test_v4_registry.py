@@ -299,16 +299,19 @@ class PostgresRegistryTests(unittest.TestCase):
         # Each forged row satisfies the SQL FK yet contradicts its full record.
         # Remove only the mutable test pointer between cases; immutable evidence
         # remains to model a retained corruption incident.
-        for index,field in enumerate(('revision','grant_digest','decision','scope','purposes','territories','effective_from','effective_to','terms_digest','reviewer')):
+        for index,field in enumerate(('revision','grant_digest','decision','scope','purposes','territories','effective_from','effective_to','terms_digest','reviewer','scope_boolint','purpose_boolint','scope_non_nfc')):
             with self.subTest(field=field):
                 record={**grant,'id':f'fixture-{index}'}
+                if field=='scope_non_nfc': record['roles']=['caf\u00e9']
                 columns={'grant_id':record['id'],'revision':record['revision'],'grant_digest':canonical.canonical_digest(record),
                     'decision':record['decision'],'scope':registry.grant_scope(record),'purposes':record['purposes'],
                     'territories':record['territories'],'effective_from':record['valid_from'],'effective_to':record['valid_until'],
                     'terms_digest':record['terms_sha256'],'reviewer':record['reviewer']}
                 changes={'revision':'2','grant_digest':'0'*64,'decision':'revoked','scope':{},'purposes':{},'territories':['BT'],
                          'effective_from':'2021-01-01T00:00:00Z','effective_to':None,'terms_digest':'0'*64,'reviewer':'wrong-reviewer'}
-                columns[field]=changes[field]
+                changes.update(scope_boolint={**registry.grant_scope(record),'fixture_only':1},purpose_boolint={**record['purposes'],'public_lookup':1},scope_non_nfc={**registry.grant_scope(record),'roles':['cafe\u0301']})
+                actual_field={'scope_boolint':'scope','purpose_boolint':'purposes','scope_non_nfc':'scope'}.get(field,field)
+                columns[actual_field]=changes[field]
                 with psycopg.connect(self.dsn) as conn:
                     conn.execute('''INSERT INTO v4_meta.grant_record(grant_id,revision,scope,purposes,territories,effective_from,effective_to,decision,terms_digest,reviewer,record,grant_digest)
                         VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(columns['grant_id'],columns['revision'],Jsonb(columns['scope']),Jsonb(columns['purposes']),columns['territories'],columns['effective_from'],columns['effective_to'],columns['decision'],columns['terms_digest'],columns['reviewer'],Jsonb(record),columns['grant_digest']))
