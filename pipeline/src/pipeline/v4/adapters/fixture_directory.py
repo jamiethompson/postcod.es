@@ -39,7 +39,11 @@ def parse(row):
     quality = integer(row["osgrdind"])
     if quality == 9:
         east = north = None
+    introduced=month(row["dointr"],nullable=True)
+    terminated=month(row["doterm"],nullable=True)
+    require(introduced is None or terminated is None or introduced <= terminated,
+            "directory_lifetime_invalid","A directory lifetime is reversed.","Review the source history dates.")
     return {"excluded": False, "postcode_norm": pc, "postcode": pc[:-3] + " " + pc[-3:],
             "territory": territory, "country_iso2": iso2, "country_iso3": iso3, "subdivision_code": subdivision,
-            "introduced_ym": month(row["dointr"], nullable=True), "terminated_ym": month(row["doterm"], nullable=True),
+            "introduced_ym": introduced, "terminated_ym": terminated,
             "lat": lat, "lon": lon, "easting": east, "northing": north, "grid_quality": str(quality)}
