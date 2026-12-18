@@ -140,3 +140,8 @@ matching inspect metadata and unchanged release identity on warm replay. The
 latest focused infrastructure run passes 33 tests and 13 subtests against real
 PostgreSQL, including a source change after audit and missing BT exclusion
 receipts; both fail closed before admission.
+
+Typed source verification applies the same observed-territory scope and full
+current-grant rules as intake on every reuse. An England-only claim cannot retain
+island rows, and country-unknown property influence requires the explicit full-GB
+grant. Excluded BT rows remain excluded with complete reconciliation receipts.

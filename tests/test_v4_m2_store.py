@@ -93,6 +93,11 @@ class StoreTests(unittest.TestCase):
         actual=next(row for row in result['nodes'] if row['role']=='I:onspd.directory')
         node=next(row for row in service.plan_lock(path,environment='lab',root=root)['nodes'] if row['role']==actual['role'])
         tables={role:(row['table_schema'],row['table_name']) for role,row in actual['outputs'].items()}
+        from copy import deepcopy
+        narrow=deepcopy(lock); narrow['scope']['territories']=['GB-ENG']
+        with store.connect() as conn:
+            with self.assertRaises(V4Error) as caught: validate(conn,node,narrow,tables,{},root=root)
+            self.assertEqual(caught.exception.code,'grant_scope_mismatch')
         with store.connect() as conn:
             with self.assertRaises(V4Error) as caught:
                 with conn.transaction(force_rollback=True):

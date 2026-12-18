@@ -47,7 +47,7 @@ def parser() -> Parser:
             command.add_argument('--lock', type=Path, required=True)
             command.add_argument('--engine', choices=('postgres',), default='postgres')
     for name in ('verify','coverage','diff','explain','publish','rollback','status'):
-        commands.add_parser(name, help='Not implemented in M1')
+        commands.add_parser(name, help='Not implemented in M2')
     return p
 
 
@@ -61,18 +61,18 @@ def main(argv=None, *, dsn=None) -> int:
         unsupported = ('verify','coverage','diff','explain','publish','rollback','status')
         if actual and actual[0] in unsupported:
             envelope['command'] = actual[0]
-            raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M1.', 'Use doctor, migrate, lock or plan.', exit_code=2)
+            raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M2.', 'Use doctor, migrate, lock, plan, ingest, build or inspect.', exit_code=2)
         args = parser().parse_args(actual)
         command = args.command
         envelope['command'] = command
         if command not in ('doctor','migrate','lock','plan','ingest','build','inspect'):
-            raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M1.', 'Use doctor, migrate, lock or plan; consult the delivery plan for later milestones.', exit_code=2)
+            raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M2.', 'Use doctor, migrate, lock, plan, ingest, build or inspect; consult the delivery plan for later milestones.', exit_code=2)
         if unicodedata.unidata_version != '17.0.0':
             raise V4Error('unicode_runtime_unsupported', 'V4 requires Unicode 17.0.0.', 'Install the isolated supported V4 runtime.', exit_code=2)
         if not args.environment or args.root is None:
             raise V4Error('target_configuration_missing','Explicit environment and data root are required.','Set --environment/--root or POSTCODES_V4_ENV/POSTCODES_V4_ROOT.',exit_code=3)
         if args.environment != 'lab':
-            raise V4Error('target_environment_unsupported','M1 supports lab operations only.','Select the dedicated lab environment.',exit_code=3)
+            raise V4Error('target_environment_unsupported','M2 supports lab operations only.','Select the dedicated lab environment.',exit_code=3)
         root = Path(args.root)
         if not root.is_absolute() or not root.is_dir() or root.resolve() != root or root.stat().st_mode & 0o022 or root.stat().st_uid != os.getuid():
             raise V4Error('target_root_unsafe','The data root must be an existing absolute directory without symlinks.','Select a dedicated lab data root.',exit_code=3)
