@@ -61,3 +61,20 @@ Clarity over cleverness. Traceability over speed. Correctness over convenience.
 - Runtime code scope: `pipeline/src/pipeline/AGENTS.md`
 - Test scope: `tests/AGENTS.md`
 - Data/manifest scope: `data/AGENTS.md`
+
+## 8. Preproduction Scope
+
+V3 has never been in production; the whole application remains preproduction. Do not invent live-user compatibility, a live V3 migration or a production cutover requirement. Preserve reproducibility, raw inputs, rights, provenance and recovery. Future deployment requirements are separate from current delivery acceptance.
+
+## 9. V4 Simplicity and Naming
+
+Jamie's standing guidance, recorded by Kevin in [coordination issue #13](https://github.com/jamiethompson/postcod.es/issues/13#issuecomment-7855362049), applies to V4 task briefs, implementation and PR review.
+
+- Choose the simplest design that meets current requirements. A developer must be able to trace one postcode from source to answer and explain its street decision.
+- M2 has one PostgreSQL build path and the same matching logic for one or two workers. Keep each rule in one place. Defer a general multi-engine framework until M4 demonstrates a concrete need.
+- For every dependency, configuration switch or layer of indirection, ask what would actually break without it. Omit additions justified only by a hypothetical future use.
+- Preserve correctness, rights, provenance and recovery checks. Review suggestions under the same standard; another fixture test need not introduce production code.
+- Use one name per concept across Python, SQL, tests and docs; translate supplier names once in the importer. Follow `snake_case` for functions, variables and SQL identifiers, `PascalCase` for classes, and action names such as `rank_streets` or `validate_lock`.
+- Distinguish `postcode_norm` (compact lookup key) from `postcode` (display), and `property_count` (one street's supporting properties) from `property_total` (all postcode properties, including unresolved ones).
+- Retain established `uprn` and `usrn`; spell out unfamiliar abbreviations. Prefer descriptive implementation names over diagram stage letters, and explicit units such as `distance_m` and `lease_timeout_ms`.
+- Name tests after the behavior they prove. Flag ambiguous names during review. Rename preproduction fields consistently across code, tests and docs. Check for actual consumers before adding aliases or migration work. Prefer a clean install and rebuild from original inputs when simpler; keep the pinned V3 checkout and M0 evidence as the M4 comparison baseline. This does not authorize deletion of inputs, work in progress or recorded evidence.

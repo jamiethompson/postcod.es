@@ -11,6 +11,7 @@ DIRECT_PRODUCTS = {"D": {"onspd", "os_open_names"}, "U": {"nsul", "lids_11"},
                    "N": {"os_open_usrn", "lids_10", "os_open_names", "os_open_roads"}, "O": set()}
 NODE_PARENTS = {"D": (), "U": (), "N": (), "O": (), "E": ("D", "U", "N", "O"),
                 "S": ("E", "D"), "R": ("E", "S"), "L": ("D", "R")}
+EXECUTABLE_PARENTS = {**NODE_PARENTS, "S": ("E", "D", "N"), "L": ("D", "U", "N", "O", "E", "S", "R")}
 CACHE_FIELDS = "state envelope semantic_sha256 lineage_sha256 physical_sha256 storage_uri durability physical_state"
 
 
@@ -42,6 +43,8 @@ def cache_decision(key, envelope, records, *, upstream_missing):
 
 
 def build_plan(value, *, environment, engine="postgres", cache_records=None, grants_current=False):
+    from .manifest import is_executable
+    executable = is_executable(value)
     require(engine == "postgres", "unsupported_engine", "Only the PostgreSQL reference planning intent is defined.", "Use postgres; no second-engine parity has been established.")
     inputs = value["inputs"]
     require({item["envelope"]["product"] for item in inputs} == set(PRODUCTS),
@@ -81,9 +84,9 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None, gra
         add("I", role, [{"role": item["role"], "kind": "input", "key": item["input_id"]}], {item["role"]}, config,
             ("acquisition", "retention", "derivation"))
     for stage in ("D", "U", "N", "O", "E", "S", "R", "L"):
-        parents = list(NODE_PARENTS[stage])
+        parents = list((EXECUTABLE_PARENTS if executable else NODE_PARENTS)[stage])
         selected = DIRECT_PRODUCTS.get(stage, set())
-        if stage == "S":
+        if stage == "S" and not executable:
             selected = {"os_open_roads"}
         parents += ["I:" + item["role"] for item in inputs if item["envelope"]["product"] in selected]
         deps = [{"role": parent, "kind": "node", "key": index[parent]["node_key"]} for parent in parents]
@@ -99,7 +102,8 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None, gra
         purposes = ("ranking",) if stage == "R" else ("public_lookup",) if stage == "L" else ("derivation",)
         add(stage, stage, deps, closure, config, purposes)
     return {"schema": "v4.plan/1", "lock_digest": value["lock_digest"], "environment": environment,
-            "engine": engine, "status": "planned", "nodes": nodes, "execution_supported": False,
+            "engine": engine, "status": "planned", "nodes": nodes,
+            "execution_supported": executable and environment == "lab" and value["profile"] == "fixture",
             "current_grant_state": "checked" if grants_current else "pending",
             "input_physical_checks": ["member_bytes", "csv_schema", "row_values_at_import"],
-            "reason_codes": ["foundation_only", "physical_validation_pending"]}
+            "reason_codes": (["physical_validation_pending"] if executable else ["foundation_only", "physical_validation_pending"])}

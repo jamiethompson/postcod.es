@@ -1,0 +1,19 @@
+{
+  "schema": "v4.special-cases/1",
+  "revision": "2026-12-18.1",
+  "syntax_rules": [
+    {
+      "rule_id": "syntax-gir0aa-v1",
+      "postcode_norm": "GIR0AA",
+      "valid_from": null,
+      "valid_until": null,
+      "route": "SPECIAL",
+      "evidence": {
+        "kind": "contract-syntax",
+        "reference": "docs/spec/pipeline_v4/handover/r1/06-matching.md",
+        "sha256": "68a723663ea970e431b9ffb94fb10962e108c4086d7f84b120ac9fc77e570585"
+      }
+    }
+  ],
+  "postal_rules": []
+}
