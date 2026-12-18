@@ -94,3 +94,26 @@ incidents without a live database DSN. Fixture grants are explicitly registered
 by test setup; neither `lock` nor execution invents permissions. Final installed
 CLI, one/two-worker fixture, corruption/recovery and full-suite results are
 recorded with their tested commits in the PR and M2 acceptance page.
+
+## Command surface
+
+```sh
+pipeline v4 ingest --lock resolved.json --checkout "$REVIEWED_GIT_REVISION" --environment lab --root "$POSTCODES_V4_ROOT" --workers 1
+pipeline v4 build --lock resolved.json --checkout "$REVIEWED_GIT_REVISION" --environment lab --root "$POSTCODES_V4_ROOT" --workers 2
+pipeline v4 inspect --lock resolved.json --run-id "$RUN_ID" --environment lab --root "$POSTCODES_V4_ROOT"
+```
+
+DSN selection uses the existing global `--dsn` or explicit `PIPELINE_DSN`.
+`--engine postgres` is the sole execution engine. `--actor` records an operational
+actor and defaults to the authenticated database role; it confers no rights.
+`--resume RUN_ID` and `--rebuild` are mutually exclusive. Ingest stops after P/I;
+build runs the complete executable graph. Results expose each node's identity,
+semantic/lineage/physical hashes, materialization UUID, reuse/replay/recovery
+decision and output table handles/counts. Inspection rechecks current rights and
+admitted physical outputs; it never updates public views. The common command
+run UUID matches the new execution attempt and its private audit receipt.
+
+The focused infrastructure suite currently passes 32 tests and 13 subtests with
+real PostgreSQL, including original M1 migration/CLI regressions and corruption
+followed by equal-content replica recovery. Full fixture integration follows the
+shared executable manifest and stage-engine checkpoints.

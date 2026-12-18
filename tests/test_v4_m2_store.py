@@ -106,6 +106,26 @@ class StoreTests(unittest.TestCase):
         retry=self.store.acquire(self.run,self.node,owner='two')
         self.assertEqual(self.commit(retry)['decision'],'materialized')
 
+    def test_corruption_quarantines_and_equal_rebuild_repairs_without_rewriting(self):
+        first=self.commit(self.store.acquire(self.run,self.node,owner='one'))
+        old=first['outputs']['policy']
+        table=sql.Identifier(old['table_schema'],old['table_name'])
+        with self.store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET decision='deny'").format(table))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        self.assertEqual(caught.exception.code,'cache_integrity_mismatch')
+        repaired=self.commit(self.store.acquire(self.run,self.node,owner='repair'))
+        self.assertEqual(repaired['decision'],'recovered')
+        self.assertEqual(repaired['semantic_sha256'],first['semantic_sha256'])
+        self.assertNotEqual(repaired['outputs']['policy']['table_name'],old['table_name'])
+        self.assertEqual(self.store.cached(self.node,self.lock)['materialization_id'],repaired['materialization_id'])
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0],1)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],2)
+            self.assertEqual(conn.execute(sql.SQL('SELECT decision FROM {}').format(table)).fetchone()[0],'deny')
+
     def test_replay_preserves_node_and_different_result_records_incident(self):
         first=self.commit(self.store.acquire(self.run,self.node,owner='one'))
         second=self.commit(self.store.acquire(self.run,self.node,owner='two'))

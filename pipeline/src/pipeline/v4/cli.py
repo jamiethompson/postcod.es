@@ -1,4 +1,4 @@
-"""M1 commands; unsupported later milestones never report success."""
+"""Isolated V4 lab commands; later release lifecycle remains unsupported."""
 from __future__ import annotations
 
 import argparse
@@ -19,9 +19,9 @@ class Parser(argparse.ArgumentParser):
 
 
 def parser() -> Parser:
-    p = Parser(prog='pipeline v4', description='Isolated V4 M1 lab infrastructure. Later lifecycle commands are unsupported.')
+    p = Parser(prog='pipeline v4', description='Isolated V4 lab execution. Release activation remains unsupported.')
     commands = p.add_subparsers(dest='command', required=True, parser_class=Parser)
-    for name in ('doctor', 'migrate', 'lock', 'plan'):
+    for name in ('doctor', 'migrate', 'lock', 'plan', 'ingest', 'build', 'inspect'):
         command = commands.add_parser(name)
         command.add_argument('--environment', default=os.environ.get('POSTCODES_V4_ENV'), help='Explicit lab environment (or POSTCODES_V4_ENV)')
         command.add_argument('--root', type=Path, default=os.environ.get('POSTCODES_V4_ROOT'), help='Explicit data root (or POSTCODES_V4_ROOT)')
@@ -31,10 +31,22 @@ def parser() -> Parser:
         elif name == 'lock':
             command.add_argument('--spec', type=Path, required=True)
             command.add_argument('--out', type=Path, required=True)
+        elif name in ('ingest','build','inspect'):
+            command.add_argument('--lock',type=Path,required=True)
+            if name=='inspect':
+                command.add_argument('--run-id',required=True)
+            else:
+                command.add_argument('--engine',choices=('postgres',),default='postgres')
+                command.add_argument('--checkout',required=True,help='Full reviewed source Git revision')
+                command.add_argument('--actor',help='Operational actor; defaults to authenticated database role')
+                command.add_argument('--workers',type=int,choices=(1,2),default=1)
+                mode=command.add_mutually_exclusive_group()
+                mode.add_argument('--resume',help='Prior run for this exact lock and engine')
+                mode.add_argument('--rebuild',action='store_true',help='Recompute privately and compare immutable node hashes')
         elif name == 'plan':
             command.add_argument('--lock', type=Path, required=True)
             command.add_argument('--engine', choices=('postgres',), default='postgres')
-    for name in ('ingest','build','verify','coverage','diff','explain','publish','rollback','status'):
+    for name in ('verify','coverage','diff','explain','publish','rollback','status'):
         commands.add_parser(name, help='Not implemented in M1')
     return p
 
@@ -46,14 +58,14 @@ def main(argv=None, *, dsn=None) -> int:
     envelope = {'schema':'v4.command/1','command':None,'status':'error','run_id':run_id,'release_id':None,'report_path':None}
     try:
         actual = list(sys.argv[1:] if argv is None else argv)
-        unsupported = ('ingest','build','verify','coverage','diff','explain','publish','rollback','status')
+        unsupported = ('verify','coverage','diff','explain','publish','rollback','status')
         if actual and actual[0] in unsupported:
             envelope['command'] = actual[0]
             raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M1.', 'Use doctor, migrate, lock or plan.', exit_code=2)
         args = parser().parse_args(actual)
         command = args.command
         envelope['command'] = command
-        if command not in ('doctor','migrate','lock','plan'):
+        if command not in ('doctor','migrate','lock','plan','ingest','build','inspect'):
             raise V4Error('command_unsupported', 'This V4 lifecycle command is not implemented in M1.', 'Use doctor, migrate, lock or plan; consult the delivery plan for later milestones.', exit_code=2)
         if unicodedata.unidata_version != '17.0.0':
             raise V4Error('unicode_runtime_unsupported', 'V4 requires Unicode 17.0.0.', 'Install the isolated supported V4 runtime.', exit_code=2)
@@ -82,6 +94,16 @@ def main(argv=None, *, dsn=None) -> int:
                 result = doctor(explicit_dsn,selected)
             else:
                 result = migrate(explicit_dsn,selected,checkout=args.checkout,lock_timeout_ms=args.lock_timeout_ms)
+        elif command in ('ingest','build','inspect'):
+            from .registry import target
+            from .executor import run_lock,inspect_run
+            selected=target(args.environment,root)
+            explicit_dsn=dsn if dsn is not None else os.environ.get('PIPELINE_DSN')
+            if command=='inspect':
+                result=inspect_run(explicit_dsn,selected,args.lock,args.run_id)
+            else:
+                result=run_lock(explicit_dsn,selected,args.lock,checkout=args.checkout,actor=args.actor,workers=args.workers,
+                                resume=args.resume,rebuild=args.rebuild,through='I' if command=='ingest' else 'L',run_id=run_id)
         else:
             from . import service
             if command == 'lock':

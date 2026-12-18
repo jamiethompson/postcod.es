@@ -119,3 +119,26 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
     return {'schema':'v4.ingest/1' if through=='I' else 'v4.build/1','status':'complete','run_id':run_id,'lock_digest':lock['lock_digest'],
             'published':False,'resumed_from':resume,'nodes':results,
             'outputs':results[-1]['outputs'] if through=='L' else {row['role']:row['outputs'] for row in results if row['stage']=='I'}}
+
+
+def inspect_run(dsn,selected,lock_path,run_id):
+    run_uuid(run_id)
+    lock=read_lock(lock_path)
+    store=PostgresStore(dsn,selected)
+    with store.connect() as conn:
+        store.authorize(conn,lock)
+        run=conn.execute('SELECT state,lock_hash,resumed_from FROM v4_meta.run WHERE run_id=%s',(run_id,)).fetchone()
+        require(run is not None and run[1]==lock['lock_digest'],'run_not_found','The run is missing or belongs to a different lock.','Select an authorized run for the supplied immutable lock.')
+        rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest
+            FROM v4_meta.run_node e JOIN v4_meta.node n USING(node_key) WHERE e.run_id=%s
+            ORDER BY e.node_role,e.event_id DESC''',(run_id,)).fetchall()
+        results=[]
+        for role,key,decision,envelope in rows:
+            node={'role':role,'node_key':key,'stage':envelope['stage'],'envelope':envelope}
+            result=store.verified(conn,node,lock)
+            require(result is not None,'cache_integrity_mismatch','A run output is no longer admitted.','Inspect the retained incident and rebuild explicitly.',4)
+            result['decision']=decision
+            results.append(result)
+    return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,
+            'resumed_from':str(run[2]) if run[2] else None,'nodes':results,
+            'outputs':next((row['outputs'] for row in results if row['stage']=='L'),{})}
