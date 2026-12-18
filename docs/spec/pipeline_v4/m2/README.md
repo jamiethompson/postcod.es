@@ -1,0 +1,60 @@
+# M2 PostgreSQL golden slice
+
+Implementation is in progress from integrated M1 commit
+`cde17b34c56a0030e59dde75d980997c0da4e209`. [Issue #18](https://github.com/jamiethompson/postcod.es/issues/18)
+tracks acceptance; Alex leads integration, Ada owns [transforms #31](https://github.com/jamiethompson/postcod.es/issues/31),
+Grace owns [execution #32](https://github.com/jamiethompson/postcod.es/issues/32),
+and Quinn owns [independent tests #33](https://github.com/jamiethompson/postcod.es/issues/33).
+Morgan reviews critical contracts. The [C0 contracts](../contracts/README.md),
+[M1 foundation](../m1/README.md) and preserved [synthetic fixture](../handover/r1/12-fixtures.md)
+govern behavior. This page records agreed interfaces, not completed acceptance.
+
+## Direct PostgreSQL interface
+
+The engine exposes `materialize(conn, *, node, lock, root, tables, parents) -> None`.
+`node` is the exact planned node and immutable envelope. `tables` maps each
+declared logical stage output to a quoted `(schema, table)` destination;
+`parents` maps each dependency role to its verified logical output handles.
+The executor allocates attempt-private destinations under `v4_work`, distinguishing
+the full run, node and try identity. The engine creates and populates every
+declared typed relation, including empty outputs; it does not commit, acquire
+leases, write the registry or activate public views. PostgreSQL performs the
+joins; Python provides pinned Unicode normalization and canonical identities.
+
+The executor owns byte verification, current-grant checks, leases/heartbeats,
+schema and provenance validation, physical checks and fenced atomic admission.
+Node semantic hashes bind a sorted `v4.materialized-node/1` output manifest of
+`role`, `schema_digest`, `semantic_sha256` and `row_count`. A separate lineage
+manifest includes source, evidence, parent, influence and flattened lineage
+streams. Validate reachable source/parent/grant closure, not just counts.
+Completed node/edge evidence stays immutable: corruption records an incident and
+refuses reuse; explicit recovery can admit a newly verified materialization only
+after matching original semantic and lineage identities. A changed result under
+the same node key is a determinism incident.
+
+M1 planning-intent locks remain inspectable and non-executable. M2 requires a
+fresh lock with explicit executable transforms and relevant code/engine
+fingerprints; execution never substitutes descriptors into an old lock. Candidate
+inspection is private and unpublished. M1's five public views stay unavailable.
+
+## Acceptance and design review
+
+The target is 12 directory rows, 11 active, eight active GB, four active GB with
+choices, eight street rows, three multi-street keys and zero prefills. Property
+totals, unresolved membership, ranking, shares, territorial refusals and full
+lineage must match the independent fixture expectations. Repeated attempts and
+one/two workers preserve identities for identical bytes; reordered source rows
+preserve answers while changing source lineage. Synthetic matching closure is
+distinct from national coverage: fixture absence claims remain disabled.
+
+Kevin's [cross-postcode conflict](https://github.com/jamiethompson/postcod.es/issues/18#issuecomment-7855123075)
+and [same-size source mutation](https://github.com/jamiethompson/postcod.es/issues/18#issuecomment-7855240670)
+are required cold/warm/restoration tests. His [standing guidance](https://github.com/jamiethompson/postcod.es/issues/13#issuecomment-7855362049)
+is recorded in the repository [agent instructions](../../../../AGENTS.md): one
+straightforward PostgreSQL path, one definition per rule, consistent descriptive
+names and no speculative framework. Rights, correctness, provenance and recovery
+remain mandatory. Each added abstraction must solve a current requirement.
+
+No national build, production source permission or live publication follows from
+this milestone. Exact executed evidence and remaining limitations belong in the
+implementation PRs before these acceptance targets are marked complete.
