@@ -1,6 +1,6 @@
 # V4 GitHub delivery plan
 
-The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) is the execution ledger. This document records the initial decomposition of [handover revision 1](handover/r1/00-delivery.md) and the [review findings](review.md). All implementation work below is planned, not started by this documentation change.
+The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) is the execution ledger. This document records the initial decomposition of [handover revision 1](handover/r1/00-delivery.md) and the [review findings](review.md). C0 and M0 are integrated. The [M1 implementation boundary](m1/README.md) describes the next delivered foundation; GitHub issues retain current execution status and exact validation revisions. The remaining rows are milestone targets, not claims of completed functionality.
 
 ## Backlog
 

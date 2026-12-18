@@ -9,7 +9,8 @@ Read in this order:
 3. [Matching](matching-v1.md): uncertainty, conflict, denominators and optional site counts.
 4. [Rights and revocation](rights-lifecycle-v1.md): pipeline boundary, safe deactivation and ownership.
 5. [Territories and postal exceptions](territories-v1.md), with the [initial rule table](special-cases-v1.json).
-6. [Acceptance cases](acceptance-v1.json) and [golden vectors](golden-v1.json).
+6. [M1 concrete relation schemas](../m1/relations.md): typed logical streams and all five public view contracts.
+7. [Acceptance cases](acceptance-v1.json) and [golden vectors](golden-v1.json).
 
 Run the offline checks from the repository root:
 

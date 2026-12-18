@@ -1,5 +1,7 @@
 # Pipeline V3 Specification
 
+V3 boundary: the [isolated V4 M1 foundation](../pipeline_v4/m1/README.md) adds its own contracts, runtime and migration ledger. The V3 behavior, tables, defaults and canonical rules described here are unchanged; V4 identities must never be substituted for V3 hashes.
+
 ## 1. Scope
 
 Pipeline V3 is a raw-first, deterministic, replayable build pipeline for postcode and street intelligence.

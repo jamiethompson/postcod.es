@@ -12,7 +12,7 @@ This docs tree is organized for fast agent onboarding and precise implementation
 7. `docs/spec/pipeline_v3/canonicalisation.md`
 
 ## Sections
-- V4 handover review and delivery plan (not yet implemented): `docs/spec/pipeline_v4/`
+- V4 contracts, baseline evidence and isolated M1 infrastructure: [V4](spec/pipeline_v4/README.md)
 - Agent docs: `docs/agent/`
 - Architecture deep-dive: `docs/architecture/`
 - V3 authoritative spec: `docs/spec/pipeline_v3/`
