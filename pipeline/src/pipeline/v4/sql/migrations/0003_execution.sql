@@ -55,3 +55,6 @@ CREATE TABLE v4_meta.run_node (
 CREATE TRIGGER run_node_immutable BEFORE UPDATE OR DELETE ON v4_meta.run_node
 FOR EACH ROW EXECUTE FUNCTION v4_meta.append_only();
 REVOKE ALL ON v4_meta.run_node FROM PUBLIC;
+
+-- Retain the exact unpublished candidate identity for a completed private build.
+ALTER TABLE v4_meta.run ADD COLUMN candidate_release_id v4_meta.digest REFERENCES v4_meta.release;

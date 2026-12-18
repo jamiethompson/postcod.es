@@ -112,12 +112,28 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                 dependencies={item['role']:futures[item['role']] for item in node['envelope']['dependencies'] if item['kind']=='node'}
                 futures[node['role']]=pool.submit(execute,node,dependencies)
             results=[futures[node['role']].result() for node in nodes]
+        candidate={}
+        if through=='L':
+            from .candidate import candidate_identity
+            with store.connect() as conn:
+                store.authorize(conn,lock)
+                # Re-read every admission while retaining table/grant locks for
+                # the candidate claim; worker results alone are not authority.
+                verified=[]
+                for node,previous in zip(nodes,results):
+                    checked=store.verified(conn,node,lock)
+                    require(checked is not None,'cache_integrity_mismatch','A completed output lost admission.','Rebuild the complete candidate explicitly.',4)
+                    checked['decision']=previous['decision']
+                    verified.append(checked)
+                results=verified
+                candidate=candidate_identity(conn,lock,{'published':False,'nodes':results})
+                conn.execute('UPDATE v4_meta.run SET candidate_release_id=%s WHERE run_id=%s',(candidate['release_id'],run_id))
         store.finish_run(run_id)
     except Exception as error:
         store.finish_run(run_id,error_code=error.code if isinstance(error,V4Error) else 'engine_failure')
         raise
     return {'schema':'v4.ingest/1' if through=='I' else 'v4.build/1','status':'complete','run_id':run_id,'lock_digest':lock['lock_digest'],
-            'published':False,'resumed_from':resume,'nodes':results,
+            'published':False,'resumed_from':resume,'nodes':results,**candidate,
             'outputs':results[-1]['outputs'] if through=='L' else {row['role']:row['outputs'] for row in results if row['stage']=='I'}}
 
 
@@ -127,7 +143,7 @@ def inspect_run(dsn,selected,lock_path,run_id):
     store=PostgresStore(dsn,selected)
     with store.connect() as conn:
         store.authorize(conn,lock)
-        run=conn.execute('SELECT state,lock_hash,resumed_from FROM v4_meta.run WHERE run_id=%s',(run_id,)).fetchone()
+        run=conn.execute('SELECT state,lock_hash,resumed_from,candidate_release_id FROM v4_meta.run WHERE run_id=%s',(run_id,)).fetchone()
         require(run is not None and run[1]==lock['lock_digest'],'run_not_found','The run is missing or belongs to a different lock.','Select an authorized run for the supplied immutable lock.')
         rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest
             FROM v4_meta.run_node e JOIN v4_meta.node n USING(node_key) WHERE e.run_id=%s
@@ -139,6 +155,18 @@ def inspect_run(dsn,selected,lock_path,run_id):
             require(result is not None,'cache_integrity_mismatch','A run output is no longer admitted.','Inspect the retained incident and rebuild explicitly.',4)
             result['decision']=decision
             results.append(result)
+        candidate={}
+        if run[3] is not None:
+            from .candidate import read_candidate
+            candidate=read_candidate(conn,run[3])
+            roots={row['role']:row['node_key'] for row in results}
+            require(all(roots.get(row['role'])==row['node_key'] for row in candidate['release_claim']['roots']),
+                    'cache_integrity_mismatch','The run candidate roots differ from its recorded nodes.','Investigate the retained candidate and execution records.',4)
+            outputs=next(row['outputs'] for row in results if row['stage']=='L')
+            observed=[{key:outputs[role][key] for key in ('role','schema_digest','semantic_sha256','row_count')} for role in sorted(outputs)]
+            require(c.canonical_bytes(observed)==c.canonical_bytes(candidate['release_claim']['outputs'])
+                    and candidate['release_claim']['lock_digest']==lock['lock_digest'],
+                    'cache_integrity_mismatch','The candidate claim differs from the run output content.','Investigate the retained candidate and materialization receipts.',4)
     return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,
-            'resumed_from':str(run[2]) if run[2] else None,'nodes':results,
+            'resumed_from':str(run[2]) if run[2] else None,'nodes':results,**candidate,
             'outputs':next((row['outputs'] for row in results if row['stage']=='L'),{})}

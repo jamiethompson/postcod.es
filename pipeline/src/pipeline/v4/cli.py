@@ -119,7 +119,7 @@ def main(argv=None, *, dsn=None) -> int:
                     records,grants = planning_records(explicit_dsn,target(args.environment,root),
                         authorize=lambda current: service.plan_lock(args.lock,environment=args.environment,root=root,engine=args.engine,grant_records=current))
                 result = service.plan_lock(args.lock,environment=args.environment,root=root,engine=args.engine,cache_records=records,grant_records=grants)
-        envelope.update(status='ok',result=result)
+        envelope.update(status='ok',result=result,release_id=result.get('release_id'))
         code = 0
     except V4Error as exc:
         envelope.update(error={'code':exc.code,'detail':exc.detail,'recovery':exc.recovery})

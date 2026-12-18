@@ -67,6 +67,50 @@ class StoreTests(unittest.TestCase):
         with self.store.connect() as conn:
             return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
 
+    def test_ingest_verifier_pins_bytes_and_reconciles_exclusions(self):
+        from unittest.mock import patch
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import refresh_request as executable_request
+        from pipeline.v4.stage_validation import validate
+        root=self.root/'executable'; root.mkdir()
+        dsn,target=database(self.lab,root); store=PostgresStore(dsn,target)
+        with store.connect() as conn: fingerprint=engine_fingerprint(conn)
+        generate_fixture(root)
+        import csv
+        request_value=executable_request(root,engine_fingerprint=fingerprint)
+        directory=next(item for item in request_value['inputs'] if item['role']=='onspd.directory')
+        source=root/directory['acquisition']['path']
+        with source.open(newline='') as stream:
+            reader=csv.DictReader(stream); fieldnames=reader.fieldnames; values=list(reader)
+        excluded={**values[0],'pcds':'BT1 1AA','ctry26cd':'N92000002'}
+        with source.open('a',newline='') as stream: csv.DictWriter(stream,fieldnames=fieldnames).writerow(excluded)
+        request=root/'request.json'; request.write_text(json.dumps(executable_request(root,engine_fingerprint=fingerprint)))
+        lock=service.resolve_lock(request,environment='lab',root=root)
+        path=root/'resolved.json'; service.write_lock(lock,path)
+        with store.connect() as conn: register_grants(conn,lock)
+        result=run_lock(dsn,target,path,checkout='a'*40,through='I',workers=2)
+        actual=next(row for row in result['nodes'] if row['role']=='I:onspd.directory')
+        node=next(row for row in service.plan_lock(path,environment='lab',root=root)['nodes'] if row['role']==actual['role'])
+        tables={role:(row['table_schema'],row['table_name']) for role,row in actual['outputs'].items()}
+        with store.connect() as conn:
+            with self.assertRaises(V4Error) as caught:
+                with conn.transaction(force_rollback=True):
+                    table=sql.Identifier(*tables['quarantine'])
+                    conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+                    conn.execute(sql.SQL('DELETE FROM {}').format(table))
+                    validate(conn,node,lock,tables,{},root=root)
+            self.assertEqual(caught.exception.code,'provenance_broken')
+        item=next(item for item in lock['inputs'] if item['role']=='onspd.directory')
+        original=root/item['acquisition']['path']; raw=original.read_bytes()
+        def change_after_audit(*unused): original.write_bytes(raw.replace(b'pcds',b'pcdS',1))
+        try:
+            with store.connect() as conn:
+                with patch('pipeline.v4.stage_validation.manifest.audit_member',side_effect=change_after_audit):
+                    with self.assertRaises(V4Error) as caught: validate(conn,node,lock,tables,{},root=root)
+                self.assertEqual(caught.exception.code,'input_digest_mismatch')
+        finally: original.write_bytes(raw)
+
     def test_engine_fingerprint_and_fresh_verified_reuse(self):
         with self.store.connect() as conn:
             fingerprint=engine_fingerprint(conn)

@@ -92,7 +92,12 @@ which replica was used.
 Resume creates a new run linked to the requested previous run, requires the same
 lock and actual engine, then validates checkpoints through the ordinary reuse
 path. It does not rewrite the old attempt's history. Resume and rebuild are
-mutually exclusive. No release label or activation is produced.
+mutually exclusive. A complete build registers the full C0 unpublished candidate claim, all eight
+root identities and five semantic outputs under its release ID and deterministic
+dataset label. Additive migration `0003_execution.sql` retains that exact
+candidate on the run. Every output and current grant is reverified in the same
+transaction before registration. Eligibility stays ineligible and sealed stays
+false; no activation is produced.
 
 ## Verification
 
@@ -122,9 +127,16 @@ admitted physical outputs; it never updates public views. The common command
 run UUID matches the new execution attempt and its private audit receipt.
 
 The initial complete PostgreSQL fixture run passed with two workers: 12 directory
-rows, 8 street rows, 466 lineage rows, 7 notices and 6 capabilities. The following
+rows, 8 street rows, 462 lineage rows, 7 notices and 6 capabilities. The following
 one-worker run independently verified and reused every non-policy node; P was
-rechecked and replayed. Six focused store tests pass, including transactional
+rechecked and replayed. Seven focused store tests pass, including transactional
 rollback, expired-fence rejection, immutable incidents and equal-content replica
 recovery. The final installed CLI and wider acceptance results follow below once
 the shared candidate identity is integrated.
+
+Candidate integration verifies a full 64-character release ID, its deterministic
+dataset label, all eight roots and five output claims, ineligible/unsealed state,
+matching inspect metadata and unchanged release identity on warm replay. The
+latest focused infrastructure run passes 33 tests and 13 subtests against real
+PostgreSQL, including a source change after audit and missing BT exclusion
+receipts; both fail closed before admission.
