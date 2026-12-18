@@ -65,6 +65,29 @@ class FixtureAdapterTests(unittest.TestCase):
         self.assertEqual(integer('0'),0)
         self.assertEqual(parse('os_open_usrn',{'usrn':'1','street_type':'0'})['street_type'],0)
 
+    def test_name_district_is_validated_before_bt_exclusion(self):
+        row={'ID':'osgb101','LOCAL_TYPE':'Named Road','NAME1':'Alternative Lane','POSTCODE_DISTRICT':'bt1'}
+        self.assertEqual(parse('os_open_names',row),{'excluded':True})
+        for invalid in (' BT1','BT1 ','BT 1','BT1;','BT1\n','ＢＴ１','BT'):
+            row['POSTCODE_DISTRICT']=invalid
+            with self.subTest(invalid=invalid),self.assertRaises(V4Error) as caught:parse('os_open_names',row)
+            self.assertEqual(caught.exception.code,'invalid_format')
+        row['POSTCODE_DISTRICT']='ln1'
+        self.assertEqual(parse('os_open_names',row)['postcode_district'],'LN1')
+
+    def test_name_district_scope_has_no_inferred_gb_country(self):
+        from pipeline.v4.adapters.fixture import validate_scope
+        row={'ID':'osgb101','LOCAL_TYPE':'Named Road','NAME1':'Fixture Road','POSTCODE_DISTRICT':'LN1'}
+        with self.assertRaises(V4Error):validate_scope('os_open_names',parse('os_open_names',row),{'territories':['GB-ENG']},{'territories':['GB-ENG']})
+        validate_scope('os_open_names',parse('os_open_names',row),{'territories':['GB-ENG']},{'territories':['GB-ENG','GB-SCT','GB-WLS']})
+        for district,territory in [('GY1','GY'),('IM1','IM'),('JE1','JE'),('GIR','SPECIAL')]:
+            row['POSTCODE_DISTRICT']=district
+            typed=parse('os_open_names',row)
+            with self.subTest(district=district):
+                validate_scope('os_open_names',typed,{'territories':[territory]},{'territories':[territory]})
+                with self.assertRaises(V4Error):validate_scope('os_open_names',typed,{'territories':[]},{'territories':[territory]})
+                with self.assertRaises(V4Error):validate_scope('os_open_names',typed,{'territories':[territory]},{'territories':[]})
+
 
 @unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'requires isolated PostgreSQL/PostGIS')
 class PostgresTransformTests(unittest.TestCase):
@@ -320,3 +343,39 @@ class PostgresTransformTests(unittest.TestCase):
         with patch.object(support,'insert',side_effect=counted):self.run_fixture()
         self.assertEqual(batches,[('property_postcode',27),('property_street',26),
                                   ('property_postcode',26),('property_street',25)])
+
+    def test_bt_name_district_is_excluded_before_join_and_lineage(self):
+        def mutate(root):
+            with (root/'inputs/names.csv').open('a') as stream:stream.write('osgb101,Named Road,Alternative Lane,BT1\n')
+        data,_,_,_=self.run_fixture(mutate)
+        source=data['I:os_open_names.names']
+        self.assertEqual(len(source['source']),4)
+        self.assertEqual(len(source['quarantine']),1)
+        self.assertEqual(source['quarantine'][0]['count'],1)
+        for stage,relations in data.items():
+            with self.subTest(stage=stage):
+                retained=json.dumps(relations,default=str)
+                self.assertNotIn('BT1',retained)
+                self.assertNotIn('Alternative Lane',retained)
+        aa=sorted([row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AA'],key=lambda row:row['rank'])
+        self.assertEqual([(row['display_name'],row['property_count'],str(row['support_share'])) for row in aa],
+                         [('West Parade',13,'0.9286'),('Park Street',1,'0.0714')])
+        decision=next(row for row in data['R']['postcode_decision'] if row['postcode_norm']=='LN11AA')
+        self.assertEqual(decision['reason_codes'],['multiple_streets'])
+
+    def test_name_district_requires_selected_special_scope_before_retention(self):
+        def mutate(root):
+            with (root/'inputs/names.csv').open('a') as stream:stream.write('osgb101,Named Road,Fixture Special Road,GIR\n')
+        with self.assertRaises(V4Error) as caught:self.run_fixture(mutate)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+
+    def test_name_district_country_unknown_requires_its_own_full_gb_grant(self):
+        def narrow_name_grant(spec):
+            grant=deepcopy(spec['grants'][0])
+            grant['id']='fixture-names'
+            grant['territories']=['GB-ENG','GY','IM','JE']
+            spec['grants'].append(grant)
+            for item in spec['inputs']:
+                if item['envelope']['product']=='os_open_names':item['grant_id']='fixture-names'
+        with self.assertRaises(V4Error) as caught:self.run_fixture(request_mutation=narrow_name_grant)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')

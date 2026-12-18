@@ -58,3 +58,11 @@ U inserts raw and final pairs once per relation: four batches of 27, 26, 26 and 
 The PostgreSQL engine module owns engine fingerprint collection and normalization. The operational store re-exports these helpers, and direct transform tests import the engine module. This keeps transform validation independent of the companion executor/store package boundary without duplicating fingerprint rules.
 
 Where one evidence item serves both a direct-directory and history role, E merges those roles before constructing its single influence edge. Direct directory facts remain included in the derivation of retired outcomes. Sorted evidence identities and one explicit decision rule prevent set iteration order from selecting conflicting influence values.
+
+## Name district intake
+
+Open Names fixture districts follow the reviewed ASCII outward-postcode grammar, with the explicit `GIR` syntax exception. Intake normalizes letter case only. Spaces, punctuation, fullwidth characters, full postcodes and malformed district tokens fail `invalid_format`; the adapter never strips or guesses a district. A valid BT district returns only the exclusion marker before any native or typed name value is retained. The same parser decision is used by typed verification and cache admission.
+
+The shared scope rule applies to both property postcodes and name districts. GY, IM, JE and GIR require their respective territory in both scope and grant. A standard name district supplies no GB country, so its influencing role requires explicit permission across all three GB countries. An outward district never becomes a full-postcode observation or a country inference.
+
+The exact review mutation `osgb101,Named Road,Alternative Lane,BT1` produces one coordinate-only exclusion, retains neither the district nor the excluded name anywhere in the materialized stage relations, and preserves AA's West Parade/Park Street counts of 13/1 and shares 0.9286/0.0714. Adapter regressions cover malformed tokens and island/special scope consistency; actual PostgreSQL cases also reject a country-unknown name role lacking its own full-GB grant and an unselected GIR district. The focused suite passes 29 tests on isolated PostgreSQL/PostGIS after this correction. Independent installed-CLI fresh/reuse acceptance is rerun separately for the corrected package.
