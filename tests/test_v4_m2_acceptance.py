@@ -558,10 +558,15 @@ class PostgresAcceptanceTests(unittest.TestCase):
                           for node in one_worker["nodes"]],
                          [(node["node_key"], node["semantic_sha256"], node["lineage_sha256"])
                           for node in two_workers["nodes"]])
-        repeated = self.build(first, first_path, workers=2)
-        self.assertNotEqual(one_worker["run_id"], repeated["run_id"])
-        self.assertEqual(self.answers(first, one_worker), self.answers(first, repeated))
-        self.assertTrue(all(node["decision"] == "verified_reuse" for node in repeated["nodes"] if node["stage"] != "P"))
+        run_ids = {one_worker["run_id"]}
+        for workers in (2, 1):
+            with self.subTest(warm_workers=workers):
+                repeated = self.build(first, first_path, workers=workers)
+                self.assertNotIn(repeated["run_id"], run_ids)
+                run_ids.add(repeated["run_id"])
+                self.assertEqual(repeated["release_id"], one_worker["release_id"])
+                self.assertEqual(self.answers(first, one_worker), self.answers(first, repeated))
+                self.assertTrue(all(node["decision"] == "verified_reuse" for node in repeated["nodes"] if node["stage"] != "P"))
         self.assert_unpublished(first)
         self.assert_unpublished(second)
 
