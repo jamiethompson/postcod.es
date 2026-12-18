@@ -1,0 +1,249 @@
+"""PostgreSQL operational leases and immutable materialization admission."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import platform
+import re
+import uuid
+
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+from . import canonical as c
+from .errors import V4Error, require
+from . import materialization as physical
+from .registry import connection, current_grants, inspect
+from .service import validate_lock
+
+
+def engine_fingerprint(conn):
+    """Exact tested engine settings bound by executable transform descriptors."""
+    ext_schema=conn.execute("SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'").fetchone()
+    require(ext_schema is not None,'prerequisite_unsupported','PostGIS must be installed.','Install the supported lab extension.')
+    postgis=conn.execute(sql.SQL('SELECT {}.postgis_full_version()').format(sql.Identifier(ext_schema[0]))).fetchone()[0]
+    postgis=normalize_postgis_version(postgis)
+    settings=conn.execute("SELECT current_setting('server_version_num')::int,current_setting('server_encoding'),datcollate,datctype FROM pg_catalog.pg_database WHERE datname=current_database()").fetchone()
+    return {'postgres_version_num':settings[0],'postgis_full_version':postgis,'server_encoding':settings[1],
+            'lc_collate':settings[2],'lc_ctype':settings[3]}
+
+
+def normalize_postgis_version(value):
+    # These two PROJ fields describe local installation/cache locations, not
+    # transform semantics. Preserve all versions, feature flags and endpoints.
+    return re.sub(r'\s+(?:USER_WRITABLE_DIRECTORY|DATABASE_PATH)=.*?(?=\s+[A-Z_]+=|"|$)','',value)
+
+
+def lease_conflict():
+    raise V4Error('lease_conflict','The writer lease is stale, expired or owned by another attempt.','Wait for the current attempt or acquire a new fenced lease.',6)
+
+
+class PostgresStore:
+    def __init__(self,dsn,selected):
+        self.dsn=dsn; self.selected=selected
+
+    @contextmanager
+    def connect(self):
+        with connection(self.dsn) as conn:
+            conn.execute("SELECT pg_catalog.set_config('lock_timeout','5s',true)")
+            conn.execute("SELECT pg_catalog.set_config('statement_timeout','120s',true)")
+            inspect(conn,self.selected)
+            require(conn.execute("SELECT to_regclass('v4_meta.materialization')").fetchone()[0] is not None,
+                    'migration_required','M2 migrations are required.','Run the reviewed V4 migration command before execution.')
+            yield conn
+
+    def authorize(self,conn,lock):
+        ids=[record['id'] for record in lock['grants']]
+        conn.execute('SELECT grant_id FROM v4_meta.grant_current WHERE grant_id=ANY(%s) ORDER BY grant_id COLLATE "C" FOR SHARE',(ids,)).fetchall()
+        records=current_grants(conn)
+        validate_lock(lock,environment=self.selected.environment,root=self.selected.root,grant_records=records)
+        return records
+
+    def register_run(self,conn,lock,*,run_id,checkout,actor):
+        require(re.fullmatch(r'[0-9a-f]{40}',checkout) is not None,'checkout_invalid','A full reviewed checkout revision is required.','Pass --checkout with the exact source revision.')
+        self.authorize(conn,lock)
+        conn.execute('INSERT INTO v4_meta.input_lock VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING',
+                     (lock['lock_digest'],Jsonb(lock['lock']),lock['profile'],Jsonb(lock['scope'])))
+        saved=conn.execute('SELECT manifest FROM v4_meta.input_lock WHERE lock_digest=%s',(lock['lock_digest'],)).fetchone()[0]
+        require(c.canonical_bytes(saved)==c.canonical_bytes(lock['lock']),'lock_digest_mismatch','Registered lock metadata differs.','Restore the immutable lock.')
+        grants={record['id']:record for record in lock['grants']}
+        for item in lock['inputs']:
+            source=item['envelope']
+            conn.execute('''INSERT INTO v4_meta.source_file(input_id,role,member,layer,source,source_release,bytes,member_hash,schema_digest,input_envelope)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
+                (item['input_id'],source['role'],source['member'],source['layer'],source['product'],source['source_release'],source['bytes'],source['member_sha256'],source['mapping_digest'],Jsonb(source)))
+            existing=conn.execute('SELECT input_envelope FROM v4_meta.source_file WHERE input_id=%s',(item['input_id'],)).fetchone()[0]
+            require(c.canonical_bytes(existing)==c.canonical_bytes(source),'schema_mismatch','Registered source identity is inconsistent.','Investigate the immutable input registry.')
+            grant=grants[item['grant_id']]
+            conn.execute('INSERT INTO v4_meta.lock_input VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
+                         (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)))
+        conn.execute('''INSERT INTO v4_meta.run(run_id,profile,checkout,lock_hash,machine_fingerprint,engine_fingerprint,actor,state)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,'running')''',
+            (run_id,lock['profile'],checkout,lock['lock_digest'],Jsonb({'python':platform.python_version(),'unicode':c.UNICODE_VERSION}),Jsonb(engine_fingerprint(conn)),actor))
+
+    def finish_run(self,run_id,*,error_code=None):
+        with self.connect() as conn:
+            conn.execute('UPDATE v4_meta.run SET state=%s,error_code=%s,ended_at=clock_timestamp() WHERE run_id=%s',
+                         ('failed' if error_code else 'complete',error_code,run_id))
+
+    def acquire(self,run_id,node,*,owner,lease_timeout_ms=30000,decision='miss'):
+        require(type(lease_timeout_ms) is int and 100<=lease_timeout_ms<=300000)
+        key=node['node_key']
+        with self.connect() as conn:
+            # Full key remains the authority; 64-bit collisions only serialize.
+            lock_key=int.from_bytes(hashlib.sha256(key.encode()).digest()[:8],signed=True)
+            conn.execute('SELECT pg_advisory_xact_lock(%s)',(lock_key,))
+            conn.execute("INSERT INTO v4_meta.node(node_key,manifest,schema_digest,state) VALUES(%s,%s,%s,'pending') ON CONFLICT DO NOTHING",
+                         (key,Jsonb(node['envelope']),node['envelope']['output_schema_digest']))
+            original=conn.execute('SELECT manifest FROM v4_meta.node WHERE node_key=%s',(key,)).fetchone()[0]
+            require(c.canonical_bytes(original)==c.canonical_bytes(node['envelope']),'cache_integrity_mismatch','Node key metadata conflicts with the reviewed plan.','Investigate the immutable identity.',4)
+            lease=conn.execute('SELECT expires_at>clock_timestamp() FROM v4_meta.lease WHERE node_key=%s FOR UPDATE',(key,)).fetchone()
+            if lease and lease[0]: lease_conflict()
+            conn.execute("UPDATE v4_meta.attempt SET state='abandoned',ended_at=clock_timestamp(),error_code='lease_expired' WHERE node_key=%s AND state='running'",(key,))
+            number=conn.execute('SELECT COALESCE(max(try_number),0)+1 FROM v4_meta.attempt WHERE run_id=%s AND node_key=%s',(run_id,key)).fetchone()[0]
+            conn.execute('''INSERT INTO v4_meta.attempt(run_id,node_key,try_number,heartbeat,cache_decision,timing,resource_metrics,output_refs)
+                VALUES(%s,%s,%s,clock_timestamp(),%s,'{}','{}','{}')''',(run_id,key,number,decision))
+            row=conn.execute('''INSERT INTO v4_meta.lease(node_key,run_id,try_number,owner,fence,issued_at,expires_at)
+                VALUES(%s,%s,%s,%s,nextval('v4_meta.lease_fence_counter'),clock_timestamp(),clock_timestamp()+(%s*interval '1 millisecond'))
+                ON CONFLICT(node_key) DO UPDATE SET run_id=EXCLUDED.run_id,try_number=EXCLUDED.try_number,owner=EXCLUDED.owner,
+                fence=EXCLUDED.fence,issued_at=EXCLUDED.issued_at,expires_at=EXCLUDED.expires_at
+                RETURNING node_key,run_id,try_number,owner,fence,issued_at,expires_at''',(key,run_id,number,owner,lease_timeout_ms)).fetchone()
+            return self.lease_dict(row)
+
+    @staticmethod
+    def lease_dict(row):
+        return dict(schema='v4.lease/1',**{key:(str(value) if key=='run_id' else value.isoformat().replace('+00:00','Z') if key in ('issued_at','expires_at') else value)
+            for key,value in zip(('node_key','run_id','try_number','owner','fence','issued_at','expires_at'),row)})
+
+    def check_fence(self,conn,claim):
+        row=conn.execute('''SELECT run_id::text,try_number,owner,fence,expires_at>clock_timestamp()
+                           FROM v4_meta.lease WHERE node_key=%s FOR UPDATE''',(claim['node_key'],)).fetchone()
+        if row is None or row[:4]!=(claim['run_id'],claim['try_number'],claim['owner'],claim['fence']) or not row[4]:
+            lease_conflict()
+
+    def heartbeat(self,claim,*,lease_timeout_ms=30000):
+        with self.connect() as conn:
+            self.check_fence(conn,claim)
+            row=conn.execute('''UPDATE v4_meta.lease SET expires_at=clock_timestamp()+(%s*interval '1 millisecond')
+                WHERE node_key=%s RETURNING node_key,run_id,try_number,owner,fence,issued_at,expires_at''',(lease_timeout_ms,claim['node_key'])).fetchone()
+            conn.execute('UPDATE v4_meta.attempt SET heartbeat=clock_timestamp() WHERE run_id=%s AND node_key=%s AND try_number=%s',
+                         (claim['run_id'],claim['node_key'],claim['try_number']))
+            return self.lease_dict(row)
+
+    def private_tables(self,claim,stage):
+        identity={key:claim[key] for key in ('run_id','node_key','try_number')}
+        prefix='a_'+c.canonical_digest(identity)[:24]+'_'
+        return {role:('v4_work',prefix+role) for role in physical.output_names(stage)}
+
+    def fail_attempt(self,claim,error_code):
+        with self.connect() as conn:
+            conn.execute("UPDATE v4_meta.attempt SET state='failed',ended_at=clock_timestamp(),error_code=%s WHERE run_id=%s AND node_key=%s AND try_number=%s AND state='running'",
+                         (error_code,claim['run_id'],claim['node_key'],claim['try_number']))
+            conn.execute('''UPDATE v4_meta.lease SET expires_at=greatest(clock_timestamp(),issued_at+interval '1 microsecond')
+                WHERE node_key=%s AND run_id=%s AND try_number=%s AND fence=%s''',
+                (claim['node_key'],claim['run_id'],claim['try_number'],claim['fence']))
+
+    def incident(self,node_key,materialization_id,code,receipt):
+        identifier=str(uuid.uuid4())
+        with self.connect() as conn:
+            conn.execute('INSERT INTO v4_meta.materialization_incident(incident_id,node_key,materialization_id,code,receipt) VALUES(%s,%s,%s,%s,%s)',
+                         (identifier,node_key,materialization_id,code,Jsonb(receipt)))
+            if materialization_id is not None:
+                conn.execute("UPDATE v4_meta.node_admission SET state='quarantined',incident_id=%s WHERE node_key=%s AND materialization_id=%s",
+                             (identifier,node_key,materialization_id))
+        return identifier
+
+    def verified(self,conn,node,lock):
+        self.authorize(conn,lock)
+        admission=conn.execute('''SELECT a.materialization_id,a.state,m.manifest,m.semantic_hash,m.lineage_hash,m.physical_hash
+            FROM v4_meta.node_admission a JOIN v4_meta.materialization m USING(materialization_id)
+            WHERE a.node_key=%s FOR SHARE OF a''',(node['node_key'],)).fetchone()
+        if admission is None: return None
+        identifier,state,manifest,semantic,lineage,physical_hash=admission
+        require(state=='admitted','cache_integrity_mismatch','A prior integrity incident quarantined this node.','Use explicit --rebuild to produce and compare a new physical materialization.',4)
+        rows=conn.execute('''SELECT role,table_schema,table_name,table_oid,schema_digest,row_count,semantic_hash,physical_hash,byte_count
+            FROM v4_meta.materialized_relation WHERE materialization_id=%s ORDER BY role COLLATE "C"''',(identifier,)).fetchall()
+        require([row[0] for row in rows]==sorted(physical.output_names(node['stage'])),'cache_integrity_mismatch','The committed output roster is incomplete.','Rebuild explicitly into new tables.',4)
+        observed=[]
+        for row in rows:
+            role,schema,table,oid,schema_hash,count,semantic_hash,dump_hash,size=row
+            present=conn.execute('SELECT to_regclass(%s)',(sql.Identifier(schema,table).as_string(conn),)).fetchone()[0]
+            require(present is not None,'cache_integrity_mismatch','A committed table is missing.','Use an explicit rebuild into new tables.',4)
+            conn.execute(sql.SQL('LOCK TABLE {} IN SHARE MODE').format(sql.Identifier(schema,table)))
+            value=physical.verify_relation(conn,role,(schema,table))
+            expected=(oid,schema_hash,count,semantic_hash,dump_hash,size)
+            actual=tuple(value[key] for key in ('table_oid','schema_digest','row_count','semantic_sha256','physical_sha256','byte_count'))
+            require(actual==expected,'cache_integrity_mismatch','Committed physical content or schema differs from its retained receipt.','Use explicit --rebuild; never overwrite the original evidence.',4)
+            observed.append(value)
+        require(physical.summarize(observed)==(semantic,lineage,physical_hash),'cache_integrity_mismatch','The output-set receipt conflicts with its relations.','Investigate the retained materialization evidence.',4)
+        registered=conn.execute('SELECT manifest,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s',(node['node_key'],)).fetchone()
+        require(c.canonical_bytes(registered[0])==c.canonical_bytes(node['envelope']) and registered[1:]==(semantic,lineage),
+                'cache_integrity_mismatch','The admitted replica conflicts with immutable node identity.','Investigate the retained node and materialization.',4)
+        return {'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'materialization_id':str(identifier),
+                'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':physical_hash,
+                'outputs':{row['role']:row for row in observed}}
+
+    def commit_materialization(self,conn,node,claim,tables,lock):
+        self.authorize(conn,lock)
+        require(set(tables)==set(physical.output_names(node['stage'])),'schema_mismatch','The output relation roster is incomplete.','Materialize every declared stage output.')
+        outputs=[physical.verify_relation(conn,role,tables[role]) for role in sorted(tables)]
+        semantic,lineage,dump_hash=physical.summarize(outputs)
+        self.check_fence(conn,claim)
+        original=conn.execute('SELECT state,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s FOR UPDATE',(node['node_key'],)).fetchone()
+        mismatch=original[0]=='complete' and original[1:]!=(semantic,lineage)
+        prior=conn.execute('SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s FOR UPDATE',(node['node_key'],)).fetchone()
+        identifier=str(uuid.uuid4())
+        manifest={'schema':'v4.materialization/1','node_key':node['node_key'],'outputs':outputs,
+                  'physical_encoding':'postgres-ordered-copy-binary/1','repair_of':str(prior[0]) if prior else None}
+        conn.execute('''INSERT INTO v4_meta.materialization(materialization_id,node_key,run_id,try_number,semantic_hash,lineage_hash,physical_hash,manifest)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''',(identifier,node['node_key'],claim['run_id'],claim['try_number'],semantic,lineage,dump_hash,Jsonb(manifest)))
+        for row in outputs:
+            conn.execute('INSERT INTO v4_meta.materialized_relation VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+                         (identifier,row['role'],row['table_schema'],row['table_name'],row['table_oid'],row['schema_digest'],row['row_count'],row['semantic_sha256'],row['physical_sha256'],row['byte_count']))
+            # Stage writes finish before immutable admission; future cache reads
+            # still rehash real contents and detect administrative tampering.
+            table=sql.Identifier(row['table_schema'],row['table_name'])
+            conn.execute(sql.SQL('CREATE TRIGGER immutable_rows BEFORE INSERT OR UPDATE OR DELETE ON {} FOR EACH ROW EXECUTE FUNCTION v4_meta.append_only()').format(table))
+            conn.execute(sql.SQL('CREATE TRIGGER immutable_truncate BEFORE TRUNCATE ON {} FOR EACH STATEMENT EXECUTE FUNCTION v4_meta.append_only()').format(table))
+        if mismatch:
+            incident_id=str(uuid.uuid4())
+            conn.execute('INSERT INTO v4_meta.materialization_incident(incident_id,node_key,materialization_id,code,receipt) VALUES(%s,%s,%s,%s,%s)',
+                (incident_id,node['node_key'],identifier,'determinism_incident',Jsonb({'expected_semantic':original[1],'expected_lineage':original[2],'observed_semantic':semantic,'observed_lineage':lineage})))
+            conn.execute("UPDATE v4_meta.node_admission SET state='quarantined',incident_id=%s WHERE node_key=%s",(incident_id,node['node_key']))
+            decision='determinism_incident'
+        else:
+            if original[0]!='complete':
+                for dependency in node['envelope']['dependencies']:
+                    if dependency['kind']=='node':
+                        conn.execute('INSERT INTO v4_meta.edge VALUES(%s,%s,%s)',(node['node_key'],dependency['key'],dependency['role']))
+                conn.execute("UPDATE v4_meta.node SET state='complete',storage_uri=%s,durability='logged',row_count=%s,byte_count=%s,physical_hash=%s,semantic_hash=%s,lineage_hash=%s WHERE node_key=%s",
+                    ('postgres-materialization:'+identifier,sum(row['row_count'] for row in outputs),sum(row['byte_count'] for row in outputs),dump_hash,semantic,lineage,node['node_key']))
+            conn.execute('''INSERT INTO v4_meta.node_admission(node_key,materialization_id,state) VALUES(%s,%s,'admitted')
+                ON CONFLICT(node_key) DO UPDATE SET materialization_id=EXCLUDED.materialization_id,state='admitted',incident_id=NULL''',(node['node_key'],identifier))
+            decision='recovered' if prior and prior[1]=='quarantined' else 'replayed' if original[0]=='complete' else 'materialized'
+        conn.execute('''UPDATE v4_meta.attempt SET state=%s,ended_at=clock_timestamp(),error_code=%s,output_refs=%s
+            WHERE run_id=%s AND node_key=%s AND try_number=%s''',
+            ('failed' if mismatch else 'complete','determinism_incident' if mismatch else None,Jsonb({'materialization_id':identifier,'decision':decision}),claim['run_id'],claim['node_key'],claim['try_number']))
+        self.check_fence(conn,claim)
+        conn.execute("UPDATE v4_meta.lease SET expires_at=greatest(clock_timestamp(),issued_at+interval '1 microsecond') WHERE node_key=%s",(node['node_key'],))
+        return {'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'decision':decision,'materialization_id':identifier,
+                'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':dump_hash,'outputs':{row['role']:row for row in outputs}}
+
+    def record_run_node(self,conn,run_id,result):
+        conn.execute('INSERT INTO v4_meta.run_node(run_id,node_role,node_key,materialization_id,decision) VALUES(%s,%s,%s,%s,%s)',
+                     (run_id,result['role'],result['node_key'],result['materialization_id'],result['decision']))
+
+    def cached(self,node,lock):
+        identifier=None
+        try:
+            with self.connect() as conn:
+                self.authorize(conn,lock)
+                row=conn.execute('SELECT materialization_id FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()
+                identifier=str(row[0]) if row else None
+                return self.verified(conn,node,lock)
+        except V4Error as error:
+            if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch'):
+                self.incident(node['node_key'],identifier,'cache_integrity_mismatch',{'failure_code':error.code})
+                raise V4Error('cache_integrity_mismatch','The committed materialization failed physical validation.','Use explicit --rebuild to compare a replacement while retaining history.',4) from None
+            raise

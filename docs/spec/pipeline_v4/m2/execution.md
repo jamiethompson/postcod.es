@@ -1,0 +1,96 @@
+# M2 PostgreSQL execution and recovery
+
+Owner: Grace, [issue #32](https://github.com/jamiethompson/postcod.es/issues/32),
+within [M2 #18](https://github.com/jamiethompson/postcod.es/issues/18).
+Base `cde17b34c56a0030e59dde75d980997c0da4e209`; branch
+`develop/v4-m2-executor`. Ada owns fixture adapters/transforms; Alex owns the
+executable identity, graph and resolution contracts. This page records the
+operational store/executor implementation; the whole application remains
+preproduction. No activation is added.
+
+## One execution path
+
+`engines.postgres.materialize(conn, *, node, lock, root, tables, parents)` fills
+the executor's exact mapping of logical output roles to `(schema,table)` pairs.
+It creates durable typed tables only at those names, never commits, writes the
+registry or publishes. `parents` maps each declared dependency role to verified
+output tables. Both one and two workers use this same implementation.
+
+Attempt-private names are `v4_work.a_<24hex>_<relation>`, where the prefix hashes
+the full execution UUID, node key and try number. Existing names fail closed.
+Full identities and physical-name uniqueness remain in the catalogue. No
+per-attempt schema or generic multi-engine framework is introduced.
+
+Executable requests bind exact installed transform/adapter bytes and an actual
+engine fingerprint. `store.engine_fingerprint(conn)` returns PostgreSQL version,
+PostGIS full version, server encoding and database collation/ctype. The PostGIS
+string excludes exactly PROJ's `USER_WRITABLE_DIRECTORY` and `DATABASE_PATH`
+fields, including paths containing spaces; every version, feature flag and
+endpoint remains. Installation/cache locations cannot change semantic identity.
+The actual normalized fingerprint is also retained in the run record.
+
+Before source reads, run registration or leases, execution requires a reviewed
+M2 executable transform family and matching actual fingerprint. It validates
+current grant pointers before cache reads, and rehashes every original member
+even on fully cached runs. A path/size/mtime-preserving change therefore fails
+against an old lock. Planning remains an intent check with physical work pending.
+
+## Operational leases and admission
+
+Additive migration `0003_execution.sql` leaves the original migrations intact.
+It adds attempt state, a monotonic PostgreSQL fence sequence, immutable physical
+materialization/relation receipts, external incidents, mutable admission pointers
+and append-only per-run node events. Completed node metadata and edges remain
+immutable.
+
+A single writer acquires a node lease under a transaction advisory lock. The
+claim binds node, run, try, owner, monotonic fence and server-clock issue/expiry.
+Heartbeat renews only the current unexpired claim. Expired attempts become
+abandoned; a successor gets a larger fence. Materialization occurs in a separate
+transaction at private table names. Commit checks current grants and the exact
+unexpired writer fence after physical validation and again before finishing.
+Failed SQL rolls back both private objects and catalogue admission. A stale
+worker cannot publish its private tables over a successor.
+
+Committed tables reject INSERT, UPDATE, DELETE and TRUNCATE. Physical cache
+verification still rechecks actual columns, types, nullability, durable table
+kind, table OID, row count and hashes; administrative tampering is not treated as
+safe merely because triggers normally reject application writes. Parent reads
+hold table locks while the stage consumes verified content. Grant pointer locks
+prevent changing a relevant current grant between admission checks and commit.
+
+## Hashes and explicit recovery
+
+Logical hashes use the C0 relation encoder: declared schema digest, ordered exact
+rows, fixed-scale decimals, explicit nulls and UTF-8. Output-set semantic hashes
+use `v4.materialized-node/1` with role-labelled schema/hash/count entries sorted
+by role. Lineage summaries include source/evidence/parent/influence/lineage roles.
+Empty lineage sets have an explicit hash.
+
+The physical hash covers actual PostgreSQL **ordered binary COPY serialization**
+of the declared columns, with byte counts. It is a verified database export
+encoding, not a PostgreSQL heap-file checksum. Execution identifiers and physical
+table names stay outside semantic and lineage identities.
+
+Default reuse of changed/missing physical data records a separate integrity
+incident, quarantines admission and fails the current run. It never edits a
+completed node or erases its original receipt. Explicit rebuild computes fresh
+private objects. Equal semantic/lineage hashes admit a new physical replica and
+retain all old materializations/incidents. A differing result under the same key
+records a determinism incident, retains both receipts and the candidate tables,
+and refuses admission. Repeated attempts preserve producing objects and expose
+which replica was used.
+
+Resume creates a new run linked to the requested previous run, requires the same
+lock and actual engine, then validates checkpoints through the ordinary reuse
+path. It does not rewrite the old attempt's history. Resume and rebuild are
+mutually exclusive. No release label or activation is produced.
+
+## Verification
+
+The owned PostgreSQL harness tests actual leases, heartbeat/expiry takeover,
+stale commits, transactional failure rollback, byte/semantic reuse and replay
+incidents without a live database DSN. Fixture grants are explicitly registered
+by test setup; neither `lock` nor execution invents permissions. Final installed
+CLI, one/two-worker fixture, corruption/recovery and full-suite results are
+recorded with their tested commits in the PR and M2 acceptance page.

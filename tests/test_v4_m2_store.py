@@ -1,0 +1,121 @@
+"""Real SQL proof of fences, atomic admission and immutable recovery history."""
+from contextlib import ExitStack
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+import uuid
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'pipeline/src'))
+sys.path.insert(0,str(ROOT/'scripts/v4_registry'))
+from pipeline.v4.errors import V4Error
+from pipeline.v4 import service
+from pipeline.v4.store import PostgresStore,engine_fingerprint,normalize_postgis_version
+import harness
+from v4_m2_store_fixture import database,register_grants
+from v4_policy_fixture import make_request
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+
+class FingerprintTests(unittest.TestCase):
+    def test_physical_proj_locations_do_not_enter_engine_identity(self):
+        one='POSTGIS="3.6.2" PROJ="9.7.1 NETWORK_ENABLED=OFF USER_WRITABLE_DIRECTORY=/one location/proj DATABASE_PATH=/one/proj.db"'
+        two=one.replace('/one location/proj','/another/cache').replace('/one/proj.db','/different/proj.db')
+        self.assertEqual(normalize_postgis_version(one),normalize_postgis_version(two))
+        self.assertIn('NETWORK_ENABLED=OFF',normalize_postgis_version(one))
+        self.assertNotEqual(normalize_postgis_version(one),normalize_postgis_version(one.replace('9.7.1','9.7.2')))
+
+
+@unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'Select owned PostgreSQL 18 tools')
+class StoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stack=ExitStack(); cls.addClassCleanup(cls.stack.close)
+        cls.lab=cls.stack.enter_context(harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN'])))
+
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(prefix='m2-store-'); self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name).resolve()
+        self.dsn,self.target=database(self.lab,self.root)
+        spec=make_request(self.root); path=self.root/'request.json'; path.write_text(json.dumps(spec))
+        self.lock=service.resolve_lock(path,environment='lab',root=self.root)
+        self.plan=service.plan_lock(self.write_lock(),environment='lab',root=self.root)
+        self.node=self.plan['nodes'][0]
+        self.store=PostgresStore(self.dsn,self.target)
+        self.run=str(uuid.uuid4())
+        with self.store.connect() as conn:
+            register_grants(conn,self.lock)
+            self.store.register_run(conn,self.lock,run_id=self.run,checkout='a'*40,actor='fixture_owner')
+
+    def write_lock(self):
+        path=self.root/'lock.json'; service.write_lock(self.lock,path); return path
+
+    def materialize_policy(self,conn,claim,*,decision='allow'):
+        tables=self.store.private_tables(claim,'P'); table=sql.Identifier(*tables['policy'])
+        conn.execute(sql.SQL('CREATE TABLE {}(grant_digest text NOT NULL,decision text NOT NULL,purposes jsonb NOT NULL,territories jsonb NOT NULL,fields jsonb NOT NULL,roles jsonb NOT NULL)').format(table))
+        conn.execute(sql.SQL('INSERT INTO {} VALUES(%s,%s,%s,%s,%s,%s)').format(table),('a'*64,decision,Jsonb(['derivation']),Jsonb(['GB-ENG']),Jsonb(['ID']),Jsonb(['fixture'])))
+        return tables
+
+    def commit(self,claim,*,decision='allow'):
+        with self.store.connect() as conn:
+            return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
+
+    def test_engine_fingerprint_and_fresh_verified_reuse(self):
+        with self.store.connect() as conn:
+            fingerprint=engine_fingerprint(conn)
+            self.assertEqual(fingerprint['postgres_version_num']//10000,18)
+            self.assertEqual(set(fingerprint),{'postgres_version_num','postgis_full_version','server_encoding','lc_collate','lc_ctype'})
+        claim=self.store.acquire(self.run,self.node,owner='one')
+        result=self.commit(claim)
+        self.assertEqual(result['decision'],'materialized')
+        with self.store.connect() as conn:
+            cached=self.store.verified(conn,self.node,self.lock)
+            self.assertEqual(cached['semantic_sha256'],result['semantic_sha256'])
+            with self.assertRaises(Exception):
+                conn.execute(sql.SQL('DELETE FROM {}').format(sql.Identifier(*self.store.private_tables(claim,'P')['policy'])))
+            conn.rollback()
+
+    def test_exclusive_lease_heartbeat_expiry_and_stale_commit(self):
+        claim=self.store.acquire(self.run,self.node,owner='one',lease_timeout_ms=100)
+        with self.assertRaises(V4Error): self.store.acquire(self.run,self.node,owner='two')
+        renewed=self.store.heartbeat(claim,lease_timeout_ms=150)
+        self.assertEqual(renewed['fence'],claim['fence'])
+        time.sleep(.2)
+        newer=self.store.acquire(self.run,self.node,owner='two')
+        self.assertGreater(newer['fence'],claim['fence'])
+        with self.assertRaises(V4Error) as caught: self.commit(claim)
+        self.assertEqual(caught.exception.exit_code,6)
+        self.assertEqual(self.commit(newer)['decision'],'materialized')
+
+    def test_failed_materialization_is_atomic_and_retryable(self):
+        claim=self.store.acquire(self.run,self.node,owner='one')
+        table=self.store.private_tables(claim,'P')['policy']
+        with self.assertRaises(RuntimeError):
+            with self.store.connect() as conn:
+                self.materialize_policy(conn,claim)
+                raise RuntimeError('simulated worker loss')
+        self.store.fail_attempt(claim,'fixture_failure')
+        with self.store.connect() as conn:
+            self.assertIsNone(conn.execute('SELECT to_regclass(%s)',('.'.join(table),)).fetchone()[0])
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],0)
+        retry=self.store.acquire(self.run,self.node,owner='two')
+        self.assertEqual(self.commit(retry)['decision'],'materialized')
+
+    def test_replay_preserves_node_and_different_result_records_incident(self):
+        first=self.commit(self.store.acquire(self.run,self.node,owner='one'))
+        second=self.commit(self.store.acquire(self.run,self.node,owner='two'))
+        self.assertEqual(second['decision'],'replayed')
+        self.assertEqual(first['semantic_sha256'],second['semantic_sha256'])
+        changed=self.commit(self.store.acquire(self.run,self.node,owner='three'),decision='deny')
+        self.assertEqual(changed['decision'],'determinism_incident')
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT semantic_hash FROM v4_meta.node').fetchone()[0],first['semantic_sha256'])
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],3)
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission').fetchone()[0],'quarantined')
+
+if __name__=='__main__': unittest.main()
