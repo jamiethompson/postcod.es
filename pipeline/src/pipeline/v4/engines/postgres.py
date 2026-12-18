@@ -41,5 +41,3 @@ def normalize_postgis_version(value):
     # These two PROJ fields describe local installation/cache locations, not
     # transform semantics. Preserve all versions, feature flags and endpoints.
     return re.sub(r'\s+(?:USER_WRITABLE_DIRECTORY|DATABASE_PATH)=.*?(?=\s+[A-Z_]+=|"|$)','',value)
-
-
