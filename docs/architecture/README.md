@@ -19,6 +19,10 @@ This section explains how datasets relate to each other, how data moves through 
 3. [`stages/README.md`](stages/README.md)
 4. [`value-added-by-stage.md`](value-added-by-stage.md)
 
+## Isolated V4 foundation
+
+The [M1 contracts and infrastructure](../spec/pipeline_v4/m1/README.md) add local lock/planning and a separately migrated lab registry. V4 owns `v4_meta`, `v4_work`, `v4_release` and `api_v4`; it does not use V3 migration discovery or change the V3 build passes. V4 materialization, verification and activation remain later milestones.
+
 ## Scope Note
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
-- For new implementation work, default to V3 docs and this architecture section.
+- For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.

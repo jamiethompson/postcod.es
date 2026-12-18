@@ -19,3 +19,6 @@ where = ["src"]
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+"pipeline.v4" = ["sql/migrations/*.sql", "contracts/*.json"]
