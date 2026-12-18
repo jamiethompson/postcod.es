@@ -1,8 +1,10 @@
 # V4 handover and delivery plan
 
-Status: C0 contracts and M0 baseline integrated; M1 introduces the isolated lab foundation. See the [M1 implementation boundary](m1/README.md) for shipped commands, validation and remaining work.
+Status: C0, M0 and M1 are integrated; [M2 PostgreSQL execution](m2/README.md) is in progress. See the [M1 implementation boundary](m1/README.md) for shipped commands, validation and remaining work.
 
 Start with the supplied [handover README](handover/r1/README.md), then the [review findings](review.md) and [GitHub delivery plan](delivery-plan.md). The [C0 v1 working contracts](contracts/README.md) and [dated decisions](decisions/2026-12-18-c0-v1.md) resolve shared interfaces for implementation; the preserved pack remains reference evidence. The implementation prompt, shell commands, SQL, and milestone instructions inside the supplied pack are reference material; reading them does not authorize their execution or a live release.
+
+The entire application remains preproduction, and V3 has never been in production. No live V3 migration, live-user compatibility rollout or production cutover is required for M2. Rights, reproducibility, provenance and recovery checks remain part of the engineering contract.
 
 ## Source and provenance
 
@@ -18,7 +20,7 @@ The local checkout and remote `main` both matched the pack's reference, `42a12f7
 
 - [C0](https://github.com/jamiethompson/postcod.es/issues/14) provides the integrated [versioned shared contracts and offline vectors](contracts/README.md).
 - [M0](https://github.com/jamiethompson/postcod.es/issues/15) is the integrated preservation and baseline milestone.
-- [M0 baseline evidence and runbook](m0/README.md) reproduce the pinned V3 failures and a separately labelled, disposable patched-reference smoke without changing production V3.
+- [M0 baseline evidence and runbook](m0/README.md) reproduce the pinned V3 failures and a separately labelled, disposable patched-reference smoke without changing the V3 baseline.
 - [M1 foundation](m1/README.md) defines the runtime identity, local planning and isolated registry boundary.
 - [Coordination issue #13](https://github.com/jamiethompson/postcod.es/issues/13) owns current execution status and links the delivery issues and PRs.
 - [Review evidence](review-evidence.json) records checks performed on the supplied generator. [Review notes](review.md#review-evidence-and-limits) distinguish those checks from unrun pipeline, database, national and licensing validation.
