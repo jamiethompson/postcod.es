@@ -157,7 +157,12 @@ Planning with an explicit DSN validates the same target and reads catalogue
 metadata and explicit current grant pointers in one read-only repeatable-read
 snapshot. Revision strings have no inferred ordering. Missing current pointers
 require review; the immutable grant snapshot alone is not current permission.
-No rights registration/refresh command exists in M1; fixture tests seed reviewed
+Every current record is schema-validated and its canonical digest, stable ID,
+revision, decision, exact permission-scope projection, purposes, territories,
+effective dates, terms digest and reviewer must match queryable metadata. A
+contradiction fails with `grant_registry_integrity_mismatch` (exit 4) before
+authorization or node catalogue reads. No rights registration/refresh command
+exists in M1; fixture tests seed reviewed
 records directly. Without a DSN the planner records unchecked catalogue/current
 grant state and can produce an intent plan only. A predicted cache hit remains pending physical checks;
 no command materialises nodes or reports physical verification in M1.

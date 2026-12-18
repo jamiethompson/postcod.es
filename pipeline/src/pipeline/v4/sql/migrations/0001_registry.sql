@@ -6,7 +6,7 @@ CREATE TABLE v4_meta.grant_record (
     effective_from timestamptz NOT NULL, effective_to timestamptz,
     decision text NOT NULL CHECK(decision IN ('allow','review','qa_only','deny','revoked')),
     terms_digest v4_meta.digest NOT NULL, reviewer text NOT NULL, record jsonb NOT NULL,
-    grant_digest v4_meta.digest NOT NULL UNIQUE, revoked boolean NOT NULL DEFAULT false,
+    grant_digest v4_meta.digest NOT NULL UNIQUE, revoked boolean GENERATED ALWAYS AS (decision='revoked') STORED,
     UNIQUE(grant_id,revision,grant_digest),
     PRIMARY KEY(grant_id,revision), CHECK(effective_to IS NULL OR effective_to > effective_from)
 );

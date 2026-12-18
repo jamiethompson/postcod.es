@@ -141,6 +141,37 @@ def inspect(conn, selected: Target) -> dict:
                 'schema_state': 'installed' if schemas else 'initialisable', 'environment': selected.environment}
 
 
+def grant_scope(record: dict) -> dict:
+    """Exact queryable permission scope duplicated from the full grant claim."""
+    return {key:record[key] for key in ('fixture_only','products','source_releases','roles','fields','territories','environments')}
+
+
+def current_grants(conn) -> dict:
+    from . import canonical as c
+    from .policy import validate_grant
+    rows=conn.execute('''SELECT r.grant_id,r.revision,r.grant_digest,r.record,r.decision,r.scope,r.purposes,
+                        r.territories,r.effective_from,r.effective_to,r.terms_digest,r.reviewer
+                        FROM v4_meta.grant_current p JOIN v4_meta.grant_record r
+                        ON (r.grant_id,r.revision,r.grant_digest)=(p.grant_id,p.revision,p.grant_digest)
+                        ORDER BY r.grant_id COLLATE "C"''').fetchall()
+    grants={}
+    for identifier,revision,digest,record,decision,scope,purposes,territories,start,end,terms,reviewer in rows:
+        try:
+            validate_grant(record)
+            expected=(record['id'],record['revision'],c.canonical_digest(record),record['decision'],grant_scope(record),
+                      record['purposes'],record['territories'],c.instant(record['valid_from']),
+                      None if record['valid_until'] is None else c.instant(record['valid_until']),record['terms_sha256'],record['reviewer'])
+            actual=(identifier,revision,digest,decision,scope,purposes,territories,start,end,terms,reviewer)
+            valid=actual==expected and c.normalized(record)==record
+        except (V4Error,KeyError,TypeError,ValueError):
+            valid=False
+        if not valid:
+            fail('grant_registry_integrity_mismatch','A current grant record conflicts with its reviewed identity or queryable metadata.',
+                 'Investigate the current grant pointer and immutable grant evidence before planning.',4)
+        grants[identifier]=record
+    return grants
+
+
 def planning_records(dsn: str, selected: Target, *, authorize=None) -> tuple[dict,dict]:
     """One read-only snapshot; catalogue predictions never certify physical data."""
     from .migrations import discover, verify_ledger
@@ -152,10 +183,7 @@ def planning_records(dsn: str, selected: Target, *, authorize=None) -> tuple[dic
             if authorize is not None:
                 authorize({})
             return {},{}
-        grants=conn.execute('''SELECT r.grant_id,r.record FROM v4_meta.grant_current c
-                            JOIN v4_meta.grant_record r ON (r.grant_id,r.revision,r.grant_digest)=(c.grant_id,c.revision,c.grant_digest)
-                            ORDER BY r.grant_id COLLATE "C"''').fetchall()
-        grants=dict(grants)
+        grants=current_grants(conn)
         if authorize is not None:
             authorize(grants)
         rows=conn.execute('''SELECT node_key,manifest,semantic_hash,lineage_hash,physical_hash,storage_uri,durability

@@ -263,7 +263,7 @@ class PostgresRegistryTests(unittest.TestCase):
         def register(conn,record):
             digest=canonical.canonical_digest(record)
             conn.execute('''INSERT INTO v4_meta.grant_record(grant_id,revision,scope,purposes,territories,effective_from,effective_to,decision,terms_digest,reviewer,record,grant_digest)
-                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(record['id'],record['revision'],Jsonb(spec['scope']),Jsonb(record['purposes']),record['territories'],record['valid_from'],record['valid_until'],record['decision'],record['terms_sha256'],record['reviewer'],Jsonb(record),digest))
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(record['id'],record['revision'],Jsonb(registry.grant_scope(record)),Jsonb(record['purposes']),record['territories'],record['valid_from'],record['valid_until'],record['decision'],record['terms_sha256'],record['reviewer'],Jsonb(record),digest))
             conn.execute('''INSERT INTO v4_meta.grant_current VALUES(%s,%s,%s) ON CONFLICT(grant_id)
                 DO UPDATE SET revision=EXCLUDED.revision,grant_digest=EXCLUDED.grant_digest''',(record['id'],record['revision'],digest))
         with psycopg.connect(self.dsn) as conn:
@@ -287,6 +287,38 @@ class PostgresRegistryTests(unittest.TestCase):
         result,doc=command()
         self.assertEqual(result.returncode,3,doc)
         self.assertEqual(doc['error']['code'],'grant_revoked')
+
+    def test_current_grant_json_cannot_bypass_authoritative_metadata(self):
+        self.migrate()
+        import psycopg
+        from psycopg.types.json import Jsonb
+        from pipeline.v4 import canonical
+        from unittest.mock import Mock
+        from v4_policy_fixture import make_request
+        grant=make_request(self.root)['grants'][0]
+        # Each forged row satisfies the SQL FK yet contradicts its full record.
+        # Remove only the mutable test pointer between cases; immutable evidence
+        # remains to model a retained corruption incident.
+        for index,field in enumerate(('revision','grant_digest','decision','scope','purposes','territories','effective_from','effective_to','terms_digest','reviewer')):
+            with self.subTest(field=field):
+                record={**grant,'id':f'fixture-{index}'}
+                columns={'grant_id':record['id'],'revision':record['revision'],'grant_digest':canonical.canonical_digest(record),
+                    'decision':record['decision'],'scope':registry.grant_scope(record),'purposes':record['purposes'],
+                    'territories':record['territories'],'effective_from':record['valid_from'],'effective_to':record['valid_until'],
+                    'terms_digest':record['terms_sha256'],'reviewer':record['reviewer']}
+                changes={'revision':'2','grant_digest':'0'*64,'decision':'revoked','scope':{},'purposes':{},'territories':['BT'],
+                         'effective_from':'2021-01-01T00:00:00Z','effective_to':None,'terms_digest':'0'*64,'reviewer':'wrong-reviewer'}
+                columns[field]=changes[field]
+                with psycopg.connect(self.dsn) as conn:
+                    conn.execute('''INSERT INTO v4_meta.grant_record(grant_id,revision,scope,purposes,territories,effective_from,effective_to,decision,terms_digest,reviewer,record,grant_digest)
+                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(columns['grant_id'],columns['revision'],Jsonb(columns['scope']),Jsonb(columns['purposes']),columns['territories'],columns['effective_from'],columns['effective_to'],columns['decision'],columns['terms_digest'],columns['reviewer'],Jsonb(record),columns['grant_digest']))
+                    conn.execute('INSERT INTO v4_meta.grant_current VALUES(%s,%s,%s)',(columns['grant_id'],columns['revision'],columns['grant_digest']))
+                authorize=Mock()
+                with self.assertRaises(V4Error) as caught: registry.planning_records(self.dsn,self.target,authorize=authorize)
+                self.assertEqual(caught.exception.code,'grant_registry_integrity_mismatch')
+                self.assertEqual(caught.exception.exit_code,4)
+                authorize.assert_not_called()
+                self.query('DELETE FROM v4_meta.grant_current')
 
     def test_input_identity_history_and_grant_membership_are_independent(self):
         self.migrate()
