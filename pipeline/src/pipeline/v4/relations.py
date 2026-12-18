@@ -15,7 +15,11 @@ from .errors import V4Error
 
 def relation_bundle() -> dict[str, Any]:
     """Return a fresh copy so callers cannot mutate a later identity calculation."""
-    raw = files("pipeline.v4").joinpath("contracts/relation-schemas-v1.json").read_bytes()
+    try:
+        raw = files("pipeline.v4").joinpath("contracts/relation-schemas-v1.json").read_bytes()
+    except OSError:
+        raise V4Error("package_resource_missing", "The installed relation contract is unavailable.",
+                      "Reinstall the complete, verified V4 package.") from None
     return loads(raw)
 
 
