@@ -76,6 +76,16 @@ consistency, and grant-union equality before marking a node complete; structural
 hashing alone is not proof of those properties. Retain all lawful losing and
 excluded evidence. A count cannot replace membership.
 
+The lineage validator lazily prepares its field tuple and frozen enum sets once
+per process from the installed, pinned bundle. Changing package resources in a
+running process is unsupported; a new installed version starts a new process.
+The general `relation_bundle()` API still returns fresh mutable copies. A fixture
+regression on the supported Unicode 17 runtime checks one and 1,000 distinct
+parent edges: bundle reads and JSON decodes stay at one each (previously two per
+edge), all hashes match the independent encoder, and invalid enum values still
+fail after the cache is warm. This is a call-count result, not a national timing
+estimate; semantic bytes and determinism are unchanged.
+
 The five immutable release streams are `directory`, `street`, `lineage`,
 `capabilities` and `notices`. The mutable `status` relation is deliberately outside
 release identity. The five public view contracts are listed in `public_views`.

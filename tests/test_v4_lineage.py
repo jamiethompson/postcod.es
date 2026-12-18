@@ -5,10 +5,12 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline/src"))
 from pipeline.v4.errors import V4Error
 from pipeline.v4.lineage import evidence_id, lineage_record_id
+from pipeline.v4 import lineage, relations
 
 
 def source():
@@ -25,6 +27,34 @@ def edge():
 
 
 class LineageIdentityTests(unittest.TestCase):
+    def test_pinned_contract_is_prepared_once_without_changing_row_hashes(self):
+        lineage._lineage_contract.cache_clear()
+        self.addCleanup(lineage._lineage_contract.cache_clear)
+        with patch.object(Path, "read_bytes", autospec=True, side_effect=Path.read_bytes) as reads, \
+                patch.object(relations, "loads", wraps=relations.loads) as decodes:
+            for index in range(1000):
+                row = {**edge(), "subject_id": f"{index:064x}"}
+                expected = hashlib.sha256(json.dumps({"schema": "v4.lineage-record/1", **row},
+                    sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                self.assertEqual(lineage_record_id(row), expected)
+                if index == 0:
+                    self.assertEqual((reads.call_count, decodes.call_count), (1, 1))
+            self.assertEqual((reads.call_count, decodes.call_count), (1, 1))
+            for change in ({"kind": "invented_kind"}, {"kind": []}, {"subject_kind": {}},
+                           {"reason_codes": [[]]}, {"reason_codes": ["invented_reason"]}):
+                with self.subTest(change=change), self.assertRaises(V4Error):
+                    lineage_record_id({**row, **change})
+            self.assertEqual((reads.call_count, decodes.call_count), (1, 1))
+        names, enums = lineage._lineage_contract()
+        self.assertIsInstance(names, tuple)
+        self.assertIsInstance(enums["lineage_kind"], frozenset)
+        with self.assertRaises(TypeError):
+            enums["lineage_kind"] = frozenset()
+        fresh = relations.relation_bundle()
+        fresh["enums"]["lineage_kind"].clear()
+        self.assertEqual(lineage_record_id(row), expected)
+        self.assertIn("parent", relations.relation_bundle()["enums"]["lineage_kind"])
+
     def test_source_claim_uses_closed_independent_hash(self):
         claim = source()
         expected = hashlib.sha256(json.dumps(claim, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
