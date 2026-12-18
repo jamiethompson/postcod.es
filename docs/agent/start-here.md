@@ -3,6 +3,8 @@
 ## Objective
 Produce deterministic, replayable postcode/street outputs from open-source ingests with strict provenance.
 
+The application is entirely preproduction. V3 has never served production users. V4 work does not require a live V3 migration or live-user compatibility rollout; use the [V4 delivery boundary](../spec/pipeline_v4/README.md) for current scope.
+
 ## Golden Path
 1. Read V3 spec docs:
    - `docs/architecture/README.md`
