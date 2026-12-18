@@ -46,6 +46,18 @@ class CliTests(unittest.TestCase):
             self.assertEqual(doc['error']['code'],'command_unsupported')
             self.assertNotIn('PASSWORD-CANARY',json.dumps(doc))
 
+    def test_v4_help_and_missing_dependency_are_isolated_from_v3_imports(self):
+        env={k:v for k,v in os.environ.items() if not k.startswith('PG') and not k.startswith('PIPELINE_')}
+        env['PYTHONPATH']=str(ROOT/'pipeline/src')
+        result=subprocess.run([sys.executable,'-S','-m','pipeline.cli','v4','--help'],cwd='/tmp',env=env,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            (root/'v4-target.json').write_text(json.dumps({'schema':'v4.target/1','environment':'lab','database':'fixture','user':'fixture','system_identifier':'123','host':'fixture.invalid','port':5432,'allow_initialise':True}))
+            result=subprocess.run([sys.executable,'-S','-m','pipeline.cli','v4','doctor','--environment','lab','--root',str(root)],cwd='/tmp',env={**env,'PIPELINE_DSN':'host=fixture.invalid port=5432 dbname=fixture user=fixture'},capture_output=True,text=True)
+            doc=self.document(result,2)
+            self.assertEqual(doc['error']['code'],'dependency_missing')
+
     def test_configuration_no_v3_default_and_argument_redaction(self):
         for argv in (['v4','doctor'],['--dsn','password=PASSWORD-CANARY','v4','doctor']):
             doc=self.document(self.invoke(argv),3)

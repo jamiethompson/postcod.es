@@ -46,10 +46,10 @@ root. It is a closed JSON object, provisioned by the operator or disposable test
 harness, with exactly these keys:
 
 ```json
-{"schema":"v4.target/1","environment":"lab","database":"dedicated_lab","user":"migration_owner","system_identifier":"123456789","host":"/designated/socket","port":5432,"allow_initialise":true}
+{"schema":"v4.target/1","environment":"lab","database":"dedicated_lab","user":"migration_owner","system_identifier":"123456789","host":"lab-db.example.invalid","port":5432,"allow_initialise":true}
 ```
 
-The socket value is an illustrative operator-selected endpoint. Do not copy the
+The host value is an illustrative operator-selected endpoint. Do not copy the
 example identity. The actual database, authenticated role, `pg_control_system`
 cluster identifier, resolved connection host and port must all match. Checking
 the control-system identity requires the migration owner's database permission;
@@ -189,3 +189,18 @@ Migration ordering and identities are deterministic for identical SQL and C0
 inputs. Operational UUIDs, timestamps and receipt paths remain outside semantic
 and release identities. V3 SQL, defaults, command semantics and source snapshots
 are unchanged.
+
+## Executed M1b evidence
+
+The actual hash-locked installer completed with the binary psycopg 3.3.10
+implementation, Unicode 17.0.0, 11 checked dependency requirements and wheel
+resources present outside the checkout. At the `4f1050a` runtime checkpoint,
+the installed CLI focused suite passed 24 tests; the combined suite with real
+PostgreSQL passed 129 tests and 291 subtests after the harness isolation test.
+The later M1a hardening and startup-isolation changes are retested on the final
+PR head; its PR evidence supersedes these intermediate counts.
+
+A separate CPython 3.14 invocation without psycopg returned the structured
+`unicode_runtime_unsupported` exit 2, while V3 root help remained usable. V4
+dispatch now occurs before V3 workflow imports, so optional database dependency
+failures reach V4's safe JSON boundary. No national build or activation ran.

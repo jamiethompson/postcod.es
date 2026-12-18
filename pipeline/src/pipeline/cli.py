@@ -7,18 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from pipeline.build.workflows import (
-    BuildError,
-    create_build_bundle,
-    publish_build,
-    run_build,
-    verify_build,
-)
 from pipeline.config import default_dsn, migrations_dir
-from pipeline.db.connection import connect
-from pipeline.db.migrations import apply_migrations
-from pipeline.ingest.workflows import IngestError, ingest_source
-from pipeline.manifest import ManifestError, load_bundle_manifest, load_source_manifest
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -75,6 +64,18 @@ def main(argv: list[str] | None = None) -> int:
         return v4_main(actual[2:], dsn=actual[0].split("=", 1)[1])
     parser = _parser()
     args = parser.parse_args(actual)
+
+    from pipeline.build.workflows import (
+        BuildError,
+        create_build_bundle,
+        publish_build,
+        run_build,
+        verify_build,
+    )
+    from pipeline.db.connection import connect
+    from pipeline.db.migrations import apply_migrations
+    from pipeline.ingest.workflows import IngestError, ingest_source
+    from pipeline.manifest import ManifestError, load_bundle_manifest, load_source_manifest
 
     try:
         if args.command == "db" and args.db_command == "migrate":
