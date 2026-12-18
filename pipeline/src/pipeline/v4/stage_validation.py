@@ -38,17 +38,19 @@ def validate(conn,node,lock,tables,ancestors,*,root):
         require(sorted(map(c.canonical_bytes,actual))==sorted(map(c.canonical_bytes,expected)),
                 'provenance_broken','Policy output differs from the reviewed grant declarations.','Rebuild the reviewed policy stage.',4)
     if node['stage']=='I':
-        from .adapters.fixture import parse
+        from .adapters.fixture import parse,validate_scope
         item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
         manifest.audit_member(root,deepcopy(item))
         raw=manifest.safe_path(root,item['acquisition']['path']).read_bytes()
         require(hashlib.sha256(raw).hexdigest()==item['envelope']['member_sha256'] and len(raw)==item['envelope']['bytes'],
                 'input_digest_mismatch','Source bytes changed before typed source verification.','Restore the immutable locked member.')
+        grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])
         expected=[]
         excluded=[]
         with io.StringIO(raw.decode('utf-8'),newline='') as stream:
             for number,native in enumerate(csv.DictReader(stream),1):
                 typed=parse(item['envelope']['product'],native)
+                validate_scope(item['envelope']['product'],typed,lock['scope'],grant)
                 if typed.get('excluded'):
                     excluded.append({'input_id':item['input_id'],'source_record':'row:'+str(number),
                                      'rule_id':'territory_excluded','severity':'excluded','count':1,'diagnostic_reference':None})
