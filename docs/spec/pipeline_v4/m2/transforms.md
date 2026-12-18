@@ -30,7 +30,7 @@ all three GB countries. The synthetic grant explicitly permits those influences;
 the fixture's output scope remains unchanged. This keeps U independent of D and
 does not infer England from a postcode prefix.
 
-M2 executes contemporary synthetic snapshots only: every source epoch must be the
+M2 executes contemporary synthetic snapshots with null explicit coverage bounds only: every source epoch must be the
 first day of the build's as-of month. Unsupported historical or unknown epochs
 fail before execution, rather than receiving a false contemporary label. Native
 historical alignment remains later adapter work. Selections and mappings must

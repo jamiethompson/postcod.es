@@ -125,3 +125,11 @@ a valid materialization from a different lock is not sufficient. See the
 [transform boundary corrections](transforms.md#critical-review-boundary-corrections)
 for territory, snapshot epoch, selection/mapping and empty-result provenance
 checks added through the independent feedback cycle.
+
+Kevin's consumer review requires production metadata to name an eligible national
+`gb_open` scope; fixture capabilities cannot become production eligible through
+an active-state label. Supported GY, IM, JE and SPECIAL domains remain status-only.
+Contradictory descriptors fail before membership. Installed rule digests and
+immutable consumer enum sets are computed once per process; release metadata and
+current-policy validation are checked on every lookup. This removes repeated
+package reads without caching authorization or membership.

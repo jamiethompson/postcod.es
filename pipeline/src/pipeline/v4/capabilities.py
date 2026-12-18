@@ -1,4 +1,5 @@
 """Explicit fixture coverage; synthetic closure never establishes national absence."""
+from functools import cache
 import hashlib
 from importlib.resources import files
 
@@ -11,11 +12,13 @@ DOMAIN_TERRITORIES = {"BT": ["NIR"], "GY": ["GG"], "IM": ["IM"], "JE": ["JE"],
                       "SPECIAL": [], "STANDARD": ["ENG", "SCT", "WLS"]}
 
 
+@cache
 def rule_digest(name):
     require(name in RULE_FILES)
     return hashlib.sha256(files("pipeline.v4").joinpath("contracts/" + name).read_bytes()).hexdigest()
 
 
+@cache
 def contract_digest():
     return c.canonical_digest({"schema": "v4.implemented-contract/1", "relations": relation_bundle(),
                                "rules": {name: rule_digest(name) for name in RULE_FILES}})

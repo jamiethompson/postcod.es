@@ -163,7 +163,9 @@ def validate_execution(value, *, environment, engine_fingerprint):
                     "schema": "v4.selection/1", "fields": sorted(headers(product)), "partitions": [], "languages": []},
                 "unsupported_adapter", "The typed fixture adapter does not implement this mapping or selection.",
                 "Use the exact reviewed fixture mapping and full native header selection.")
-        require(item["envelope"]["coverage"]["source_epoch"] == value["as_of"][:7] + "-01",
+        coverage = item["envelope"]["coverage"]
+        require(coverage["source_epoch"] == value["as_of"][:7] + "-01"
+                and coverage["start"] is None and coverage["end"] is None,
                 "temporal_alignment_unsupported", "M2 requires contemporary fixture snapshots in the build's as-of month.",
                 "Use the reviewed contemporary fixture; historical source alignment needs its own implementation.")
 
