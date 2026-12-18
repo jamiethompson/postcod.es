@@ -1,0 +1,55 @@
+--- pipeline/src/pipeline/build/workflows.py
++++ pipeline/src/pipeline/build/workflows.py
+@@ -1258,7 +1258,7 @@
+         ) VALUES (
+             %s, %s, %s, %s, %s, %s, %s, %s, %s,
+             CASE
+-                WHEN %s IS NULL THEN NULL
++                WHEN %s::text IS NULL THEN NULL
+                 ELSE ST_GeomFromText(%s, 27700)
+             END,
+             %s
+@@ -1362,7 +1362,7 @@
+             ) VALUES (
+                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                 CASE
+-                    WHEN %s IS NULL THEN NULL
++                    WHEN %s::text IS NULL THEN NULL
+                     ELSE ST_GeomFromText(%s, 27700)
+                 END,
+                 %s,
+@@ -3270,8 +3270,8 @@
+         cur.execute(
+             """
+             SELECT
+-                COUNT(*)::bigint FILTER (WHERE name_quality_class = 'postal_plausible'),
+-                COUNT(*)::bigint FILTER (WHERE name_quality_class = 'road_number')
++                (COUNT(*) FILTER (WHERE name_quality_class = 'postal_plausible'))::bigint,
++                (COUNT(*) FILTER (WHERE name_quality_class = 'road_number'))::bigint
+             FROM tmp_pass5_candidates
+             """
+         )
+@@ -3461,7 +3461,7 @@
+                     'fallback_policy', 'postal_name_preferred',
+                     'ppd_match_score', rs.ppd_match_score,
+                     'ppd_matched_street', rs.ppd_matched_street,
+-                    'tie_break_basis', %s,
++                    'tie_break_basis', %s::text,
+                     'road_number_only_output', (rs.name_quality_class = 'road_number')
+                 )
+             FROM tmp_pass5_ranked AS rs
+@@ -3487,10 +3487,10 @@
+         cur.execute(
+             """
+             SELECT
+-                COUNT(*)::bigint FILTER (WHERE rn = 1 AND name_quality_class = 'road_number'),
+-                COUNT(*)::bigint FILTER (WHERE rn = 1 AND ppd_match_type = 'exact'),
+-                COUNT(*)::bigint FILTER (WHERE rn = 1 AND ppd_match_type = 'partial'),
+-                COUNT(*)::bigint FILTER (WHERE rn = 1 AND ppd_match_type = 'none')
++                (COUNT(*) FILTER (WHERE rn = 1 AND name_quality_class = 'road_number'))::bigint,
++                (COUNT(*) FILTER (WHERE rn = 1 AND ppd_match_type = 'exact'))::bigint,
++                (COUNT(*) FILTER (WHERE rn = 1 AND ppd_match_type = 'partial'))::bigint,
++                (COUNT(*) FILTER (WHERE rn = 1 AND ppd_match_type = 'none'))::bigint
+             FROM tmp_pass5_ranked
+             """
+         )

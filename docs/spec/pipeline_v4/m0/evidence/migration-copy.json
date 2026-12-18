@@ -1,0 +1,97 @@
+[
+  {
+    "original": "0001_phase1_foundation.sql",
+    "sha256": "477ba95485a4bf46cc9b4344e77f6cb0693a359bab5aea5c6cfb0c27d25fa31b",
+    "temporary": "0001_phase1_foundation.sql"
+  },
+  {
+    "original": "0002_phase1_resume_checkpoints.sql",
+    "sha256": "92f99161302b7585c0e524717a7f039e9d1dcaffc87135a40dba01df718338f8",
+    "temporary": "0002_phase1_resume_checkpoints.sql"
+  },
+  {
+    "original": "0003_phase1_table_level_checkpoints.sql",
+    "sha256": "ec8bc22ad65587853a0a0711462f9ba9e8d4b361cf62ec3d794536cc65d388a7",
+    "temporary": "0003_phase1_table_level_checkpoints.sql"
+  },
+  {
+    "original": "0004_phase2_open_names_foundation.sql",
+    "sha256": "c61c01c7f1b67323d4acfba46dea71f7622c9a1ad6f1e510b8f457ef1d9e6a74",
+    "temporary": "0004_phase2_open_names_foundation.sql"
+  },
+  {
+    "original": "0005_v3_cutover_foundation.sql",
+    "sha256": "231061655d12c17b16d0ce5dbcc5714f5d17a349215e67152e39b5a4440fbb0b",
+    "temporary": "0005_v3_cutover_foundation.sql"
+  },
+  {
+    "original": "0006_v3_open_roads_stage_compat.sql",
+    "sha256": "daebbfbbe1ff87808711035d8ec5af13aee6a47399d14b651fa08acacce5c1bc",
+    "temporary": "0006_v3_open_roads_stage_compat.sql"
+  },
+  {
+    "original": "0007_v3_rename_os_open_lids.sql",
+    "sha256": "224eac45f5d05f4442787753f6da9bea888d42e489955f7eb68e40b022f505a5",
+    "temporary": "0007_v3_rename_os_open_lids.sql"
+  },
+  {
+    "original": "0008_v3_lids_relation_stage.sql",
+    "sha256": "b25b82aa84f33b9231119d28ce0df6a4a28d47596609d6f977b26673ca95560d",
+    "temporary": "0008_v3_lids_relation_stage.sql"
+  },
+  {
+    "original": "0009_v3_rename_raw_os_open_lids_table.sql",
+    "sha256": "41f71ca8d99f4226f3975520cada360a9f681533d78c2295c5d9f427c031b71e",
+    "temporary": "0009_v3_rename_raw_os_open_lids_table.sql"
+  },
+  {
+    "original": "0010_v3_open_lids_naming.sql",
+    "sha256": "82ad32b1a6e952a3e93a15bd3ac0fe2f413037b10c82572fd30cfddd3a8b83ef",
+    "temporary": "0010_v3_open_lids_naming.sql"
+  },
+  {
+    "original": "0011_v3_raw_run_rownum_indexes.sql",
+    "sha256": "f71ba1830cfad70bcd6a051e112d87fb596fe4548c46d2bb96c99363898d074e",
+    "temporary": "0011_v3_raw_run_rownum_indexes.sql"
+  },
+  {
+    "original": "0012_v3_stage_tables_unlogged.sql",
+    "sha256": "c1e9c296cfed1eda08847ed1e8599a66f2c2cc36dd9e4ff16756092e5468ed01",
+    "temporary": "0012_v3_stage_tables_unlogged.sql"
+  },
+  {
+    "original": "0013_v3_raw_tables_unlogged.sql",
+    "sha256": "4a9c014f54a904ddae3eba484c0268c0e70716224f50d68bc99790317ef42cab",
+    "temporary": "0013_v3_raw_tables_unlogged.sql"
+  },
+  {
+    "original": "0014_v3_stage_join_indexes.sql",
+    "sha256": "9aa5677035c125ae70aa836640aa10184f51d6360f220de18d127c40ddb46c42",
+    "temporary": "0014_v3_stage_join_indexes.sql"
+  },
+  {
+    "original": "0015_v3_candidate_type_constraint.sql",
+    "sha256": "2d175f9b3bb43fb74c47d94dc84908baded66b9825cc9329fb5d28f46bf3f074",
+    "temporary": "0015_v3_candidate_type_constraint.sql"
+  },
+  {
+    "original": "0017_v3_open_names_postcode_stage.sql",
+    "sha256": "b07ed92727334861ad6a443fae15cedd42c63ee127ff18416626286991471a92",
+    "temporary": "0017_v3_open_names_postcode_stage.sql"
+  },
+  {
+    "original": "0018_v3_postcode_place_admin_enrichment.sql",
+    "sha256": "e8bbb34114c18666d45ab3750d0ca5064227d424499fffee25ee5d91a3368835",
+    "temporary": "0018_v3_postcode_place_admin_enrichment.sql"
+  },
+  {
+    "original": "0019_v3_open_names_feature_expansion_spatial_fallback.sql",
+    "sha256": "cee94fa26620387f99818c5f0885aa3af9d94a03b8044c955fb34ff433e2c365",
+    "temporary": "0019_v3_open_names_feature_expansion_spatial_fallback.sql"
+  },
+  {
+    "original": "0019_v3_usrn_street_type_metadata.sql",
+    "sha256": "34d9f95c94c9b854d96f4a263093cf600f52707062f6ae98c4e4561460d43be9",
+    "temporary": "0020_v3_usrn_street_type_metadata.sql"
+  }
+]

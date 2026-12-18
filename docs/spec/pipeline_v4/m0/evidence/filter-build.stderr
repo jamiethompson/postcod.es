@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 169, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 108, in main
+    result = run_build(
+        conn,
+    ...<2 lines>...
+        resume=args.resume,
+    )
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 4280, in run_build
+    row_count_summary = handler(conn, build_run_id)
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 3430, in _pass_5_gb_spatial_fallback
+    cur.execute(
+    ~~~~~~~~~~~^
+        """
+        ^^^
+    ...<44 lines>...
+        ),
+        ^^
+    )
+    ^
+  File "<VENV>/lib/python3.14/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.IndeterminateDatatype: could not determine data type of parameter $2

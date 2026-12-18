@@ -18,6 +18,7 @@ The local checkout and remote `main` both matched the pack's reference, `42a12f7
 
 - [C0](https://github.com/jamiethompson/postcod.es/issues/14) provides [versioned shared contracts and offline vectors](contracts/README.md) for review before M1 interface freeze.
 - [M0](https://github.com/jamiethompson/postcod.es/issues/15) starts implementation-era preservation and baseline work.
+- [M0 baseline evidence and runbook](m0/README.md) reproduce the pinned V3 failures and a separately labelled, disposable patched-reference smoke without changing production V3.
 - [Coordination issue #13](https://github.com/jamiethompson/postcod.es/issues/13) owns current execution status and links the delivery issues and PRs.
 - [Review evidence](review-evidence.json) records checks performed on the supplied generator. [Review notes](review.md#review-evidence-and-limits) distinguish those checks from unrun pipeline, database, national and licensing validation.
 

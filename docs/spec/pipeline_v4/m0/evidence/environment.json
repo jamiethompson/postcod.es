@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "psycopg": "3.3.10",
+    "psycopg-binary": "3.3.10",
+    "pytest": "9.2.0"
+  },
+  "disk_free_bytes_at_start": 584936886272,
+  "external_load": "Uncontrolled; no exclusive machine reservation",
+  "harness_files": [
+    {
+      "path": "scripts/v4_baseline/alias_benchmark.py",
+      "sha256": "69021125926d915213272079280a0ba23dd9e5a64f32ebe72b0d5b3207039c54"
+    },
+    {
+      "path": "scripts/v4_baseline/cli_probe.py",
+      "sha256": "995fb92cdbf974c6f37d1e34077d329144e0347b4d86c57a7c794b1311931430"
+    },
+    {
+      "path": "scripts/v4_baseline/export_evidence.py",
+      "sha256": "ff78de2d26e9cda471cf90f495cd53b3b808e61584382c03f5ca6cd4dcf65ab1"
+    },
+    {
+      "path": "scripts/v4_baseline/run.py",
+      "sha256": "9fe3224e4647b71bf138e00dc764bc28a66dff2cf0a4292ad2fa05b22641fab0"
+    }
+  ],
+  "hw.memsize": "17179869184",
+  "hw.model": "Mac16,1",
+  "hw.ncpu": "10",
+  "logical_cpus": 10,
+  "machine": "arm64",
+  "os_cache": "Not flushed",
+  "platform": "macOS-26.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.3"
+}

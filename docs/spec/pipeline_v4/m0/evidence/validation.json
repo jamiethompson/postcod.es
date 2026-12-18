@@ -1,0 +1,25 @@
+{
+  "final_root_unittest": {
+    "command": "python -m unittest discover -s tests -p test_*.py -v",
+    "count": 74,
+    "status": "passed"
+  },
+  "fixture_inputs": "tracked smoke only",
+  "identifier_pytest": {
+    "command": "python -m pytest -q pipeline/tests",
+    "count": 7,
+    "status": "passed"
+  },
+  "machine_receipts": {
+    "json_files": 24,
+    "jsonl_files": 1,
+    "regenerated_json_values_checked_against_private_originals": 20,
+    "status": "all parse"
+  },
+  "network_inputs": "none",
+  "original_root_unittest": {
+    "count": 59,
+    "status": "passed"
+  },
+  "review_correction": "P2 serialized-JSON redaction fixed; decoded string recursion and roundtrip/parser regressions added; no database rerun"
+}

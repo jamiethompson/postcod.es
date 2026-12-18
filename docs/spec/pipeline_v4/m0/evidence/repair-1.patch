@@ -1,0 +1,20 @@
+--- pipeline/src/pipeline/build/workflows.py
++++ pipeline/src/pipeline/build/workflows.py
+@@ -1258,7 +1258,7 @@
+         ) VALUES (
+             %s, %s, %s, %s, %s, %s, %s, %s, %s,
+             CASE
+-                WHEN %s IS NULL THEN NULL
++                WHEN %s::text IS NULL THEN NULL
+                 ELSE ST_GeomFromText(%s, 27700)
+             END,
+             %s
+@@ -1362,7 +1362,7 @@
+             ) VALUES (
+                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                 CASE
+-                    WHEN %s IS NULL THEN NULL
++                    WHEN %s::text IS NULL THEN NULL
+                     ELSE ST_GeomFromText(%s, 27700)
+                 END,
+                 %s,
