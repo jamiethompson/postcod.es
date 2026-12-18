@@ -198,15 +198,30 @@ are unchanged.
 
 ## Executed M1b evidence
 
-The actual hash-locked installer completed with the binary psycopg 3.3.10
-implementation, Unicode 17.0.0, 11 checked dependency requirements and wheel
-resources present outside the checkout. At the `4f1050a` runtime checkpoint,
-the installed CLI focused suite passed 24 tests; the combined suite with real
-PostgreSQL passed 129 tests and 291 subtests after the harness isolation test.
-The later M1a hardening and startup-isolation changes are retested on the final
-PR head; its PR evidence supersedes these intermediate counts.
+Final executable revision: `cfea175d275a2224a3e2a3fb9e016f9f7896d98b`, including
+M1a dependency `b07b32d96f7b678242c0a21756d97dab8f3bc791`.
+[PR #30](https://github.com/jamiethompson/postcod.es/pull/30) is stacked on
+[M1a PR #29](https://github.com/jamiethompson/postcod.es/pull/29).
 
-A separate CPython 3.14 invocation without psycopg returned the structured
-`unicode_runtime_unsupported` exit 2, while V3 root help remained usable. V4
-dispatch now occurs before V3 workflow imports, so optional database dependency
-failures reach V4's safe JSON boundary. No national build or activation ran.
+The fresh hash-locked wheel installation completed with binary psycopg 3.3.10,
+Unicode 17.0.0, 11 checked dependency requirements and SQL/relation resources
+present outside the checkout. Actual installed CLI calls, real disposable
+PostgreSQL 18/PostGIS 3.6 and the complete root/identifier suites passed:
+**146 tests and 327 subtests in 11.20 seconds**. Independent integration passed
+the same counts in 10.31 seconds on equivalent executable tree
+`7905a5e971cfbbe25d9e1e7c441990d75dbef80c`.
+
+Thirteen real PostgreSQL current-grant corruption variants fail before the
+authorization callback, including an old allowed JSON record behind revoked
+metadata, boolean/integer substitutions and non-NFC duplicated scope text.
+Valid current grants still predict 15 pending-check cache reuses across the
+16-node graph; revoked current grants refuse. No plan writes attempts or leases.
+
+C0 golden/rejection vectors, all 51 local links and all 16 preserved handover
+source hashes pass. Whitespace checks pass. Original V3 workflow and source
+snapshots remain unchanged.
+
+A separate CPython 3.14 invocation without psycopg returned structured
+`unicode_runtime_unsupported` exit 2 while V3 root help remained usable. A
+no-site-packages subprocess verifies V4 help and dependency failure reach their
+safe boundary before V3 workflow imports. No national build or activation ran.
