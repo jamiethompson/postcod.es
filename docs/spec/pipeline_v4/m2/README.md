@@ -1,13 +1,14 @@
 # M2 PostgreSQL golden slice
 
-Implementation is in progress from integrated M1 commit
+Implemented and independently validated from integrated M1 commit
 `cde17b34c56a0030e59dde75d980997c0da4e209`. [Issue #18](https://github.com/jamiethompson/postcod.es/issues/18)
 tracks acceptance; Alex leads integration, Ada owns [transforms #31](https://github.com/jamiethompson/postcod.es/issues/31),
 Grace owns [execution #32](https://github.com/jamiethompson/postcod.es/issues/32),
 and Quinn owns [independent tests #33](https://github.com/jamiethompson/postcod.es/issues/33).
 Morgan reviews critical contracts. The [C0 contracts](../contracts/README.md),
 [M1 foundation](../m1/README.md) and preserved [synthetic fixture](../handover/r1/12-fixtures.md)
-govern behavior. This page records agreed interfaces, not completed acceptance.
+govern behavior. The [independent acceptance evidence](acceptance.md) records the
+installed runtime, complete regression results and review corrections.
 
 V3 has never been in production; the whole application remains preproduction. This milestone does not carry a live V3 migration or live-user compatibility requirement.
 
@@ -139,3 +140,24 @@ territories with complete property matching, and complete directory coverage for
 every supported domain. Denied domains and status-only matching remain distinct;
 no coverage is inferred for them. A contradictory eligibility claim is rejected
 before membership even when its descriptor digest is internally consistent.
+
+## Delivered boundary
+
+The final reviewed runtime is `412eb1f18b5b17217f4d03965fa29ae9b35e63e0`.
+Independent fresh-wheel acceptance passes 211 tests and 610 subtests with no
+failures or skips on Python 3.15/Unicode 17 and PostgreSQL 18.2/PostGIS 3.6.2.
+All 69 installed module/resource files match the reviewed source bytes. The
+golden candidate has 12 directory rows, eight street rows, 526 lineage records,
+seven notices and six capability rows across 17 nodes, with zero prefills.
+One/two-worker clean builds and verified reuse preserve candidate identity.
+
+Kevin's nine inline findings were reproduced or validated, fixed with regression
+coverage, and independently re-reviewed. Morgan also verified temporal/scope
+refusals and malformed numeric-set quarantine. Reviews use COMMENT submissions
+because agent roles share one GitHub account. There is no configured repository
+CI workflow; the exact installed local evidence is recorded explicitly.
+
+M3 native adapters remain the next delivery boundary. M2 does not establish
+native-source compatibility, national quality/performance, production permissions,
+calibration, sealing or activation. Original inputs, C0 contracts, handover bytes,
+V3 runtime and M0 comparison evidence remain preserved.

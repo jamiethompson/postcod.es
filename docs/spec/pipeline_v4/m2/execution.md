@@ -22,7 +22,7 @@ Full identities and physical-name uniqueness remain in the catalogue. No
 per-attempt schema or generic multi-engine framework is introduced.
 
 Executable requests bind exact installed transform/adapter bytes and an actual
-engine fingerprint. `store.engine_fingerprint(conn)` returns PostgreSQL version,
+engine fingerprint. `engines.postgres.engine_fingerprint(conn)` returns PostgreSQL version,
 PostGIS full version, server encoding and database collation/ctype. The PostGIS
 string excludes exactly PROJ's `USER_WRITABLE_DIRECTORY` and `DATABASE_PATH`
 fields, including paths containing spaces; every version, feature flag and
@@ -123,23 +123,16 @@ actor and defaults to the authenticated database role; it confers no rights.
 build runs the complete executable graph. Results expose each node's identity,
 semantic/lineage/physical hashes, materialization UUID, reuse/replay/recovery
 decision and output table handles/counts. Inspection rechecks current rights and
-admitted physical outputs; it never updates public views. The common command
-run UUID matches the new execution attempt and its private audit receipt.
-
-The initial complete PostgreSQL fixture run passed with two workers: 12 directory
-rows, 8 street rows, 462 lineage rows, 7 notices and 6 capabilities. The following
-one-worker run independently verified and reused every non-policy node; P was
-rechecked and replayed. Seven focused store tests pass, including transactional
-rollback, expired-fence rejection, immutable incidents and equal-content replica
-recovery. The final installed CLI and wider acceptance results follow below once
-the shared candidate identity is integrated.
+the exact physical outputs recorded by the run; it never updates public views.
+The common command run UUID matches the new execution attempt and its private audit receipt.
 
 Candidate integration verifies a full 64-character release ID, its deterministic
 dataset label, all eight roots and five output claims, ineligible/unsealed state,
-matching inspect metadata and unchanged release identity on warm replay. The
-latest focused infrastructure run passes 33 tests and 13 subtests against real
-PostgreSQL, including a source change after audit and missing BT exclusion
-receipts; both fail closed before admission.
+matching inspect metadata and unchanged release identity on warm replay. Final
+installed CLI and full-suite evidence is recorded in the
+[independent acceptance page](acceptance.md). The focused infrastructure tests
+also cover a source change after audit and missing BT exclusion receipts; both
+fail before admission.
 
 Typed source verification applies the same observed-territory scope and full
 current-grant rules as intake on every reuse. An England-only claim cannot retain
