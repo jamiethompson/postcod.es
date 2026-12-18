@@ -155,3 +155,25 @@ class ResolverTests(unittest.TestCase):
                 read_row=lambda *_: self.fail("revoked policy must not query membership"))
             self.assertEqual(result["result"], "unavailable")
         self.assertEqual(reads, ["metadata"] * 3)
+
+    def test_production_eligibility_requires_complete_supported_coverage(self):
+        case = next(case for case in self.cases if case["id"] == "active_no_link")
+        for mutation in (None, "closure", "territories", "directory", "matching", "mode", "island"):
+            with self.subTest(mutation=mutation):
+                metadata = oracle_metadata(case)
+                capability = metadata["capabilities"]
+                capability["production_scope_eligible"] = True
+                metadata["state"]["environment"] = "production"
+                domains = {row["domain"]: row for row in capability["domains"]}
+                if mutation == "closure": capability["scope"]["closure_digest"] = None
+                if mutation == "territories": domains["STANDARD"]["territories"] = ["ENG"]
+                if mutation == "directory": domains["STANDARD"].update(directory_completeness="incomplete", absence_claims=False)
+                if mutation == "matching": domains["STANDARD"]["evidence_completeness"] = "incomplete"
+                if mutation == "mode": domains["STANDARD"]["street_mode"] = "status_only"
+                if mutation == "island": domains["GY"].update(directory_completeness="incomplete", absence_claims=False)
+                metadata["state"]["capability_digest"] = c.canonical_digest(capability)
+                def read_row(*_):
+                    if mutation is not None: self.fail("ineligible coverage must not query membership")
+                    return case["row"]
+                result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+                self.assertEqual(result["result"], "unavailable" if mutation else "available")

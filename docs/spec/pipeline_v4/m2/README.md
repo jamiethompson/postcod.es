@@ -133,3 +133,9 @@ Contradictory descriptors fail before membership. Installed rule digests and
 immutable consumer enum sets are computed once per process; release metadata and
 current-policy validation are checked on every lookup. This removes repeated
 package reads without caching authorization or membership.
+
+An asserted production-eligible scope also requires retained closure, all three GB
+territories with complete property matching, and complete directory coverage for
+every supported domain. Denied domains and status-only matching remain distinct;
+no coverage is inferred for them. A contradictory eligibility claim is rejected
+before membership even when its descriptor digest is internally consistent.
