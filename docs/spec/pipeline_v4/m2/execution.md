@@ -59,6 +59,14 @@ safe merely because triggers normally reject application writes. Parent reads
 hold table locks while the stage consumes verified content. Grant pointer locks
 prevent changing a relevant current grant between admission checks and commit.
 
+Admission and reuse also independently read the complete reachable source/evidence
+closure. They check original typed input rows, stable source coordinates and facts,
+canonical evidence identities, parent DAG and exact grant union, referenced
+evidence, foreign keys, postcode key coverage, and the complete flattened L
+projection. Immutable node edges must exactly match declared dependency roles and
+keys. The engine and verifier share the evidence/lineage rules in one location;
+the verifier obtains fresh stored rows rather than trusting engine success.
+
 ## Hashes and explicit recovery
 
 Logical hashes use the C0 relation encoder: declared schema digest, ordered exact
@@ -113,7 +121,10 @@ decision and output table handles/counts. Inspection rechecks current rights and
 admitted physical outputs; it never updates public views. The common command
 run UUID matches the new execution attempt and its private audit receipt.
 
-The focused infrastructure suite currently passes 32 tests and 13 subtests with
-real PostgreSQL, including original M1 migration/CLI regressions and corruption
-followed by equal-content replica recovery. Full fixture integration follows the
-shared executable manifest and stage-engine checkpoints.
+The initial complete PostgreSQL fixture run passed with two workers: 12 directory
+rows, 8 street rows, 466 lineage rows, 7 notices and 6 capabilities. The following
+one-worker run independently verified and reused every non-policy node; P was
+rechecked and replayed. Six focused store tests pass, including transactional
+rollback, expired-fence rejection, immutable incidents and equal-content replica
+recovery. The final installed CLI and wider acceptance results follow below once
+the shared candidate identity is integrated.

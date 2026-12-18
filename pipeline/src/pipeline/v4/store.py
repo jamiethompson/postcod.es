@@ -156,8 +156,25 @@ class PostgresStore:
                              (identifier,node_key,materialization_id))
         return identifier
 
-    def verified(self,conn,node,lock):
+    def ancestor_tables(self,conn,node):
+        pending=[item['key'] for item in node['envelope']['dependencies'] if item['kind']=='node']
+        result={}
+        while pending:
+            key=pending.pop()
+            if key in result: continue
+            row=conn.execute("SELECT n.manifest,a.materialization_id,a.state FROM v4_meta.node n JOIN v4_meta.node_admission a USING(node_key) WHERE n.node_key=%s",(key,)).fetchone()
+            require(row and row[2]=='admitted','cache_integrity_mismatch','A required ancestor has no admitted materialization.','Inspect its incident and explicitly rebuild.',4)
+            records=conn.execute('SELECT role,table_schema,table_name FROM v4_meta.materialized_relation WHERE materialization_id=%s',(row[1],)).fetchall()
+            result[key]={role:(schema,table) for role,schema,table in records}
+            pending.extend(item['key'] for item in row[0]['dependencies'] if item['kind']=='node')
+        return result
+
+    def verified(self,conn,node,lock,_visited=None):
+        _visited={} if _visited is None else _visited
+        if node['node_key'] in _visited: return _visited[node['node_key']]
         self.authorize(conn,lock)
+        from .identity import identity_digest
+        require(identity_digest(node['envelope'])==node['node_key'],'cache_integrity_mismatch','A node envelope differs from its full digest.','Investigate the immutable node registry.',4)
         admission=conn.execute('''SELECT a.materialization_id,a.state,m.manifest,m.semantic_hash,m.lineage_hash,m.physical_hash
             FROM v4_meta.node_admission a JOIN v4_meta.materialization m USING(materialization_id)
             WHERE a.node_key=%s FOR SHARE OF a''',(node['node_key'],)).fetchone()
@@ -182,14 +199,28 @@ class PostgresStore:
         registered=conn.execute('SELECT manifest,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s',(node['node_key'],)).fetchone()
         require(c.canonical_bytes(registered[0])==c.canonical_bytes(node['envelope']) and registered[1:]==(semantic,lineage),
                 'cache_integrity_mismatch','The admitted replica conflicts with immutable node identity.','Investigate the retained node and materialization.',4)
-        return {'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'materialization_id':str(identifier),
+        for dependency in node['envelope']['dependencies']:
+            if dependency['kind']=='node':
+                parent=conn.execute('SELECT manifest FROM v4_meta.node WHERE node_key=%s',(dependency['key'],)).fetchone()
+                require(parent is not None,'provenance_broken','A declared parent node is missing.','Rebuild the full graph.',4)
+                self.verified(conn,{'role':dependency['role'],'stage':parent[0]['stage'],'node_key':dependency['key'],'envelope':parent[0]},lock,_visited)
+        edges=conn.execute('SELECT parent_role,parent_key FROM v4_meta.edge WHERE child_key=%s ORDER BY parent_role COLLATE "C"',(node['node_key'],)).fetchall()
+        require(edges==sorted((item['role'],item['key']) for item in node['envelope']['dependencies'] if item['kind']=='node'),
+                'provenance_broken','Node dependency edges differ from the pinned identity.','Investigate the immutable graph.',4)
+        from .stage_validation import validate
+        validate(conn,node,lock,{row['role']:(row['table_schema'],row['table_name']) for row in observed},self.ancestor_tables(conn,node),root=self.selected.root)
+        result={'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'materialization_id':str(identifier),
                 'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':physical_hash,
                 'outputs':{row['role']:row for row in observed}}
+        _visited[node['node_key']]=result
+        return result
 
     def commit_materialization(self,conn,node,claim,tables,lock):
         self.authorize(conn,lock)
         require(set(tables)==set(physical.output_names(node['stage'])),'schema_mismatch','The output relation roster is incomplete.','Materialize every declared stage output.')
         outputs=[physical.verify_relation(conn,role,tables[role]) for role in sorted(tables)]
+        from .stage_validation import validate
+        validate(conn,node,lock,tables,self.ancestor_tables(conn,node),root=self.selected.root)
         semantic,lineage,dump_hash=physical.summarize(outputs)
         self.check_fence(conn,claim)
         original=conn.execute('SELECT state,semantic_hash,lineage_hash FROM v4_meta.node WHERE node_key=%s FOR UPDATE',(node['node_key'],)).fetchone()
@@ -245,7 +276,7 @@ class PostgresStore:
                 identifier=str(row[0]) if row else None
                 return self.verified(conn,node,lock)
         except V4Error as error:
-            if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch'):
+            if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch','provenance_broken','lineage_mismatch'):
                 self.incident(node['node_key'],identifier,'cache_integrity_mismatch',{'failure_code':error.code})
                 raise V4Error('cache_integrity_mismatch','The committed materialization failed physical validation.','Use explicit --rebuild to compare a replacement while retaining history.',4) from None
             raise

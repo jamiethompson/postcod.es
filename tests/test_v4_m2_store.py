@@ -58,7 +58,9 @@ class StoreTests(unittest.TestCase):
     def materialize_policy(self,conn,claim,*,decision='allow'):
         tables=self.store.private_tables(claim,'P'); table=sql.Identifier(*tables['policy'])
         conn.execute(sql.SQL('CREATE TABLE {}(grant_digest text NOT NULL,decision text NOT NULL,purposes jsonb NOT NULL,territories jsonb NOT NULL,fields jsonb NOT NULL,roles jsonb NOT NULL)').format(table))
-        conn.execute(sql.SQL('INSERT INTO {} VALUES(%s,%s,%s,%s,%s,%s)').format(table),('a'*64,decision,Jsonb(['derivation']),Jsonb(['GB-ENG']),Jsonb(['ID']),Jsonb(['fixture'])))
+        from pipeline.v4.canonical import canonical_digest
+        grant=self.lock['grants'][0]
+        conn.execute(sql.SQL('INSERT INTO {} VALUES(%s,%s,%s,%s,%s,%s)').format(table),(canonical_digest(grant),decision,Jsonb(grant['purposes']),Jsonb(grant['territories']),Jsonb(grant['fields']),Jsonb(grant['roles'])))
         return tables
 
     def commit(self,claim,*,decision='allow'):
@@ -131,7 +133,11 @@ class StoreTests(unittest.TestCase):
         second=self.commit(self.store.acquire(self.run,self.node,owner='two'))
         self.assertEqual(second['decision'],'replayed')
         self.assertEqual(first['semantic_sha256'],second['semantic_sha256'])
-        changed=self.commit(self.store.acquire(self.run,self.node,owner='three'),decision='deny')
+        from unittest.mock import patch
+        # Inject a differing output-set receipt to exercise the durable incident
+        # path independently of the policy stage's exact declaration check.
+        with patch('pipeline.v4.store.physical.summarize',return_value=('0'*64,first['lineage_sha256'],'f'*64)):
+            changed=self.commit(self.store.acquire(self.run,self.node,owner='three'))
         self.assertEqual(changed['decision'],'determinism_incident')
         with self.store.connect() as conn:
             self.assertEqual(conn.execute('SELECT semantic_hash FROM v4_meta.node').fetchone()[0],first['semantic_sha256'])
