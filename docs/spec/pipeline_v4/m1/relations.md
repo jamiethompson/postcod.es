@@ -62,3 +62,16 @@ hashes, label exclusion, stage independence and protection against caller
 mutation. Before this change no runtime relation bundle existed; after it there
 are 21 named schemas and five public view contracts. V3 schemas and canonical
 rules remain unchanged.
+
+## C0 oracle limitation resolved in M1
+
+The normative C0 descriptor permits ascending or descending order and either
+null placement. Its small offline fixture encoder supports only ascending,
+non-null keys with nulls last; three entries under `invalid_relations` exercise
+that encoder limitation. They are not a prohibition in the general relation
+contract. M1 implements the declared ordering/null semantics and tests them
+directly. Duplicate logical keys remain an error under every ordering. All 21
+installed M1 descriptors currently use non-null ascending keys, so this decision
+does not change their bytes or any frozen C0 expected digest. The original
+fixture vectors remain intact, and validation reports distinguish their
+reference-encoder restrictions from runtime rejection cases.
