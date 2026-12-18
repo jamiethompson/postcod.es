@@ -91,10 +91,13 @@ run verifies history and returns zero applied migrations. A valid new migration
 is an additive upgrade. Migration SQL never references V3 schemas.
 
 The registry retains full grant JSON plus queryable scope/decision metadata,
-input file identity and nullable layer, run/attempt provenance, complete node
+input file identity and nullable layer, immutable input locks and role-labelled lock membership binding independent grant revisions, run/attempt provenance, complete node
 metadata, role-labelled parent edges, release metadata, separate verification
 and revocation receipts, and activation history/current pointer. Foreign keys
-bind these relations. Completed nodes, sealed release metadata, grants, source
+bind these relations. The reserved lease row is keyed by node and references the
+exact `(run_id,node_key,try_number)` attempt, with positive fence and ordered
+issue/expiry timestamps. M1 validates the lease contract only; acquisition,
+heartbeat and fenced commit concurrency belong to the M2 executor. Completed nodes, sealed release metadata, grants, source
 files and receipts reject updates/deletes. Node completion requires physical,
 semantic and lineage digests. Graph writes serialize, reject cycles and require
 READ COMMITTED to avoid stale repeatable-read snapshots. Full release digests
@@ -109,7 +112,7 @@ Migration creates five named views with explicit field lists derived from the
 Physical SQL uses `text[]` for reason codes, sources, territories and copyright years; their canonical descriptor uses ordered JSON arrays. `streets_json` remains JSONB. Postcode eastings/northings and street rank are integers, UPRN/USRN/counts are bigint, country codes use character(2)/(3), latitude/longitude use numeric(9,6), frequency uses numeric(20,4), and share uses numeric(6,4). Before activation the first, second, third and fifth are typed empty views.
 `release_status` has exactly one lab row: unavailable, generation zero, null
 release/version/capability/verification references, unknown health/eligibility,
-and `not_activated`. Its non-null effective policy digest hashes the canonical
+and public `lookup_unavailable` (the private policy cause remains `not_activated`). Its non-null effective policy digest hashes the canonical
 claim:
 
 ```json
@@ -151,8 +154,12 @@ bounded M1 infrastructure check, not a national build capacity estimate.
 
 Lock and plan use the M1a [policy/planning contracts](policy-planning.md).
 Planning with an explicit DSN validates the same target and reads catalogue
-metadata in a read-only transaction. Without a DSN it passes an unchecked
-catalogue to the planner. A predicted cache hit remains pending physical checks;
+metadata and explicit current grant pointers in one read-only repeatable-read
+snapshot. Revision strings have no inferred ordering. Missing current pointers
+require review; the immutable grant snapshot alone is not current permission.
+No rights registration/refresh command exists in M1; fixture tests seed reviewed
+records directly. Without a DSN the planner records unchecked catalogue/current
+grant state and can produce an intent plan only. A predicted cache hit remains pending physical checks;
 no command materialises nodes or reports physical verification in M1.
 
 ## Reproducible checks and determinism

@@ -51,7 +51,7 @@ def main():
         # Build from the reviewed checkout with the already locked backend;
         # package data is copied into the wheel, independently of repository cwd.
         build_source=temporary/'source'
-        shutil.copytree(root/'pipeline',build_source,ignore=shutil.ignore_patterns('build','*.egg-info','__pycache__'))
+        shutil.copytree(root/'pipeline',build_source,ignore=lambda directory,names:[name for name in names if name.endswith('.egg-info') or name=='__pycache__' or (name=='build' and Path(directory)==root/'pipeline')])
         run([target,'-c','import setuptools.build_meta; setuptools.build_meta.build_wheel('+repr(str(temporary))+')'],cwd=build_source)
         package=next(temporary.glob('postcodes_pipeline-*.whl'))
         run([target,'-m','installer',package])

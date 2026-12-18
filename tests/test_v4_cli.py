@@ -62,6 +62,27 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue())['error']['code'],'unicode_runtime_unsupported')
         self.assertEqual(self.invoke(['--help']).returncode,0)
 
+    def test_actual_local_lock_and_plan(self):
+        from v4_policy_fixture import make_request
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            request=make_request(root)
+            spec=root/'request.json'; spec.write_text(json.dumps(request))
+            out=root/'lock.json'
+            common=['--environment','lab','--root',str(root)]
+            locked=self.document(self.invoke(['v4','lock','--spec',str(spec),'--out',str(out),*common]),0)
+            self.assertTrue(locked['result']['output_written'])
+            self.assertEqual(locked['result']['current_grant_state'],'pending')
+            frozen=out.read_bytes()
+            duplicate=self.document(self.invoke(['v4','lock','--spec',str(spec),'--out',str(out),*common]),2)
+            self.assertEqual(duplicate['error']['code'],'lock_already_exists')
+            self.assertEqual(out.read_bytes(),frozen)
+            planned=self.document(self.invoke(['v4','plan','--lock',str(out),*common]),0)
+            self.assertFalse(planned['result']['execution_supported'])
+            self.assertEqual(len(planned['result']['nodes']),16)
+            self.assertIn('registry_not_checked',planned['result']['nodes'][1]['reason_codes'])
+            self.assertFalse(any(p.name.startswith('node-') for p in root.iterdir()))
+
     def test_target_errors_have_private_minimal_audit(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve()

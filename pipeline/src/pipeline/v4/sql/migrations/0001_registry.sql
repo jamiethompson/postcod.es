@@ -1,24 +1,43 @@
 -- The runner owns transaction control. No V3 schema is referenced or changed.
 CREATE DOMAIN v4_meta.digest AS text CHECK (VALUE ~ '^[0-9a-f]{64}$');
 CREATE TABLE v4_meta.grant_record (
-    grant_id text NOT NULL, revision integer NOT NULL CHECK(revision > 0),
-    scope jsonb NOT NULL, purposes text[] NOT NULL, territories text[] NOT NULL,
+    grant_id text NOT NULL, revision text NOT NULL CHECK(revision <> ''),
+    scope jsonb NOT NULL, purposes jsonb NOT NULL, territories text[] NOT NULL,
     effective_from timestamptz NOT NULL, effective_to timestamptz,
     decision text NOT NULL CHECK(decision IN ('allow','review','qa_only','deny','revoked')),
-    terms_digest v4_meta.digest NOT NULL, reviewer text NOT NULL, record jsonb NOT NULL, revoked boolean NOT NULL DEFAULT false,
+    terms_digest v4_meta.digest NOT NULL, reviewer text NOT NULL, record jsonb NOT NULL,
+    grant_digest v4_meta.digest NOT NULL UNIQUE, revoked boolean NOT NULL DEFAULT false,
+    UNIQUE(grant_id,revision,grant_digest),
     PRIMARY KEY(grant_id,revision), CHECK(effective_to IS NULL OR effective_to > effective_from)
+);
+-- Explicit reviewed current pointer; revision strings have no implied ordering.
+CREATE TABLE v4_meta.grant_current (
+    grant_id text PRIMARY KEY, revision text NOT NULL, grant_digest v4_meta.digest NOT NULL,
+    FOREIGN KEY(grant_id,revision,grant_digest)
+        REFERENCES v4_meta.grant_record(grant_id,revision,grant_digest)
 );
 CREATE TABLE v4_meta.source_file (
     input_id v4_meta.digest PRIMARY KEY, role text NOT NULL, member text NOT NULL,
     layer text, source text NOT NULL, source_release text NOT NULL,
     bytes bigint NOT NULL CHECK(bytes >= 0), member_hash v4_meta.digest NOT NULL,
-    archive_hash v4_meta.digest, schema_digest v4_meta.digest NOT NULL,
-    grant_id text NOT NULL, grant_revision integer NOT NULL,
-    UNIQUE NULLS NOT DISTINCT(source,source_release,role,member,layer), FOREIGN KEY(grant_id,grant_revision) REFERENCES v4_meta.grant_record
+    archive_hash v4_meta.digest, schema_digest v4_meta.digest NOT NULL, input_envelope jsonb NOT NULL
+);
+-- Input identity excludes rights. Lock membership binds the current reviewed
+-- grant revision independently, so reacquisition/regrant never rewrites history.
+CREATE TABLE v4_meta.input_lock (
+    lock_digest v4_meta.digest PRIMARY KEY, manifest jsonb NOT NULL,
+    profile text NOT NULL, scope jsonb NOT NULL
+);
+CREATE TABLE v4_meta.lock_input (
+    lock_digest v4_meta.digest REFERENCES v4_meta.input_lock NOT NULL,
+    role text NOT NULL, input_id v4_meta.digest REFERENCES v4_meta.source_file NOT NULL,
+    grant_id text NOT NULL, grant_revision text NOT NULL, grant_digest v4_meta.digest NOT NULL,
+    PRIMARY KEY(lock_digest,role), FOREIGN KEY(grant_id,grant_revision,grant_digest)
+        REFERENCES v4_meta.grant_record(grant_id,revision,grant_digest)
 );
 CREATE TABLE v4_meta.run (
     run_id uuid PRIMARY KEY, profile text NOT NULL,
-    checkout text NOT NULL CHECK(checkout ~ '^[0-9a-f]{40}$'), lock_hash v4_meta.digest NOT NULL,
+    checkout text NOT NULL CHECK(checkout ~ '^[0-9a-f]{40}$'), lock_hash v4_meta.digest REFERENCES v4_meta.input_lock NOT NULL,
     started_at timestamptz NOT NULL DEFAULT clock_timestamp(), ended_at timestamptz,
     machine_fingerprint jsonb NOT NULL, engine_fingerprint jsonb NOT NULL, actor text NOT NULL,
     state text NOT NULL CHECK(state IN ('pending','running','complete','failed')), error_code text,
@@ -26,10 +45,10 @@ CREATE TABLE v4_meta.run (
 );
 CREATE TABLE v4_meta.node (
     node_key v4_meta.digest PRIMARY KEY, manifest jsonb NOT NULL,
-    storage_uri text, row_count bigint CHECK(row_count >= 0), byte_count bigint CHECK(byte_count >= 0),
+    storage_uri text, durability text CHECK(durability IN ('logged','file','unlogged')), row_count bigint CHECK(row_count >= 0), byte_count bigint CHECK(byte_count >= 0),
     physical_hash v4_meta.digest, semantic_hash v4_meta.digest, lineage_hash v4_meta.digest, schema_digest v4_meta.digest NOT NULL,
     state text NOT NULL CHECK(state IN ('pending','complete','failed','invalid')),
-    CHECK(state <> 'complete' OR (storage_uri IS NOT NULL AND row_count IS NOT NULL AND physical_hash IS NOT NULL AND semantic_hash IS NOT NULL AND lineage_hash IS NOT NULL))
+    CHECK(state <> 'complete' OR (storage_uri IS NOT NULL AND durability IS NOT NULL AND row_count IS NOT NULL AND physical_hash IS NOT NULL AND semantic_hash IS NOT NULL AND lineage_hash IS NOT NULL))
 );
 CREATE TABLE v4_meta.edge (
     child_key v4_meta.digest REFERENCES v4_meta.node NOT NULL,
@@ -67,10 +86,18 @@ CREATE TABLE v4_meta.attempt (
     timing jsonb NOT NULL, resource_metrics jsonb NOT NULL, error_code text, diagnostic_ref text, output_refs jsonb NOT NULL,
     PRIMARY KEY(run_id,node_key,try_number)
 );
+-- M1 reserves the lease contract; acquisition/heartbeat/fenced commits are M2.
+CREATE TABLE v4_meta.lease (
+    node_key v4_meta.digest PRIMARY KEY, run_id uuid NOT NULL, try_number integer NOT NULL,
+    owner text NOT NULL, fence bigint NOT NULL CHECK(fence > 0),
+    issued_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+    CHECK(expires_at > issued_at), FOREIGN KEY(run_id,node_key,try_number)
+        REFERENCES v4_meta.attempt(run_id,node_key,try_number)
+);
 CREATE TABLE v4_meta.release (
     release_id v4_meta.digest PRIMARY KEY,
     dataset_version text GENERATED ALWAYS AS ('v4_' || left(release_id,24)) STORED UNIQUE,
-    scope jsonb NOT NULL, contract_digest v4_meta.digest NOT NULL, lock_hash v4_meta.digest NOT NULL,
+    scope jsonb NOT NULL, contract_digest v4_meta.digest NOT NULL, lock_hash v4_meta.digest REFERENCES v4_meta.input_lock NOT NULL,
     root_keys jsonb NOT NULL, projection_manifests jsonb NOT NULL, qa_report_digest v4_meta.digest NOT NULL,
     eligibility text NOT NULL CHECK(eligibility IN ('eligible','ineligible','unknown')),
     calibration_claim_digest v4_meta.digest, sealed boolean NOT NULL DEFAULT false
@@ -98,7 +125,7 @@ CREATE TABLE v4_meta.active (
 );
 -- Explicit initial deny-all policy (canonical claim documented with the bundle).
 INSERT INTO v4_meta.active(environment,generation,availability,effective_policy_digest,health,eligibility,reason_codes)
-VALUES('lab',0,'unavailable','870391f664b329995ee3f9f4e18a7e5933028436aebc47c6780ea683e9f3e741','unknown','unknown',ARRAY['not_activated']);
+VALUES('lab',0,'unavailable','870391f664b329995ee3f9f4e18a7e5933028436aebc47c6780ea683e9f3e741','unknown','unknown',ARRAY['lookup_unavailable']);
 CREATE TABLE v4_meta.activation (
     activation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     environment text REFERENCES v4_meta.active NOT NULL, generation bigint NOT NULL,
@@ -137,3 +164,6 @@ BEGIN
 END $$;
 CREATE TRIGGER sealed_release_immutable BEFORE UPDATE OR DELETE ON v4_meta.release FOR EACH ROW EXECUTE FUNCTION v4_meta.protect_sealed_release();
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA v4_meta FROM PUBLIC;
+
+CREATE TRIGGER input_lock_immutable BEFORE UPDATE OR DELETE ON v4_meta.input_lock FOR EACH ROW EXECUTE FUNCTION v4_meta.append_only();
+CREATE TRIGGER lock_input_immutable BEFORE UPDATE OR DELETE ON v4_meta.lock_input FOR EACH ROW EXECUTE FUNCTION v4_meta.append_only();

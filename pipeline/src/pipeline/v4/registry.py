@@ -141,18 +141,31 @@ def inspect(conn, selected: Target) -> dict:
                 'schema_state': 'installed' if schemas else 'initialisable', 'environment': selected.environment}
 
 
-def cache_records(dsn: str, selected: Target) -> dict:
-    """Read catalogue metadata only; no physical existence/integrity claim."""
+def planning_records(dsn: str, selected: Target, *, authorize=None) -> tuple[dict,dict]:
+    """One read-only snapshot; catalogue predictions never certify physical data."""
     from .migrations import discover, verify_ledger
     with connection(dsn) as conn:
-        conn.execute('SET TRANSACTION READ ONLY')
+        conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         state=inspect(conn,selected)
         verify_ledger(conn,discover())
         if state['schema_state']=='initialisable':
-            return {}
-        rows=conn.execute('''SELECT node_key,manifest,semantic_hash,lineage_hash,physical_hash,storage_uri,state
-                            FROM v4_meta.node ORDER BY node_key COLLATE "C"''').fetchall()
-        return {key:{'state':'committed' if state=='complete' else state,'envelope':manifest,
+            if authorize is not None:
+                authorize({})
+            return {},{}
+        grants=conn.execute('''SELECT r.grant_id,r.record FROM v4_meta.grant_current c
+                            JOIN v4_meta.grant_record r ON (r.grant_id,r.revision,r.grant_digest)=(c.grant_id,c.revision,c.grant_digest)
+                            ORDER BY r.grant_id COLLATE "C"''').fetchall()
+        grants=dict(grants)
+        if authorize is not None:
+            authorize(grants)
+        rows=conn.execute('''SELECT node_key,manifest,semantic_hash,lineage_hash,physical_hash,storage_uri,durability
+                            FROM v4_meta.node WHERE state='complete' ORDER BY node_key COLLATE "C"''').fetchall()
+        records={key:{'state':'committed','envelope':manifest,
                      'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':physical,
-                     'storage_uri':uri,'durability':'logged','physical_state':'unchecked'}
-                for key,manifest,semantic,lineage,physical,uri,state in rows}
+                     'storage_uri':uri,'durability':durability,'physical_state':'unchecked'}
+                for key,manifest,semantic,lineage,physical,uri,durability in rows}
+        return records,grants
+
+
+def cache_records(dsn: str, selected: Target) -> dict:
+    return planning_records(dsn,selected)[0]

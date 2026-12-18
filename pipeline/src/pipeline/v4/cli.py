@@ -59,12 +59,14 @@ def main(argv=None, *, dsn=None) -> int:
             raise V4Error('unicode_runtime_unsupported', 'V4 requires Unicode 17.0.0.', 'Install the isolated supported V4 runtime.', exit_code=2)
         if not args.environment or args.root is None:
             raise V4Error('target_configuration_missing','Explicit environment and data root are required.','Set --environment/--root or POSTCODES_V4_ENV/POSTCODES_V4_ROOT.',exit_code=3)
+        if args.environment != 'lab':
+            raise V4Error('target_environment_unsupported','M1 supports lab operations only.','Select the dedicated lab environment.',exit_code=3)
         root = Path(args.root)
-        if not root.is_absolute() or not root.is_dir() or root.resolve() != root:
+        if not root.is_absolute() or not root.is_dir() or root.resolve() != root or root.stat().st_mode & 0o022 or root.stat().st_uid != os.getuid():
             raise V4Error('target_root_unsafe','The data root must be an existing absolute directory without symlinks.','Select a dedicated lab data root.',exit_code=3)
         # Prepare the private audit destination before doing operational work.
         audit_root = root / 'runs'
-        if audit_root.is_symlink():
+        if audit_root.is_symlink() or (audit_root.exists() and (not audit_root.is_dir() or audit_root.stat().st_mode & 0o022 or audit_root.stat().st_uid != os.getuid())):
             raise V4Error('audit_path_unsafe','The audit directory must not be a symlink.','Provision a private runs directory.',exit_code=3)
         audit_root.mkdir(mode=0o700,exist_ok=True)
         audit_dir = audit_root / run_id
@@ -85,14 +87,16 @@ def main(argv=None, *, dsn=None) -> int:
             if command == 'lock':
                 lock = service.resolve_lock(args.spec,environment=args.environment,root=root)
                 service.write_lock(lock,args.out)
-                result = {'lock_digest':lock['lock_digest'],'output_written':True}
+                result = {'lock_digest':lock['lock_digest'],'output_written':True,'current_grant_state':lock.get('current_grant_state','pending')}
             else:
                 explicit_dsn = dsn if dsn is not None else os.environ.get('PIPELINE_DSN')
                 records = None
+                grants = None
                 if explicit_dsn:
-                    from .registry import cache_records, target
-                    records = cache_records(explicit_dsn,target(args.environment,root))
-                result = service.plan_lock(args.lock,environment=args.environment,root=root,engine=args.engine,cache_records=records)
+                    from .registry import planning_records, target
+                    records,grants = planning_records(explicit_dsn,target(args.environment,root),
+                        authorize=lambda current: service.plan_lock(args.lock,environment=args.environment,root=root,engine=args.engine,grant_records=current))
+                result = service.plan_lock(args.lock,environment=args.environment,root=root,engine=args.engine,cache_records=records,grant_records=grants)
         envelope.update(status='ok',result=result)
         code = 0
     except V4Error as exc:
@@ -101,6 +105,9 @@ def main(argv=None, *, dsn=None) -> int:
     except (OSError,ValueError,ImportError):
         envelope.update(error={'code':'storage_or_dependency_failure','detail':'The local operation failed.','recovery':'Check the isolated installation and private file permissions.'})
         code = 5
+    except Exception:
+        envelope.update(error={'code':'command_failed','detail':'The command could not complete safely.','recovery':'Check the installed package compatibility and private diagnostics.'})
+        code=5
     if audit_path is not None:
         # Deliberately exclude result, DSN, file content, SQL and error detail.
         audit = {k:envelope[k] for k in ('schema','command','status','run_id','release_id')}

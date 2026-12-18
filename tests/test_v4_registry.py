@@ -150,6 +150,10 @@ class PostgresRegistryTests(unittest.TestCase):
             self.assertEqual([r[0] for r in columns],expected)
             count=self.query(f'SELECT count(*) FROM api_v4.{view}')[0][0]
             self.assertEqual(count,1 if view=='release_status' else 0)
+        expected_types={'reason_codes':'ARRAY','sources':'ARRAY','territories':'ARRAY','copyright_years':'ARRAY','streets_json':'jsonb','rank':'integer','easting':'integer','northing':'integer','usrn':'bigint'}
+        for column,expected in expected_types.items():
+            observed=self.query(f"SELECT DISTINCT data_type FROM information_schema.columns WHERE table_schema='api_v4' AND column_name='{column}'")
+            self.assertEqual(observed,[(expected,)])
         status=self.query('SELECT availability,active_release_id,dataset_version,effective_policy_digest FROM api_v4.release_status')[0]
         self.assertEqual(status[:3],('unavailable',None,None)); self.assertRegex(status[3],r'^[a-f0-9]{64}$')
 
@@ -176,9 +180,131 @@ class PostgresRegistryTests(unittest.TestCase):
                 conn.execute("INSERT INTO v4_meta.edge(child_key,parent_key,parent_role) VALUES(repeat('a',64),repeat('b',64),'other')")
             conn.rollback()
 
+    def test_completed_node_parent_edges_are_frozen(self):
+        self.migrate()
+        import psycopg
+        self.query("INSERT INTO v4_meta.node(node_key,manifest,schema_digest,state) VALUES(repeat('a',64),'{}',repeat('d',64),'pending'),(repeat('b',64),'{}',repeat('d',64),'pending'),(repeat('c',64),'{}',repeat('d',64),'pending')")
+        # Pending provenance may be assembled and corrected before completion.
+        self.query("INSERT INTO v4_meta.edge VALUES(repeat('a',64),repeat('b',64),'input')")
+        self.query("UPDATE v4_meta.edge SET parent_key=repeat('c',64) WHERE child_key=repeat('a',64)")
+        self.query("DELETE FROM v4_meta.edge WHERE child_key=repeat('a',64)")
+        self.query("INSERT INTO v4_meta.edge VALUES(repeat('a',64),repeat('b',64),'input')")
+        self.query("UPDATE v4_meta.node SET state='complete',storage_uri='fixture://node',durability='logged',row_count=0,physical_hash=repeat('e',64),semantic_hash=repeat('f',64),lineage_hash=repeat('d',64) WHERE node_key=repeat('a',64)")
+        for sql in ("INSERT INTO v4_meta.edge VALUES(repeat('a',64),repeat('c',64),'other')",
+                    "UPDATE v4_meta.edge SET parent_key=repeat('c',64) WHERE child_key=repeat('a',64)",
+                    "UPDATE v4_meta.edge SET child_key=repeat('c',64) WHERE child_key=repeat('a',64)",
+                    "DELETE FROM v4_meta.edge WHERE child_key=repeat('a',64)"):
+            with self.assertRaises(psycopg.Error): self.query(sql)
+        self.assertEqual(self.query('SELECT child_key,parent_key,parent_role FROM v4_meta.edge'),[('a'*64,'b'*64,'input')])
+
+    def test_cli_doctor_migrate_noop_and_engine_error_redaction(self):
+        import subprocess
+        args=['--environment','lab','--root',str(self.root)]
+        env={k:v for k,v in os.environ.items() if not k.startswith('PG') and not k.startswith('PIPELINE_') and not k.startswith('POSTCODES_')}
+        installed=os.environ.get('V4_INSTALLED_CLI')
+        if installed:
+            executable=[installed]
+            env.pop('PYTHONPATH',None)
+        else:
+            executable=[sys.executable,'-m','pipeline.cli']
+            env['PYTHONPATH']=str(ROOT/'pipeline/src')
+        def call(command,dsn=None):
+            result=subprocess.run([*executable,'--dsn',dsn or self.dsn,'v4',*command,*args],cwd='/tmp',env=env,capture_output=True,text=True)
+            self.assertEqual(result.stderr,'',result.stderr)
+            return result,json.loads(result.stdout)
+        result,doc=call(['doctor'])
+        self.assertEqual(result.returncode,0); self.assertEqual(doc['result']['schema_state'],'initialisable')
+        self.assert_no_schemas()
+        result,doc=call(['migrate','--checkout','a'*40])
+        self.assertEqual(result.returncode,0); self.assertEqual(doc['result']['migrations_applied'],len(migrations.discover()))
+        result,doc=call(['migrate','--checkout','a'*40])
+        self.assertEqual(result.returncode,0); self.assertEqual(doc['result']['migrations_applied'],0)
+        result,doc=call(['doctor'],self.dsn+' password=PASSWORD-CANARY dbname=missing_database')
+        self.assertEqual(result.returncode,5); self.assertEqual(doc['error']['code'],'engine_failure')
+        self.assertNotIn('PASSWORD-CANARY',result.stdout+result.stderr)
+        for receipt in (self.root/'runs').glob('*/command.json'):
+            self.assertNotIn('PASSWORD-CANARY',receipt.read_text())
+
+    def test_cli_plan_rechecks_current_grants_and_predicts_metadata_reuse(self):
+        import subprocess
+        import psycopg
+        from psycopg.types.json import Jsonb
+        from pipeline.v4 import service,canonical
+        from v4_policy_fixture import make_request
+        self.migrate()
+        spec=make_request(self.root)
+        path=self.root/'request.json'; path.write_text(json.dumps(spec))
+        resolved=service.resolve_lock(path,environment='lab',root=self.root)
+        lock=self.root/'lock.json'; service.write_lock(resolved,lock)
+        plan=service.plan_lock(lock,environment='lab',root=self.root)
+        env={k:v for k,v in os.environ.items() if not k.startswith('PG') and not k.startswith('PIPELINE_') and not k.startswith('POSTCODES_')}
+        installed=os.environ.get('V4_INSTALLED_CLI')
+        if installed:
+            executable=[installed]; env.pop('PYTHONPATH',None)
+        else:
+            executable=[sys.executable,'-m','pipeline.cli']; env['PYTHONPATH']=str(ROOT/'pipeline/src')
+        def command():
+            result=subprocess.run([*executable,'--dsn',self.dsn,'v4','plan','--lock',str(lock),'--environment','lab','--root',str(self.root)],cwd='/tmp',env=env,capture_output=True,text=True)
+            self.assertEqual(result.stderr,'',result.stderr)
+            return result,json.loads(result.stdout)
+        missing,doc=command()
+        self.assertEqual(missing.returncode,3,doc)
+        self.assertEqual(doc['error']['code'],'grant_review_required')
+        grant=spec['grants'][0]
+        def register(conn,record):
+            digest=canonical.canonical_digest(record)
+            conn.execute('''INSERT INTO v4_meta.grant_record(grant_id,revision,scope,purposes,territories,effective_from,effective_to,decision,terms_digest,reviewer,record,grant_digest)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(record['id'],record['revision'],Jsonb(spec['scope']),Jsonb(record['purposes']),record['territories'],record['valid_from'],record['valid_until'],record['decision'],record['terms_sha256'],record['reviewer'],Jsonb(record),digest))
+            conn.execute('''INSERT INTO v4_meta.grant_current VALUES(%s,%s,%s) ON CONFLICT(grant_id)
+                DO UPDATE SET revision=EXCLUDED.revision,grant_digest=EXCLUDED.grant_digest''',(record['id'],record['revision'],digest))
+        with psycopg.connect(self.dsn) as conn:
+            register(conn,grant)
+            for node in plan['nodes']:
+                conn.execute("INSERT INTO v4_meta.node(node_key,manifest,schema_digest,state) VALUES(%s,%s,%s,'pending')",(node['node_key'],Jsonb(node['envelope']),node['envelope']['output_schema_digest']))
+            for node in plan['nodes']:
+                for parent in node['envelope']['dependencies']:
+                    if parent['kind']=='node':
+                        conn.execute('INSERT INTO v4_meta.edge VALUES(%s,%s,%s)',(node['node_key'],parent['key'],parent['role']))
+            for node in plan['nodes']:
+                conn.execute("UPDATE v4_meta.node SET state='complete',storage_uri='fixture://metadata-only',durability='logged',row_count=0,physical_hash=repeat('a',64),semantic_hash=repeat('b',64),lineage_hash=repeat('c',64) WHERE node_key=%s",(node['node_key'],))
+        result,doc=command()
+        self.assertEqual(result.returncode,0,doc)
+        self.assertEqual(doc['result']['current_grant_state'],'checked')
+        self.assertEqual(sum(n['decision']=='reuse_pending_checks' for n in doc['result']['nodes']),15)
+        self.assertTrue(all(n['physical_checks'] for n in doc['result']['nodes'] if n['stage']!='P'))
+        self.assertEqual(self.query('SELECT count(*) FROM v4_meta.attempt'),[(0,)])
+        revoked={**grant,'revision':'2','decision':'revoked'}
+        with psycopg.connect(self.dsn) as conn: register(conn,revoked)
+        result,doc=command()
+        self.assertEqual(result.returncode,3,doc)
+        self.assertEqual(doc['error']['code'],'grant_revoked')
+
+    def test_input_identity_history_and_grant_membership_are_independent(self):
+        self.migrate()
+        self.query("INSERT INTO v4_meta.grant_record(grant_id,revision,scope,purposes,territories,effective_from,decision,terms_digest,reviewer,record,grant_digest) VALUES('fixture','r1','{}','{}',ARRAY['GB'],'2026-01-01Z','allow',repeat('a',64),'fixture','{}',repeat('b',64)),('fixture','r2','{}','{}',ARRAY['GB'],'2026-01-01Z','allow',repeat('a',64),'fixture','{}',repeat('c',64))")
+        # Two semantic parser/mapping/selection identities can share an unchanged
+        # publisher member. Neither identity includes the grant revision.
+        self.query("INSERT INTO v4_meta.source_file(input_id,role,member,layer,source,source_release,bytes,member_hash,schema_digest,input_envelope) VALUES(repeat('d',64),'part','part.csv',NULL,'fixture','v1',0,repeat('e',64),repeat('f',64),'{}'),(repeat('e',64),'part','part.csv',NULL,'fixture','v1',0,repeat('e',64),repeat('f',64),'{}')")
+        self.query("INSERT INTO v4_meta.input_lock VALUES(repeat('a',64),'{}','fixture','{}'),(repeat('b',64),'{}','fixture','{}'),(repeat('c',64),'{}','fixture','{}')")
+        self.query("INSERT INTO v4_meta.lock_input VALUES(repeat('a',64),'part',repeat('d',64),'fixture','r1',repeat('b',64)),(repeat('b',64),'part',repeat('d',64),'fixture','r2',repeat('c',64)),(repeat('c',64),'part',repeat('e',64),'fixture','r2',repeat('c',64))")
+        self.assertEqual(self.query('SELECT count(DISTINCT input_id),count(*) FROM v4_meta.lock_input'),[(2,3)])
+        import psycopg
+        with self.assertRaises(psycopg.errors.ForeignKeyViolation):
+            self.query("INSERT INTO v4_meta.lock_input VALUES(repeat('a',64),'wrong',repeat('d',64),'fixture','r1',repeat('c',64))")
+
+    def test_service_and_explicit_endpoint_selection_match_identity(self):
+        # Named libpq service definitions are a supported explicit connection.
+        from unittest.mock import patch
+        service=self.root/'pg_service.conf'
+        service.write_text(f"[v4_lab]\nhost={self.lab['host']}\nport=5432\ndbname={self.database}\nuser={self.lab['user']}\n")
+        with patch.dict(os.environ,{'PGSERVICEFILE':str(service)}):
+            result=migrations.doctor('service=v4_lab',self.target)
+            self.assertEqual(result['schema_state'],'initialisable')
+
     def test_completed_nodes_and_sealed_release_are_immutable(self):
         self.migrate()
-        self.query("INSERT INTO v4_meta.node(node_key,manifest,schema_digest,state,storage_uri,row_count,physical_hash,semantic_hash,lineage_hash) VALUES(repeat('a',64),'{}',repeat('c',64),'complete','fixture://node',0,repeat('d',64),repeat('e',64),repeat('f',64))")
+        self.query("INSERT INTO v4_meta.node(node_key,manifest,schema_digest,state,storage_uri,durability,row_count,physical_hash,semantic_hash,lineage_hash) VALUES(repeat('a',64),'{}',repeat('c',64),'complete','fixture://node','logged',0,repeat('d',64),repeat('e',64),repeat('f',64))")
+        self.query("INSERT INTO v4_meta.input_lock(lock_digest,manifest,profile,scope) VALUES(repeat('c',64),'{}','fixture','{}')")
         self.query("INSERT INTO v4_meta.release(release_id,scope,contract_digest,lock_hash,root_keys,projection_manifests,qa_report_digest,eligibility,sealed) VALUES(repeat('a',64),'{}',repeat('b',64),repeat('c',64),'{}','{}',repeat('d',64),'unknown',true)")
         import psycopg
         for sql in ("UPDATE v4_meta.node SET row_count=1", "DELETE FROM v4_meta.node", "UPDATE v4_meta.release SET sealed=false", "DELETE FROM v4_meta.release"):

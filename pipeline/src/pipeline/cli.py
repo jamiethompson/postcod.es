@@ -27,6 +27,8 @@ def _parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    subparsers.add_parser("v4", help="Isolated V4 lab infrastructure (use pipeline v4 --help)")
+
     db_parser = subparsers.add_parser("db", help="Database operations")
     db_subparsers = db_parser.add_subparsers(dest="db_command", required=True)
     db_subparsers.add_parser("migrate", help="Apply SQL migrations")
