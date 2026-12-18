@@ -680,6 +680,91 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assertTrue(all(not row["absence_claims"] for row in self.rows(case, result["outputs"], "capabilities")))
         self.assert_unpublished(case)
 
+    def test_excluded_bt_assignment_is_redacted_on_fresh_intake_and_verified_reuse(self):
+        case = self.fixture("excluded-assignment")
+        member = case["root"] / "inputs/part02.csv"
+        header, rows = read_csv(member)
+        write_csv(member, header, rows + [["1", "BT1 1AA"]])
+        path, lock = self.resolve(case, "excluded", refresh=True)
+        item = next(item for item in lock["inputs"] if item["acquisition"]["path"].endswith("part02.csv"))
+        for workers in (1, 2):
+            result = self.build(case, path, workers=workers)
+            self.assert_answers(case, result)
+            intake = next(node for node in result["nodes"] if node["role"] == "I:" + item["role"])
+            exclusions = self.rows(case, intake["outputs"], "quarantine")
+            self.assertEqual(exclusions, [{"input_id": item["input_id"], "source_record": "row:" + str(len(rows) + 1),
+                "rule_id": "territory_excluded", "severity": "excluded", "count": 1, "diagnostic_reference": None}])
+            self.assertEqual(len(self.rows(case, intake["outputs"], "source")), len(rows))
+            persisted = [self.rows(case, node["outputs"], relation)
+                         for node in result["nodes"] for relation in node["outputs"]]
+            serialized = json.dumps(persisted, default=str)
+            self.assertNotIn("BT1 1AA", serialized)
+            self.assertNotIn("BT11AA", serialized)
+            self.assertNotIn("BT1 1AA", json.dumps(result))
+            if workers == 2:
+                self.assertEqual(intake["decision"], "verified_reuse")
+        self.assert_unpublished(case)
+
+    def test_known_retired_assignment_preserves_the_live_vote_and_historical_pair(self):
+        case = self.fixture("retired-secondary-assignment")
+        member = case["root"] / "inputs/part02.csv"
+        header, rows = read_csv(member)
+        write_csv(member, header, rows + [["15", "LN1 1AG"]])
+        path, lock = self.resolve(case, "retired", refresh=True)
+        result = self.build(case, path, workers=2)
+        totals = {**GOLDEN_PROPERTY_TOTALS, "LN11AG": 2}
+        self.assert_answers(case, result, property_totals=totals)
+        pairs = self.rows(case, self.node(result, "U")["outputs"], "property_postcode")
+        self.assertEqual(len(pairs), 27)
+        self.assertEqual({row["postcode_norm"] for row in pairs if row["uprn"] == 15}, {"LN11AB", "LN11AG"})
+        self.assert_lineage(case, result, lock)
+        self.assert_unpublished(case)
+
+    def test_inspect_retains_original_run_materializations_after_warm_and_rebuilt_runs(self):
+        case = self.fixture("historical-inspection")
+        path, _ = self.resolve(case, "original")
+        original = self.build(case, path)
+        expected = {node["role"]: {key: node[key] for key in
+                    ("node_key", "materialization_id", "decision", "semantic_sha256", "lineage_sha256", "outputs")}
+                    for node in original["nodes"]}
+        for rebuild in (False, True):
+            later = self.build(case, path, workers=2, rebuild=rebuild)
+            self.assertNotEqual(later["run_id"], original["run_id"])
+            inspected = self.command(case, "inspect", "--lock", path, "--run-id", original["run_id"])["result"]
+            actual = {node["role"]: {key: node[key] for key in next(iter(expected.values()))}
+                      for node in inspected["nodes"]}
+            self.assertEqual(set(actual), set(expected))
+            for role in expected:
+                with self.subTest(rebuild=rebuild, role=role):
+                    for field in expected[role]:
+                        self.assertEqual(actual[role][field], expected[role][field], field)
+            self.assertEqual(inspected["outputs"], original["outputs"])
+            self.assertEqual(inspected["release_id"], original["release_id"])
+        self.assert_unpublished(case)
+
+    def test_invalid_cached_source_json_is_quarantined_as_stored_content_damage(self):
+        import psycopg
+        from psycopg import sql
+        case = self.fixture("invalid-cached-source")
+        path, _ = self.resolve(case, "original")
+        original = self.build(case, path)
+        intake = next(node for node in original["nodes"] if node["stage"] == "I")
+        handle = intake["outputs"]["source"]
+        qualified = sql.SQL("{}.{}").format(sql.Identifier(handle["table_schema"]), sql.Identifier(handle["table_name"]))
+        with psycopg.connect(case["dsn"]) as conn:
+            conn.execute(sql.SQL("ALTER TABLE {} DISABLE TRIGGER USER").format(qualified))
+            conn.execute(sql.SQL("UPDATE {} SET fields=%s::jsonb WHERE row_number=1").format(qualified), ('{"bad":1.5}',))
+            conn.execute(sql.SQL("ALTER TABLE {} ENABLE TRIGGER USER").format(qualified))
+        failure = self.build(case, path, expected_exit=4)
+        self.assertEqual(failure["error"]["code"], "cache_integrity_mismatch")
+        self.assertNotIn("1.5", json.dumps(failure))
+        with psycopg.connect(case["dsn"]) as conn:
+            self.assertEqual(conn.execute("SELECT state FROM v4_meta.node_admission WHERE node_key=%s",
+                                         (intake["node_key"],)).fetchone(), ("quarantined",))
+            self.assertEqual(conn.execute("SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s AND code='cache_integrity_mismatch'",
+                                         (intake["node_key"],)).fetchone()[0], 1)
+        self.assert_unpublished(case)
+
     def test_territory_conflicts_and_unknown_country_fail_with_redacted_exact_codes(self):
         case = self.fixture("territory-refusal")
         member = case["root"] / "inputs/directory.csv"
