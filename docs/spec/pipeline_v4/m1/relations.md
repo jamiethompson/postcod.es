@@ -1,7 +1,7 @@
 # M1 logical relation contract
 
 The packaged [relation bundle](../../../../pipeline/src/pipeline/v4/contracts/relation-schemas-v1.json)
-freezes column order, scalar types, nullability and unique ordering for 21 logical
+freezes column order, scalar types, nullability and unique ordering for 23 logical
 relations. It extends the [C0 identity rules](../contracts/identity-v1.md) with
 concrete descriptors. These are contracts for future materialization, not evidence
 that M2 transforms or M7 publication have run.
@@ -14,13 +14,13 @@ bind the typed contents of I's `fields` object; arbitrary JSON does not bypass
 adapter validation. Native adapter schemas are introduced with their adapter
 revision and cannot silently change these descriptors.
 
-`directory_base` is D's factual directory, before street decisions. L emits
+`directory_base` is D's factual directory, before street decisions, with sorted `evidence_ids` identifying its exact permitted contributing records. Both D and L bind paired coordinate-null constraints. L emits
 `directory`, with the full public street fields. This separation prevents D's
 output contract from requiring downstream ranking results. U keeps distinct
 property/postcode and property/street pairs, eligibility and evidence references;
 it does not require a name or geometry. N retains named evidence and roads; O has
 an explicit observation schema even when empty. E/S/R retain the evidence and
-influence links needed for replay and later verification.
+influence links needed for replay and later verification. E emits one `postcode_evidence` row per D key with directory status, nullable evidence-backed non-geographic/streetless facts, street mode, completeness, denominators and internal reasons. Unknown factual flags remain null. R emits one `postcode_decision` per D key even when there are no candidates. Its candidate IDs follow ranked order, and named/unresolved property totals reconcile to the retained denominator. Confidence is retained on ranked rows. Separate closed internal and public reason dictionaries bind array elements; unknown internal codes fail validation.
 
 All identities and digests are full lowercase SHA-256. UPRNs, USRNs, row numbers
 and ranks are positive int64. Counts and generation are nonnegative. Decimal
@@ -32,14 +32,49 @@ months retain their declared source precision; unknown values are explicit nulls
 Line geometry is canonical hexadecimal EWKB with explicit CRS; changing engine
 geometry semantics also changes the spatial transform identity.
 
-Evidence `facts` preserve the adapter/transform's permitted typed claims, bound
-by its mapping/transform digest. `parent` records many-parent derivation, while
-`influence` records candidates and decisions including lawful exclusions.
-The release lineage stream combines these records with a unique full digest
-`record_id`, a `kind` identifying the record class, and sorted parent IDs. A row's
-record digest excludes its own `record_id`. Relation and closure validation must
-retain every lawful contributing record, including losers; a count cannot
-replace membership. M2 must implement these checks before marking nodes complete.
+Evidence identities use the closed `v4.evidence/1` envelope with exactly
+`schema,input_id,source_record,method,grant_digests,parents,facts`.
+`evidence_id=H(envelope)`. Source evidence has a paired input ID and stable source
+coordinate, exactly one full reviewed grant digest, and no parents. CSV source
+coordinates are `row:<minimal positive integer>` counting logical data rows after
+the header; feature adapters must declare their stable feature-coordinate syntax
+in the versioned mapping. Derived evidence has null source fields and nonempty
+parents, ordered uniquely by UTF-8 role then full parent evidence ID. Its sorted
+grant digest set is the union of its lawful parent closure. All IDs include the
+exact method and mapping-bound facts. Grant revision changes therefore change
+provenance identities even when displayed answers are unchanged.
+
+`facts` retain the adapter/transform's permitted typed claims and cannot substitute
+for required typed fields or edge metadata. `parent` is the exact relational
+projection of every evidence claim's `{role,parent_evidence_id}` array.
+`influence` has an explicit subject kind, subject ID, evidence ID, purpose,
+`included|excluded` decision and internal reasons. Included means the permitted
+record participated in the derivation or decision; excluded retains a lawful
+rejected path and its reasons. Neither means a disallowed source may influence
+an answer. Subject IDs are full candidate/evidence digests, or a compact validated
+postcode for `subject_kind=postcode`; kind and value are separate canonical
+fields, so no delimiter interpretation is needed.
+
+A flattened lineage row has the exact descriptor fields. Compute
+`record_id=H({schema:"v4.lineage-record/1", ...row_without_record_id})` with no
+execution fields. Flattening is fixed:
+
+- Evidence: subject is the evidence ID, parent IDs are the sorted unique IDs from
+  its parent array, and source, method, grants and facts copy the evidence claim.
+  Parent role, purpose and decision are null; reason codes are empty.
+- Parent edge: subject is the child evidence ID; parent IDs contain exactly the
+  parent evidence ID; `parent_role` copies the role. Source, method, purpose and
+  decision are null; grants, reasons and facts are empty. The referenced evidence
+  records retain grant closure.
+- Influence: copy its typed subject, purpose, decision and internal reasons;
+  parent IDs contain its one evidence ID. Source, method and parent role are null;
+  grants and facts are empty. The referenced evidence retains grant closure.
+
+The runtime identity helpers reject malformed and wrong-kind fields. M2 must
+check full parent existence, acyclicity, method/mapping semantics, exact projection
+consistency, and grant-union equality before marking a node complete; structural
+hashing alone is not proof of those properties. Retain all lawful losing and
+excluded evidence. A count cannot replace membership.
 
 The five immutable release streams are `directory`, `street`, `lineage`,
 `capabilities` and `notices`. The mutable `status` relation is deliberately outside
@@ -60,7 +95,7 @@ M1 does not implement activation.
 Tests check descriptor keys, foreign/enum bindings, independent descriptor
 hashes, label exclusion, stage independence and protection against caller
 mutation. Before this change no runtime relation bundle existed; after it there
-are 21 named schemas and five public view contracts. V3 schemas and canonical
+are 23 named schemas and five public view contracts. V3 schemas and canonical
 rules remain unchanged.
 
 ## C0 oracle limitation resolved in M1
@@ -70,7 +105,7 @@ null placement. Its small offline fixture encoder supports only ascending,
 non-null keys with nulls last; three entries under `invalid_relations` exercise
 that encoder limitation. They are not a prohibition in the general relation
 contract. M1 implements the declared ordering/null semantics and tests them
-directly. Duplicate logical keys remain an error under every ordering. All 21
+directly. Duplicate logical keys remain an error under every ordering. All 23
 installed M1 descriptors currently use non-null ascending keys, so this decision
 does not change their bytes or any frozen C0 expected digest. The original
 fixture vectors remain intact, and validation reports distinguish their
