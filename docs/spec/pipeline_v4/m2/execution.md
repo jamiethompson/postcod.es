@@ -126,20 +126,18 @@ decision and output table handles/counts. Inspection rechecks current rights and
 admitted physical outputs; it never updates public views. The common command
 run UUID matches the new execution attempt and its private audit receipt.
 
-The initial complete PostgreSQL fixture run passed with two workers: 12 directory
-rows, 8 street rows, 462 lineage rows, 7 notices and 6 capabilities. The following
-one-worker run independently verified and reused every non-policy node; P was
-rechecked and replayed. Seven focused store tests pass, including transactional
-rollback, expired-fence rejection, immutable incidents and equal-content replica
-recovery. The final installed CLI and wider acceptance results follow below once
-the shared candidate identity is integrated.
+The complete PostgreSQL fixture produces 12 directory rows, 8 street rows,
+462 lineage rows, 7 notices and 6 capabilities. A following one-worker run
+independently verifies and reuses every non-policy node; P is rechecked and
+replayed. Candidate integration checks the full release ID, deterministic label,
+all eight roots and five output claims, ineligible/unsealed state, matching
+inspect metadata and unchanged release identity on warm replay.
 
-Candidate integration verifies a full 64-character release ID, its deterministic
-dataset label, all eight roots and five output claims, ineligible/unsealed state,
-matching inspect metadata and unchanged release identity on warm replay. The
-latest focused infrastructure run passes 33 tests and 13 subtests against real
-PostgreSQL, including a source change after audit and missing BT exclusion
-receipts; both fail closed before admission.
+The isolated installation at source checkpoint `3ffdb4f` passed dependency and
+resource checks, actual CLI lock/ingest/build/inspect/warm replay from outside the
+checkout, and 180 tests plus 375 subtests. Subsequent review corrections are
+verified below; the final combined installed-head results are recorded in
+[acceptance.md](acceptance.md) and [PR #35](https://github.com/jamiethompson/postcod.es/pull/35).
 
 Typed source verification applies the same observed-territory scope and full
 current-grant rules as intake on every reuse. An England-only claim cannot retain
@@ -166,7 +164,8 @@ populated D relation with dangling evidence IDs cannot be admitted. Canonical
 validation failures while reading committed relation content, including decoded
 JSON floats, are physical-integrity failures (exit 4) with quarantine and a
 separate incident. New input errors and grant failures retain their own exits.
-Seven real PostgreSQL store tests pass with the four focused review regressions.
+The focused historical-inspection, corrupt-JSON and physical-recovery CLI
+regressions pass: three tests and 46 subtests against disposable PostgreSQL.
 
 The stored numeric-set validator checks list shape and each positive signed
 64-bit USRN before ordering or uniqueness. A committed R row containing nested
