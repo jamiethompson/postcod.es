@@ -38,15 +38,15 @@ def materialize(conn, *, node, lock, root, tables, parents):
       WITH names AS (SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) count FROM {} GROUP BY usrn)
       SELECT p.postcode_norm,l.usrn,count(DISTINCT p.uprn) property_count,
         jsonb_agg(DISTINCT p.uprn ORDER BY p.uprn) uprns
-      FROM {} p JOIN {} l USING(uprn) JOIN names n USING(usrn)
+      FROM {} p JOIN {} l USING(uprn) JOIN names n USING(usrn) JOIN {} d USING(postcode_norm)
       WHERE p.eligible AND l.eligible AND n.count=1 GROUP BY p.postcode_norm,l.usrn
       ORDER BY p.postcode_norm COLLATE "C",l.usrn
-    """).format(names,assignments,links))
+    """).format(names,assignments,links,directory))
     summary_by_pc = {row["postcode_norm"]: row for row in summaries}
     for summary in summaries:
         pc = summary["postcode_norm"]
         edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
-        reasons = set()
+        reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
         pc_rows = [row for row in joined if row["postcode_norm"] == pc]
         for row in pc_rows:
             edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
