@@ -1,0 +1,1738 @@
+{
+  "schema": "v4.relation-bundle/1",
+  "relations": {
+    "capabilities": {
+      "schema": "v4.relation-schema/1",
+      "name": "capabilities",
+      "fields": [
+        {
+          "name": "domain",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "territories",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "directory",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "directory_completeness",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "absence_claims",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "street_mode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "evidence_completeness",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "coverage_evidence_digest",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "domain",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "directory": {
+      "schema": "v4.relation-schema/1",
+      "name": "directory",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "postcode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "territory",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "country_iso2",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "country_iso3",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subdivision_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "introduced_ym",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "terminated_ym",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "lat",
+          "type": "decimal:6",
+          "nullable": true
+        },
+        {
+          "name": "lon",
+          "type": "decimal:6",
+          "nullable": true
+        },
+        {
+          "name": "easting",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "northing",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "grid_quality",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "region_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "region_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "post_town",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "locality",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "street_enrichment_available",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "multi_street",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "street_state",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "streets_json",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "sources",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "directory_base": {
+      "schema": "v4.relation-schema/1",
+      "name": "directory_base",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "postcode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "territory",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "country_iso2",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "country_iso3",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subdivision_code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "introduced_ym",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "terminated_ym",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "lat",
+          "type": "decimal:6",
+          "nullable": true
+        },
+        {
+          "name": "lon",
+          "type": "decimal:6",
+          "nullable": true
+        },
+        {
+          "name": "easting",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "northing",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "grid_quality",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "place_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "region_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "region_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "county_unitary_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "district_borough_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "post_town",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "locality",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "evidence": {
+      "schema": "v4.relation-schema/1",
+      "name": "evidence",
+      "fields": [
+        {
+          "name": "evidence_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_record",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "grant_digest",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "facts",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "evidence_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "influence": {
+      "schema": "v4.relation-schema/1",
+      "name": "influence",
+      "fields": [
+        {
+          "name": "subject_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "evidence_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "subject_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "evidence_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "purpose",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "lineage": {
+      "schema": "v4.relation-schema/1",
+      "name": "lineage",
+      "fields": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "subject_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "parent_ids",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_record",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "grant_digest",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "facts",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "record_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "notices": {
+      "schema": "v4.relation-schema/1",
+      "name": "notices",
+      "fields": [
+        {
+          "name": "notice_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "product",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "grant_digest",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "terms_uri",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "notice_text",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "copyright_years",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "notice_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "observation": {
+      "schema": "v4.relation-schema/1",
+      "name": "observation",
+      "fields": [
+        {
+          "name": "observation_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "site_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "period_start",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "period_end",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_family",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name_key",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "source_record",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "eligible",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "observation_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "parent": {
+      "schema": "v4.relation-schema/1",
+      "name": "parent",
+      "fields": [
+        {
+          "name": "evidence_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "parent_evidence_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "evidence_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "parent_evidence_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "role",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "policy": {
+      "schema": "v4.relation-schema/1",
+      "name": "policy",
+      "fields": [
+        {
+          "name": "grant_digest",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "purposes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "territories",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "fields",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "roles",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "grant_digest",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "property_postcode": {
+      "schema": "v4.relation-schema/1",
+      "name": "property_postcode",
+      "fields": [
+        {
+          "name": "uprn",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "eligible",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "uprn",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "property_street": {
+      "schema": "v4.relation-schema/1",
+      "name": "property_street",
+      "fields": [
+        {
+          "name": "uprn",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "usrn",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "eligible",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "uprn",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "usrn",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "quarantine": {
+      "schema": "v4.relation-schema/1",
+      "name": "quarantine",
+      "fields": [
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "source_record",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "rule_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "diagnostic_reference",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "order_by": [
+        {
+          "field": "input_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "source_record",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "rule_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "ranked": {
+      "schema": "v4.relation-schema/1",
+      "name": "ranked",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "rank",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "candidate_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name_key",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "usrns",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "aliases",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_class",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "frequency_score",
+          "type": "decimal:4",
+          "nullable": false
+        },
+        {
+          "name": "support_share",
+          "type": "decimal:4",
+          "nullable": false
+        },
+        {
+          "name": "property_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "independent_site_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "rank",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "road_segment": {
+      "schema": "v4.relation-schema/1",
+      "name": "road_segment",
+      "fields": [
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "segment_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "whole_road_toid",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "name_key",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "geometry_ewkb",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "crs",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "quality",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "input_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "segment_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "source": {
+      "schema": "v4.relation-schema/1",
+      "name": "source",
+      "fields": [
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "row_number",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "layer",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "feature_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "fields",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "input_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "row_number",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "spatial": {
+      "schema": "v4.relation-schema/1",
+      "name": "spatial",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "input_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "segment_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "distance_m",
+          "type": "decimal:3",
+          "nullable": false
+        },
+        {
+          "name": "included",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "input_id",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "segment_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "status": {
+      "schema": "v4.relation-schema/1",
+      "name": "status",
+      "fields": [
+        {
+          "name": "schema",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "environment",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "generation",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "availability",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "active_release_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dataset_version",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "capability_digest",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "verification_receipt_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "effective_policy_digest",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "health",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "eligibility",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "revocation_receipt_id",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "order_by": [
+        {
+          "field": "environment",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "street": {
+      "schema": "v4.relation-schema/1",
+      "name": "street",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "postcode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "rank",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "candidate_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "street_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "usrn",
+          "type": "int64",
+          "nullable": true
+        },
+        {
+          "name": "confidence",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "frequency_score",
+          "type": "decimal:4",
+          "nullable": false
+        },
+        {
+          "name": "support_share",
+          "type": "decimal:4",
+          "nullable": false
+        },
+        {
+          "name": "property_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "independent_site_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "evidence_class",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "rank",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "street_name": {
+      "schema": "v4.relation-schema/1",
+      "name": "street_name",
+      "fields": [
+        {
+          "name": "usrn",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "name_key",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "language",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "evidence_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name_type",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "path",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "valid_from",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "valid_until",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "quality",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "usrn",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "name_key",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "language",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "evidence_id",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "support": {
+      "schema": "v4.relation-schema/1",
+      "name": "support",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "usrn",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "property_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "unresolved_count",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        },
+        {
+          "field": "usrn",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    }
+  },
+  "stage_outputs": {
+    "P": [
+      "policy"
+    ],
+    "I": [
+      "source",
+      "quarantine"
+    ],
+    "D": [
+      "directory_base",
+      "evidence",
+      "parent"
+    ],
+    "U": [
+      "property_postcode",
+      "property_street",
+      "evidence",
+      "parent"
+    ],
+    "N": [
+      "street_name",
+      "road_segment",
+      "evidence",
+      "parent"
+    ],
+    "O": [
+      "observation",
+      "evidence",
+      "parent"
+    ],
+    "E": [
+      "support",
+      "evidence",
+      "parent",
+      "influence"
+    ],
+    "S": [
+      "spatial",
+      "evidence",
+      "parent"
+    ],
+    "R": [
+      "ranked",
+      "influence"
+    ],
+    "L": [
+      "directory",
+      "street",
+      "lineage",
+      "capabilities",
+      "notices"
+    ]
+  },
+  "release_outputs": [
+    "capabilities",
+    "directory",
+    "lineage",
+    "notices",
+    "street"
+  ],
+  "public_views": {
+    "postcode_lookup": {
+      "relation": "directory",
+      "labels": [
+        "dataset_version",
+        "produced_build_run_id"
+      ]
+    },
+    "postcode_street_lookup": {
+      "relation": "street",
+      "labels": [
+        "dataset_version",
+        "produced_build_run_id"
+      ]
+    },
+    "release_capability": {
+      "relation": "capabilities",
+      "labels": [
+        "release_id",
+        "dataset_version"
+      ]
+    },
+    "notices": {
+      "relation": "notices",
+      "labels": [
+        "release_id",
+        "dataset_version"
+      ]
+    },
+    "release_status": {
+      "relation": "status",
+      "labels": []
+    }
+  },
+  "enums": {
+    "status": [
+      "active",
+      "terminated"
+    ],
+    "territory": [
+      "ENG",
+      "WLS",
+      "SCT",
+      "GG",
+      "JE",
+      "IM",
+      "SPECIAL"
+    ],
+    "street_state": [
+      "not_applicable",
+      "unavailable",
+      "insufficient",
+      "ambiguous",
+      "suggested"
+    ],
+    "decision": [
+      "manual",
+      "offer",
+      "prefill"
+    ],
+    "confidence": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "evidence_class": [
+      "property",
+      "site"
+    ],
+    "domain": [
+      "BT",
+      "SPECIAL",
+      "GY",
+      "IM",
+      "JE",
+      "STANDARD"
+    ],
+    "directory": [
+      "supported",
+      "denied",
+      "disabled"
+    ],
+    "completeness": [
+      "complete",
+      "incomplete",
+      "unavailable"
+    ],
+    "street_mode": [
+      "property",
+      "status_only",
+      "disabled"
+    ],
+    "availability": [
+      "available",
+      "unavailable"
+    ],
+    "health": [
+      "healthy",
+      "failed",
+      "unknown"
+    ],
+    "eligibility": [
+      "eligible",
+      "ineligible",
+      "unknown"
+    ]
+  },
+  "constraints": {
+    "unique_keys": {
+      "street": [
+        [
+          "postcode_norm",
+          "candidate_id"
+        ]
+      ],
+      "ranked": [
+        [
+          "postcode_norm",
+          "candidate_id"
+        ]
+      ]
+    },
+    "foreign_keys": [
+      {
+        "relation": "street",
+        "fields": [
+          "postcode_norm"
+        ],
+        "target": "directory",
+        "target_fields": [
+          "postcode_norm"
+        ]
+      },
+      {
+        "relation": "parent",
+        "fields": [
+          "evidence_id"
+        ],
+        "target": "evidence",
+        "target_fields": [
+          "evidence_id"
+        ]
+      },
+      {
+        "relation": "parent",
+        "fields": [
+          "parent_evidence_id"
+        ],
+        "target": "evidence",
+        "target_fields": [
+          "evidence_id"
+        ]
+      },
+      {
+        "relation": "influence",
+        "fields": [
+          "evidence_id"
+        ],
+        "target": "evidence",
+        "target_fields": [
+          "evidence_id"
+        ]
+      }
+    ],
+    "set_arrays": [
+      "reason_codes",
+      "sources",
+      "evidence_ids",
+      "parent_ids",
+      "purposes",
+      "territories",
+      "roles",
+      "copyright_years"
+    ],
+    "numeric_set_arrays": [
+      "usrns"
+    ],
+    "ordered_arrays": [
+      "streets_json",
+      "aliases"
+    ],
+    "paired_nulls": {
+      "directory": [
+        [
+          "lat",
+          "lon"
+        ],
+        [
+          "easting",
+          "northing"
+        ]
+      ]
+    },
+    "positive_int64_fields": [
+      "uprn",
+      "usrn",
+      "row_number",
+      "rank"
+    ],
+    "nonnegative_int64_fields": [
+      "property_count",
+      "property_total",
+      "unresolved_count",
+      "independent_site_count",
+      "generation",
+      "count"
+    ]
+  },
+  "enum_bindings": {
+    "directory": {
+      "status": "status",
+      "territory": "territory",
+      "street_state": "street_state",
+      "decision": "decision"
+    },
+    "directory_base": {
+      "status": "status",
+      "territory": "territory"
+    },
+    "street": {
+      "confidence": "confidence",
+      "evidence_class": "evidence_class"
+    },
+    "ranked": {
+      "decision": "decision",
+      "evidence_class": "evidence_class"
+    },
+    "capabilities": {
+      "domain": "domain",
+      "directory": "directory",
+      "directory_completeness": "completeness",
+      "evidence_completeness": "completeness",
+      "street_mode": "street_mode"
+    },
+    "status": {
+      "availability": "availability",
+      "health": "health",
+      "eligibility": "eligibility"
+    }
+  }
+}
