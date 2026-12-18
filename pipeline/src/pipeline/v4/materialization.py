@@ -78,7 +78,10 @@ def verify_relation(conn,relation,table):
             if field in row and not (relation=='policy' and field=='purposes'):
                 c.ordered(row[field],lambda item:c.canonical_bytes(item))
         for field in contract['constraints']['numeric_set_arrays']:
-            if field in row: c.ordered(row[field],lambda item:item)
+            if field in row:
+                require(isinstance(row[field],list))
+                for value in row[field]: c.int64(value,minimum=1)
+                c.ordered(row[field],lambda item:item)
         for first,second in contract['constraints']['paired_nulls'].get(relation,[]):
             require((row[first] is None)==(row[second] is None))
         for label,minimum in (('positive_int64_fields',1),('nonnegative_int64_fields',0)):

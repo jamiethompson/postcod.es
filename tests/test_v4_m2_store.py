@@ -135,6 +135,32 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
 
+    def test_nested_cached_usrn_array_is_quarantined_as_physical_damage(self):
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request as executable_request
+        root=self.root/'executable'; root.mkdir()
+        dsn,target=database(self.lab,root); store=PostgresStore(dsn,target)
+        with store.connect() as conn: fingerprint=engine_fingerprint(conn)
+        generate_fixture(root)
+        request=root/'request.json'; request.write_text(json.dumps(executable_request(root,engine_fingerprint=fingerprint)))
+        lock=service.resolve_lock(request,environment='lab',root=root)
+        path=root/'resolved.json'; service.write_lock(lock,path)
+        with store.connect() as conn: register_grants(conn,lock)
+        result=run_lock(dsn,target,path,checkout='a'*40,workers=2)
+        actual=next(row for row in result['nodes'] if row['role']=='R')
+        node=next(row for row in service.plan_lock(path,environment='lab',root=root)['nodes'] if row['role']=='R')
+        output=actual['outputs']['ranked']; table=sql.Identifier(output['table_schema'],output['table_name'])
+        with store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET usrns=%s WHERE postcode_norm=(SELECT min(postcode_norm) FROM {})").format(table,table),(Jsonb([[]]),))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
+        with store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
+
     def test_engine_fingerprint_and_fresh_verified_reuse(self):
         with self.store.connect() as conn:
             fingerprint=engine_fingerprint(conn)
