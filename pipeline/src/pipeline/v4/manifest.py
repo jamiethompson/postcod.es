@@ -19,6 +19,16 @@ CONFIG_PARAMETERS = {"P": "", "I": "", "D": "territory_rules_digest special_case
                      "N": "aliases languages", "O": "enabled", "E": "conflict_rules_digest",
                      "S": "radius_m crs", "R": "prefill_enabled scoring_rules_digest", "L": "contract_digest"}
 WRAPPER_FIELDS = "role input_id envelope acquisition grant_id selection parser mapping"
+FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties.py",
+                    "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
+                    "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
+                    "os_open_roads": "fixture_roads.py"}
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "engines/ingest.py"),
+                 "D": ("engines/directory.py",), "U": ("engines/support.py",),
+                 "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
+                 "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
+                 "L": ("engines/projection.py", "capabilities.py")}
+MODULE_PREFIX = "pipeline/src/pipeline/v4/"
 
 
 def sha256_file(path):
@@ -34,7 +44,10 @@ def parser_descriptor():
 def semantic_module_digest(identifier):
     """Semantic module IDs stay stable across checkout and wheel installation."""
     prefix = "pipeline/src/pipeline/v4/"
-    supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py"}
+    supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
+                 "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py"}
+    supported.update(name for modules in STAGE_MODULES.values() for name in modules)
+    supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
             detail="Unknown semantic module identifier; external module paths are not trusted.")
     resource = files("pipeline.v4").joinpath(identifier[len(prefix):])
@@ -66,6 +79,84 @@ def default_transforms(config):
                               "semantic_dependencies": [unicode_dependency()],
                               "rules_digest": c.canonical_digest(config[stage])}
     return descriptors
+
+
+def fixture_parser_descriptor(product):
+    """Bind only the typed adapter used by this product's source rows."""
+    require(product in FIXTURE_ADAPTERS, detail="Unknown fixture product.")
+    modules = {"csv_parser.py", "adapters/fixture.py", "adapters/fixture_common.py",
+               "adapters/" + FIXTURE_ADAPTERS[product]}
+    return {"schema": "v4.fixture-parser/1", "implementation": "typed-fixture-csv/1", "product": product,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)]}
+
+
+def engine_dependency(fingerprint):
+    c.fields(fingerprint, "postgres_version_num postgis_full_version server_encoding lc_collate lc_ctype")
+    require(type(fingerprint["postgres_version_num"]) is int and fingerprint["postgres_version_num"] > 0)
+    for name in ("postgis_full_version", "server_encoding", "lc_collate", "lc_ctype"):
+        c.text(fingerprint[name])
+    require(fingerprint["server_encoding"] == "UTF8", "semantic_dependency_mismatch",
+            "The PostgreSQL reference engine requires UTF8.", "Create an isolated UTF8 database.")
+    return {"name": "postgres-postgis", "version": str(fingerprint["postgres_version_num"]),
+            "sha256": c.canonical_digest(fingerprint)}
+
+
+def executable_modules(stage):
+    return {MODULE_PREFIX + name for name in
+            {"canonical.py", "identity.py", "lineage.py", "relations.py", "engines/common.py", "engines/postgres.py",
+             *STAGE_MODULES[stage]}}
+
+
+def executable_transforms(config, engine_fingerprint):
+    """One concrete PostgreSQL fixture path, pinned to the actual server."""
+    validate_config(config)
+    dependency = engine_dependency(engine_fingerprint)
+    return {stage: {"schema": "v4.transform/1", "stage": stage,
+                    "implementation": f"v4.postgres-fixture.{stage}/1",
+                    "code": [{"module": name, "sha256": semantic_module_digest(name)}
+                             for name in sorted(executable_modules(stage))],
+                    "semantic_dependencies": [dependency, unicode_dependency()],
+                    "rules_digest": c.canonical_digest(config[stage])} for stage in STAGES}
+
+
+def executable_config():
+    from .capabilities import contract_digest, rule_digest
+    config = default_config()
+    for entry in config.values():
+        entry["revision"] = "m2-postgres-fixture/1"
+    config["D"]["parameters"] = {"territory_rules_digest": rule_digest("territories-v1.md"),
+                                  "special_cases_digest": rule_digest("special-cases-v1.json")}
+    config["E"]["parameters"]["conflict_rules_digest"] = rule_digest("matching-v1.md")
+    config["R"]["parameters"]["scoring_rules_digest"] = rule_digest("matching-v1.md")
+    config["L"]["parameters"]["contract_digest"] = contract_digest()
+    return config
+
+
+def is_executable(value):
+    return all(value["transforms"][stage]["implementation"] == f"v4.postgres-fixture.{stage}/1" for stage in STAGES)
+
+
+def validate_execution(value, *, environment, engine_fingerprint):
+    """Run before touching source bytes or acquiring an execution lease."""
+    require(is_executable(value), "execution_unsupported", "This lock contains planning intent only.",
+            "Resolve a new explicit executable fixture lock; never rewrite an existing lock.")
+    require(environment == "lab" and value["profile"] == "fixture" and value["scope"]["kind"] == "fixture",
+            "target_scope_forbidden", "M2 executes synthetic fixtures in lab only.", "Use the isolated fixture profile.", 3)
+    validate_transforms(value["transforms"], value["config"])
+    expected = executable_config()
+    for stage in STAGES:
+        require(value["config"][stage]["parameters"] == expected[stage]["parameters"], "unsupported_policy",
+                "M2 executes the reviewed fixture rules only.", "Use the reviewed fixture parameters; do not pin rules the engine ignores.", 3)
+    dependency = engine_dependency(engine_fingerprint)
+    for descriptor in value["transforms"].values():
+        require(descriptor["semantic_dependencies"] == [dependency, unicode_dependency()],
+                "semantic_dependency_mismatch", "The actual database differs from the pinned execution engine.",
+                "Use the pinned engine or explicitly resolve a new reviewed lock.")
+    for item in value["inputs"]:
+        require(item["parser"] == fixture_parser_descriptor(item["envelope"]["product"]),
+                "semantic_dependency_mismatch", "Executable input lacks its typed adapter descriptor.",
+                "Resolve an executable fixture request.")
 
 
 def default_config():
@@ -119,20 +210,34 @@ def validate_config(config):
 
 def validate_transforms(transforms, config):
     c.fields(transforms, " ".join(STAGES))
+    executable = all(transforms[stage].get("implementation") == f"v4.postgres-fixture.{stage}/1" for stage in STAGES)
+    dependencies = None
     for stage, descriptor in transforms.items():
         validate_envelope(descriptor)
         require(descriptor["schema"] == "v4.transform/1" and descriptor["stage"] == stage)
-        require(descriptor["implementation"] == f"v4.planning-intent.{stage}/1",
-                detail="M1 accepts planning-intent descriptors, not unimplemented engine claims.")
+        require(descriptor["implementation"] == f"v4.{'postgres-fixture' if executable else 'planning-intent'}.{stage}/1",
+                detail="A lock must use one supported transform family throughout.")
         require(descriptor["rules_digest"] == c.canonical_digest(config[stage]))
-        require(descriptor["semantic_dependencies"] == [unicode_dependency()],
-                "semantic_dependency_mismatch", "The pinned Unicode implementation does not match this runtime.", "Restore the pinned runtime or explicitly revise the semantic transform.")
+        if executable:
+            actual = descriptor["semantic_dependencies"]
+            require(len(actual) == 2 and actual[0]["name"] == "postgres-postgis" and actual[1] == unicode_dependency(),
+                    "semantic_dependency_mismatch", "Executable transforms must bind PostgreSQL/PostGIS and Unicode.",
+                    "Resolve a new executable lock with the actual engine fingerprint.")
+            require(dependencies is None or dependencies == actual, detail="Every stage must use the same pinned engine.")
+            dependencies = actual
+        else:
+            require(descriptor["semantic_dependencies"] == [unicode_dependency()],
+                    "semantic_dependency_mismatch", "The pinned Unicode implementation does not match this runtime.", "Restore the pinned runtime or explicitly revise the semantic transform.")
         required = {"pipeline/src/pipeline/v4/canonical.py", "pipeline/src/pipeline/v4/identity.py"}
         if stage == "P":
             required.add("pipeline/src/pipeline/v4/policy.py")
         if stage == "I":
             required.add("pipeline/src/pipeline/v4/csv_parser.py")
-        require(required <= {item["module"] for item in descriptor["code"]})
+        if executable:
+            required = executable_modules(stage)
+            require(required == {item["module"] for item in descriptor["code"]})
+        else:
+            require(required <= {item["module"] for item in descriptor["code"]})
         for item in descriptor["code"]:
             require(semantic_module_digest(item["module"]) == item["sha256"], "semantic_dependency_mismatch",
                     "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
@@ -167,7 +272,10 @@ def validate_input(item, *, resolved):
     for field in ("fields", "partitions", "languages"):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
-    require(item["parser"] == parser_descriptor(), detail="Unsupported or changed parser descriptor.")
+    parser = item["parser"]
+    expected_parser = (fixture_parser_descriptor(envelope["product"])
+                       if isinstance(parser, dict) and parser.get("schema") == "v4.fixture-parser/1" else parser_descriptor())
+    require(parser == expected_parser, detail="Unsupported or changed parser descriptor.")
     c.fields(item["mapping"], "schema columns")
     require(item["mapping"]["schema"] == "v4.mapping/1" and isinstance(item["mapping"]["columns"], list) and bool(item["mapping"]["columns"]))
     sources, targets = [], []

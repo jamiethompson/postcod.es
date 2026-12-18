@@ -60,3 +60,29 @@ remain mandatory. Each added abstraction must solve a current requirement.
 No national build, production source permission or live publication follows from
 this milestone. Exact executed evidence and remaining limitations belong in the
 implementation PRs before these acceptance targets are marked complete.
+
+## Executable identity and fixture request
+
+`fixtures.golden.generate_fixture(root)` preserves the original generator bytes and
+moves its legacy lock outside the eight-member input roster. The executable
+request helpers are `fixtures.request.make_request(root, engine_fingerprint=...)`
+and an explicit `refresh_request` for deliberate source mutations. The first pins
+the original generator digests; the latter requests fresh digests during lock
+resolution. Neither overwrites a resolved lock or modifies source bytes.
+
+`manifest.executable_config()` binds the packaged C0 rule documents and concrete
+relation schemas. `executable_transforms(config, engine_fingerprint)` pins the
+actual PostgreSQL/PostGIS settings and relevant implementation modules. Typed
+parser descriptors bind the adapter for each source role; a names-only adapter
+change does not change the property-support parser. M2 accepts the reviewed fixed
+fixture parameters only. A configuration the engine does not implement fails
+before execution instead of becoming a misleading identity label.
+
+The executable DAG gives S explicit D/E/N parents, reusing N's validated road
+segments. L receives D/U/N/O/E/S/R so full lawful lineage is assembled from
+explicit dependency handles. These extra dependencies correct the M1 intent
+sketch for actual execution; M1 planning-only locks are not promoted implicitly.
+Fixture capability domains always disable absence claims and production
+eligibility. `scope.complete` describes the invented matching universe only;
+false withholds street results as incomplete. The supplied coverage digest must
+bind reconciled evidence, not merely a row or file count.
