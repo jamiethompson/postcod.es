@@ -86,3 +86,19 @@ Fixture capability domains always disable absence claims and production
 eligibility. `scope.complete` describes the invented matching universe only;
 false withholds street results as incomplete. The supplied coverage digest must
 bind reconciled evidence, not merely a row or file count.
+
+## Pure consumer resolution
+
+`resolver.resolve_postcode(value, read_metadata=..., read_row=...)` implements
+C0 precedence without an HTTP server or implicit database reads. Invalid input
+and plausible BT return before either callback. Metadata supplies the full active
+state, capability descriptor and a current-policy validation result; malformed,
+stale or mismatched identities fail before membership. The caller must keep both
+callbacks in one read-only repeatable-read snapshot. `read_row` takes the compact
+postcode and full release ID, returning only the closed consumer fields.
+
+The 23 preserved C0 resolver cases run against an explicitly in-memory policy
+oracle, including national absence cases. This is distinct from real fixture
+capabilities, which always return incomplete for absent keys. Incomplete matching
+withholds stale street choices while retaining supported directory status. No
+public view is activated by this helper.
