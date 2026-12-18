@@ -143,19 +143,24 @@ before membership even when its descriptor digest is internally consistent.
 
 ## Delivered boundary
 
-The final reviewed runtime is `412eb1f18b5b17217f4d03965fa29ae9b35e63e0`.
-Independent fresh-wheel acceptance passes 211 tests and 610 subtests with no
+The final reviewed runtime is `0afc7186c3f7880a28ae1cf10bfa8a961c0e3548`.
+Independent fresh-wheel acceptance passes 217 tests and 669 subtests with no
 failures or skips on Python 3.15/Unicode 17 and PostgreSQL 18.2/PostGIS 3.6.2.
 All 69 installed module/resource files match the reviewed source bytes. The
 golden candidate has 12 directory rows, eight street rows, 526 lineage records,
 seven notices and six capability rows across 17 nodes, with zero prefills.
 One/two-worker clean builds and verified reuse preserve candidate identity.
 
-Kevin's nine inline findings were reproduced or validated, fixed with regression
+Kevin's ten inline findings were reproduced or validated, fixed with regression
 coverage, and independently re-reviewed. Morgan also verified temporal/scope
 refusals and malformed numeric-set quarantine. Reviews use COMMENT submissions
 because agent roles share one GitHub account. There is no configured repository
 CI workflow; the exact installed local evidence is recorded explicitly.
+
+The final Open Names correction excludes BT districts before retaining native or
+typed name values. Independent fresh and reused CLI builds retain one redacted
+exclusion and the original 13:1 support, with no excluded content in source,
+evidence or lineage. The same parser and scope checks govern intake and reuse.
 
 M3 native adapters remain the next delivery boundary. M2 does not establish
 native-source compatibility, national quality/performance, production permissions,
