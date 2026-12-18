@@ -2,7 +2,7 @@
 import csv
 import hashlib
 import io
-from ..adapters.fixture import parse
+from ..adapters.fixture import parse, validate_scope
 from ..errors import require
 from ..manifest import audit_member, safe_path
 from .common import insert
@@ -21,9 +21,11 @@ def materialize(conn, *, node, lock, root, tables, parents):
             "input_digest_mismatch","Source bytes changed before typed intake.","Restore the immutable locked member.")
     values = []
     excluded = []
+    grant = next(grant for grant in lock["grants"] if grant["id"] == item["grant_id"])
     with io.StringIO(raw.decode("utf-8"),newline="") as stream:
         for number, row in enumerate(csv.DictReader(stream), 1):
             typed = parse(item["envelope"]["product"], row)
+            validate_scope(product, typed, lock["scope"], grant)
             if typed.get("excluded"):
                 excluded.append({"input_id":item["input_id"],"source_record":"row:"+str(number),
                     "rule_id":"territory_excluded","severity":"excluded","count":1,"diagnostic_reference":None})

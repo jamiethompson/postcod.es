@@ -64,6 +64,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
     capabilities=fixture_capabilities(lock,coverage_evidence_digest=canonical_digest(sorted(lineage,key=lambda row:row["record_id"])))
     insert(conn,tables,"capabilities",capabilities["domains"])
     decisions={row["postcode_norm"]:row for row in rows(conn,parents["R"]["postcode_decision"])}
+    summaries={row["postcode_norm"]:row for row in rows(conn,parents["E"]["postcode_evidence"])}
     ranked=rows(conn,parents["R"]["ranked"])
     evidence={row["subject_id"]:row for row in lineage if row["kind"]=="evidence"}
     input_products={item["input_id"]:item["envelope"]["product"] for item in lock["inputs"]}
@@ -87,9 +88,14 @@ def materialize(conn, *, node, lock, root, tables, parents):
             insert(conn,tables,"street",[{"postcode_norm":pc,"postcode":directory["postcode"],"rank":row["rank"],"candidate_id":row["candidate_id"],
                 "street_name":row["display_name"],"usrn":usrn,**{field:row[field] for field in
                 ("confidence","frequency_score","support_share","property_count","independent_site_count","evidence_class","reason_codes")}}])
-        identifiers=directory.pop("evidence_ids")+[identifier for row in candidates for identifier in row["evidence_ids"]]
+        identifiers=directory.pop("evidence_ids")+summaries[pc]["evidence_ids"]+[identifier for row in candidates for identifier in row["evidence_ids"]]
+        consulted = set(source_products(identifiers))
+        if directory["status"] == "active" and summaries[pc]["street_mode"] == "property":
+            # An empty lookup also depends on the complete permitted relations
+            # that were consulted. No matching record is not proof of no source.
+            consulted.update(set(input_products.values()) & {"nsul", "lids_11", "os_open_usrn", "lids_10", "os_open_names"})
         insert(conn,tables,"directory",[{**directory,**{field:decision[field] for field in
-            ("street_enrichment_available","multi_street","street_state","decision","reason_codes")},"streets_json":compact,"sources":source_products(identifiers)}])
+            ("street_enrichment_available","multi_street","street_state","decision","reason_codes")},"streets_json":compact,"sources":sorted(consulted)}])
     notices=[]
     for grant in lock["grants"]:
         digest=canonical_digest(grant)

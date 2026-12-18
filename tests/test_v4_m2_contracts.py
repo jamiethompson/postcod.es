@@ -40,6 +40,19 @@ class FixtureContractTests(unittest.TestCase):
             mixed["transforms"]["U"] = manifest.default_transforms(lock["config"])["U"]
             with self.assertRaises(V4Error):
                 manifest.validate_transforms(mixed["transforms"], mixed["config"])
+            for mutation, code in (("old_epoch", "temporal_alignment_unsupported"), ("mapping", "unsupported_adapter"),
+                                   ("selection", "unsupported_adapter")):
+                changed = deepcopy(lock)
+                item = next(item for item in changed["inputs"] if item["envelope"]["product"] == "nsul")
+                if mutation == "old_epoch":
+                    item["envelope"]["coverage"]["source_epoch"] = "2019-11-01"
+                elif mutation == "mapping":
+                    item["mapping"]["columns"][0]["target"] = "ignored_alias"
+                else:
+                    item["selection"]["partitions"] = ["ignored_filter"]
+                with self.subTest(mutation=mutation), self.assertRaises(V4Error) as raised:
+                    manifest.validate_execution(changed, environment="lab", engine_fingerprint=fingerprint)
+                self.assertEqual(raised.exception.code, code)
 
     def test_packaged_rules_are_the_reviewed_c0_bytes(self):
         from importlib.resources import files
