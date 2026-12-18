@@ -145,3 +145,25 @@ Typed source verification applies the same observed-territory scope and full
 current-grant rules as intake on every reuse. An England-only claim cannot retain
 island rows, and country-unknown property influence requires the explicit full-GB
 grant. Excluded BT rows remain excluded with complete reconciliation receipts.
+
+## Review corrections: incidents and historical inspection
+
+A determinism incident is a persistent same-key disagreement. Neither an ordinary
+P recheck nor an equal-content retry clears it. Acquisition and commit refuse
+that node, and cache reads retain the original incident pointer. Equal-content
+replica recovery applies only to physical corruption incidents.
+
+Each materialization records the exact parent materializations consumed while
+holding their admission/table locks. Run events retain their exact producing
+materialization IDs. Final candidate verification and historical inspection read
+those receipts, including their parent receipts, instead of substituting newer
+admission pointers. Supersession and current admission state are separate fields;
+historical table handles and producing decisions remain unchanged after warm
+replay or rebuild.
+
+Evidence reference checks also run when the evidence collection is empty, so a
+populated D relation with dangling evidence IDs cannot be admitted. Canonical
+validation failures while reading committed relation content, including decoded
+JSON floats, are physical-integrity failures (exit 4) with quarantine and a
+separate incident. New input errors and grant failures retain their own exits.
+Seven real PostgreSQL store tests pass with the four focused review regressions.

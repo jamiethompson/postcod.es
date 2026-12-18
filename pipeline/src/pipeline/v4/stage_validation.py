@@ -62,8 +62,6 @@ def validate(conn,node,lock,tables,ancestors,*,root):
                 'provenance_broken','Typed input exclusions do not reconcile with the authorized source.','Rebuild the complete typed intake and exclusion receipts.',4)
         require(sorted(map(c.canonical_bytes,read_rows(conn,tables['source'])))==sorted(map(c.canonical_bytes,expected)),
                 'provenance_broken','Typed source rows differ from the original authorized member.','Restore the source and rebuild its typed adapter.',4)
-    if not rows('evidence') and not rows('parent') and not rows('influence') and 'lineage' not in tables:
-        return
     # One implementation of evidence IDs, DAG/cycle, exact parent edges and
     # full grant-union closure serves both L generation and independent reuse.
     from .engines.projection import lineage_rows
