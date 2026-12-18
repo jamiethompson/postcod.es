@@ -1,0 +1,272 @@
+"""Strict local roster resolution; source content is never rewritten."""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+from importlib.resources import files
+from pathlib import Path
+import re
+import unicodedata
+from urllib.parse import urlsplit
+
+from . import canonical as c
+from .errors import V4Error, require
+from .identity import FIELDS, STAGES, identity_digest, text_set, validate_envelope
+from . import policy as rights
+from . import csv_parser
+
+CONFIG_PARAMETERS = {"P": "", "I": "", "D": "territory_rules_digest special_cases_digest", "U": "conflict_policy",
+                     "N": "aliases languages", "O": "enabled", "E": "conflict_rules_digest",
+                     "S": "radius_m crs", "R": "prefill_enabled scoring_rules_digest", "L": "contract_digest"}
+WRAPPER_FIELDS = "role input_id envelope acquisition grant_id selection parser mapping"
+
+
+def sha256_file(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def parser_descriptor():
+    return {"schema": "v4.parser/1", "implementation": "csv-utf8/1",
+            "code_sha256": semantic_module_digest("pipeline/src/pipeline/v4/csv_parser.py")}
+
+
+def semantic_module_digest(identifier):
+    """Semantic module IDs stay stable across checkout and wheel installation."""
+    prefix = "pipeline/src/pipeline/v4/"
+    supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py"}
+    require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
+            detail="Unknown semantic module identifier; external module paths are not trusted.")
+    resource = files("pipeline.v4").joinpath(identifier[len(prefix):])
+    try:
+        return hashlib.sha256(resource.read_bytes()).hexdigest()
+    except OSError:
+        raise V4Error("semantic_dependency_mismatch", "A packaged semantic module is unavailable.", "Restore the installed package or its pinned environment.") from None
+
+
+def unicode_dependency():
+    c.require_unicode()
+    return {"name": "unicode-data", "version": c.UNICODE_VERSION,
+            "sha256": sha256_file(Path(unicodedata.__file__))}
+
+
+def default_transforms(config):
+    """Descriptors for planning contracts; these are not executable stage engines."""
+    descriptors = {}
+    for stage in STAGES:
+        modules = {"canonical.py", "identity.py"}
+        if stage == "P":
+            modules.add("policy.py")
+        elif stage == "I":
+            modules.add("csv_parser.py")
+        code = [{"module": "pipeline/src/pipeline/v4/" + name,
+                 "sha256": semantic_module_digest("pipeline/src/pipeline/v4/" + name)} for name in sorted(modules)]
+        descriptors[stage] = {"schema": "v4.transform/1", "stage": stage,
+                              "implementation": f"v4.planning-intent.{stage}/1", "code": code,
+                              "semantic_dependencies": [unicode_dependency()],
+                              "rules_digest": c.canonical_digest(config[stage])}
+    return descriptors
+
+
+def default_config():
+    tag = lambda name: c.canonical_digest({"schema": "v4.fixture-rule/1", "name": name})
+    parameters = {"P": {}, "I": {}, "D": {"territory_rules_digest": tag("territories"), "special_cases_digest": tag("special-cases")},
+                  "U": {"conflict_policy": "retain-unresolved/1"}, "N": {"aliases": [], "languages": ["en"]},
+                  "O": {"enabled": False}, "E": {"conflict_rules_digest": tag("conflicts")},
+                  "S": {"radius_m": "150.000", "crs": "EPSG:27700"},
+                  "R": {"prefill_enabled": False, "scoring_rules_digest": tag("scoring")}, "L": {"contract_digest": tag("fixture-contract")}}
+    return {stage: {"revision": "m1-planning/1", "parameters": parameters[stage]} for stage in STAGES}
+
+
+def safe_path(root, relative):
+    c.relative_member(relative)
+    root = root.resolve()
+    try:
+        path = (root / relative).resolve(strict=True)
+    except (OSError, RuntimeError):
+        raise V4Error("required_part_missing", "A declared local member is unavailable.", "Restore the exact pinned member under the data root.") from None
+    require(path.is_relative_to(root), "unsafe_path", "A local member escapes the declared root.", "Remove traversal or escaping symlinks.")
+    require(path.is_file(), "required_part_missing", "A declared member is not a regular file.", "Restore the exact pinned member.")
+    return path
+
+
+def read_document(path):
+    try:
+        return c.loads(path.read_bytes())
+    except OSError:
+        raise V4Error("document_unavailable", "The declared document cannot be read.", "Restore the declared local document and its access permissions.") from None
+
+
+def validate_config(config):
+    c.fields(config, " ".join(STAGES))
+    for stage, entry in config.items():
+        c.fields(entry, "revision parameters"); c.text(entry["revision"])
+        c.fields(entry["parameters"], CONFIG_PARAMETERS[stage])
+        for field, value in entry["parameters"].items():
+            if field.endswith("_digest"):
+                c.digest(value)
+            elif field in ("enabled", "prefill_enabled"):
+                require(value is False, "unsupported_policy", "Optional observations and prefill are not implemented.", "Keep both disabled.", 3)
+            elif field in ("aliases", "languages"):
+                text_set(value)
+            elif field == "radius_m":
+                require(isinstance(value, str) and re.fullmatch(r"(?:0|[1-9][0-9]*)\.[0-9]{3}", value, re.ASCII) is not None)
+            elif field == "crs":
+                require(value == "EPSG:27700", "crs_mismatch", "Only the declared reference spatial CRS is supported.", "Use EPSG:27700 for the reference spatial intent.")
+            else:
+                c.text(value)
+
+
+def validate_transforms(transforms, config):
+    c.fields(transforms, " ".join(STAGES))
+    for stage, descriptor in transforms.items():
+        validate_envelope(descriptor)
+        require(descriptor["schema"] == "v4.transform/1" and descriptor["stage"] == stage)
+        require(descriptor["implementation"] == f"v4.planning-intent.{stage}/1",
+                detail="M1 accepts planning-intent descriptors, not unimplemented engine claims.")
+        require(descriptor["rules_digest"] == c.canonical_digest(config[stage]))
+        require(descriptor["semantic_dependencies"] == [unicode_dependency()],
+                "semantic_dependency_mismatch", "The pinned Unicode implementation does not match this runtime.", "Restore the pinned runtime or explicitly revise the semantic transform.")
+        required = {"pipeline/src/pipeline/v4/canonical.py", "pipeline/src/pipeline/v4/identity.py"}
+        if stage == "P":
+            required.add("pipeline/src/pipeline/v4/policy.py")
+        if stage == "I":
+            required.add("pipeline/src/pipeline/v4/csv_parser.py")
+        require(required <= {item["module"] for item in descriptor["code"]})
+        for item in descriptor["code"]:
+            require(semantic_module_digest(item["module"]) == item["sha256"], "semantic_dependency_mismatch",
+                    "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
+
+
+def validate_input(item, *, resolved):
+    c.fields(item, WRAPPER_FIELDS if resolved else WRAPPER_FIELDS.replace("input_id ", ""))
+    c.text(item["role"]); c.text(item["grant_id"])
+    envelope = deepcopy(item["envelope"])
+    require(isinstance(envelope, dict))
+    c.fields(envelope, "schema " + FIELDS["input"])
+    require(envelope["product"] in rights.PRODUCTS, detail="Unknown or unsupported input product/role.")
+    require(item["role"] == envelope["product"] + "." + envelope["role"], detail="The global input role must bind product and native member role.")
+    c.fields(item["acquisition"], "path retrieved_utc origin expected_header")
+    acquisition = item["acquisition"]
+    c.relative_member(acquisition["path"]); c.instant(acquisition["retrieved_utc"])
+    c.text(acquisition["origin"])
+    try:
+        origin = urlsplit(acquisition["origin"])
+        require(origin.scheme in ("https", "fixture", "local") and bool(origin.netloc) and not origin.username and not origin.password and not origin.query and not origin.fragment,
+                detail="Origin references must be credential-free acquisition metadata.")
+    except ValueError:
+        raise V4Error("schema_mismatch", "Invalid origin reference.", "Use a credential-free origin reference.") from None
+    require(isinstance(acquisition["expected_header"], list) and bool(acquisition["expected_header"]))
+    header = acquisition["expected_header"]
+    for field in header:
+        c.text(field)
+    require(len(header) == len(set(header)))
+    c.fields(item["selection"], "schema fields partitions languages")
+    require(item["selection"]["schema"] == "v4.selection/1")
+    for field in ("fields", "partitions", "languages"):
+        text_set(item["selection"][field])
+    require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
+    require(item["parser"] == parser_descriptor(), detail="Unsupported or changed parser descriptor.")
+    c.fields(item["mapping"], "schema columns")
+    require(item["mapping"]["schema"] == "v4.mapping/1" and isinstance(item["mapping"]["columns"], list) and bool(item["mapping"]["columns"]))
+    sources, targets = [], []
+    for column in item["mapping"]["columns"]:
+        c.fields(column, "source target type nullable")
+        c.text(column["source"]); c.text(column["target"])
+        require(column["type"] in ("text", "int64", "boolean") and type(column["nullable"]) is bool)
+        sources.append(column["source"]); targets.append(column["target"])
+    require(set(sources) == set(item["selection"]["fields"]) and len(sources) == len(set(sources)) and len(targets) == len(set(targets)))
+    c.ordered(item["mapping"]["columns"], lambda column: column["target"].encode())
+    for name, descriptor in (("selection", item["selection"]), ("parser", item["parser"]), ("mapping", item["mapping"])):
+        require(envelope[name + "_digest"] == c.canonical_digest(descriptor), detail="A retained semantic descriptor does not match its digest.")
+    require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
+            detail="M1 local resolution supports only declared UTF-8 CSV members; native adapters are deferred.")
+    if not resolved:
+        for name, replacement in (("bytes", 0), ("records", 0), ("member_sha256", "0" * 64)):
+            if envelope[name] is None:
+                envelope[name] = replacement
+    validate_envelope(envelope)
+    if resolved:
+        c.digest(item["input_id"])
+        require(item["input_id"] == identity_digest(envelope), detail="Input identity does not match its envelope.")
+
+
+def check_roster(root, namespace, inputs):
+    c.relative_member(namespace)
+    root = root.resolve()
+    expected = {item["acquisition"]["path"] for item in inputs}
+    require(len(expected) == len(inputs), "duplicate_file_identity", "Multiple input roles reference the same storage member.", "Bind each native member once.")
+    require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
+            "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
+    directory = (root / namespace).resolve()
+    require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
+    require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
+    actual = set()
+    physical = set()
+    for path in (root / namespace).rglob("*"):
+        if path.is_symlink() and path.is_dir():
+            raise V4Error("unsafe_path", "Directory symlinks are forbidden in the source roster.", "Use explicit native member paths.")
+        if path.is_file() or path.is_symlink():
+            relative = path.relative_to(root).as_posix()
+            safe = safe_path(root, relative)
+            stat = safe.stat()
+            identity = (stat.st_dev, stat.st_ino)
+            require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
+            physical.add(identity); actual.add(relative)
+    require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
+    require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
+
+
+def audit_member(root, item):
+    path = safe_path(root, item["acquisition"]["path"])
+    actual = csv_parser.audit(path, item["acquisition"]["expected_header"])
+    for name, value in actual.items():
+        require(item["envelope"][name] is None or item["envelope"][name] == value,
+                "input_digest_mismatch", "Member bytes, count or checksum differ from the declaration.", "Restore the declared source; do not replace a declared digest on mismatch.")
+    item["envelope"].update(actual)
+    item["input_id"] = identity_digest(item["envelope"])
+
+
+def validate_shared(value, *, environment, resolved):
+    require(environment in ("lab", "production"), "target_scope_forbidden", "Unknown target environment.", "Select an explicit configured environment.", 3)
+    require(value["profile"] in ("fixture", "gb_open", "v3_control"))
+    c.day(value["as_of"]); c.relative_member(value["input_directory"])
+    rights.validate_scope(value["scope"]); rights.validate_policy(value["policy"])
+    require(value["profile"] != "fixture" or value["scope"]["kind"] == "fixture")
+    validate_config(value["config"]); validate_transforms(value["transforms"], value["config"])
+    require(isinstance(value["inputs"], list) and bool(value["inputs"]) and isinstance(value["grants"], list))
+    grants = {}
+    for grant in value["grants"]:
+        rights.validate_grant(grant)
+        require(grant["id"] not in grants, detail="Duplicate grant identifier.")
+        grants[grant["id"]] = grant
+    roles, identities = set(), set()
+    for item in value["inputs"]:
+        validate_input(item, resolved=resolved)
+        role = item["role"]
+        require(role not in roles, "duplicate_file_identity", "A globally unique input role occurs twice.", "Bind each role once.")
+        roles.add(role)
+        envelope = item["envelope"]
+        identity = tuple(envelope[key] for key in ("publisher", "product", "source_release", "role", "member", "layer"))
+        require(identity not in identities, "duplicate_file_identity", "A native member identity occurs twice.", "Bind each member once.")
+        identities.add(identity)
+        require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
+        require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
+        rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
+                        envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+    require(set(grants) == {item["grant_id"] for item in value["inputs"]}, detail="Unused grant declarations are not part of a resolved input lock.")
+    if value["profile"] == "gb_open":
+        require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),
+                "required_part_missing", "The base profile is missing a required product role.", "Provide the complete approved base input roster.")
+    return grants
+
+
+def semantic_lock(value):
+    grants = {grant["id"]: grant for grant in value["grants"]}
+    envelope = {"schema": "v4.lock/1", "profile": value["profile"], "as_of": value["as_of"],
+                "scope_digest": c.canonical_digest(value["scope"]), "policy_digest": c.canonical_digest(value["policy"]),
+                "inputs": sorted(({"role": item["role"], "input_id": item["input_id"],
+                                   "grant_digest": c.canonical_digest(grants[item["grant_id"]])} for item in value["inputs"]), key=lambda item: item["role"].encode()),
+                "config_digest": c.canonical_digest(value["config"])}
+    validate_envelope(envelope)
+    return envelope
