@@ -18,3 +18,28 @@ The focused suite currently passes 14 tests against isolated PostgreSQL 18/PostG
 
 
 A later review tightened four boundaries: terminated directory rows have zero E named support and no support rows while U keeps immutable assignments; route filtering includes motorway and spaced labels; excluded territory intake reconciles accepted plus excluded records against the lock using content-free quarantine entries; reversed directory lifetime dates fail before materialization. Reversing physical CSV row order changes source lineage while preserving both final answer relations exactly.
+
+## Critical-review boundary corrections
+
+Typed directory territory must be explicitly present in both the working scope
+and the fixture grant. A syntactic island property assignment is checked the same
+way; BT property rows receive the same content-free exclusion accounting as BT
+directory rows. A STANDARD property assignment has no country field. Its country
+remains unknown, and using it as a global contradiction requires permission for
+all three GB countries. The synthetic grant explicitly permits those influences;
+the fixture's output scope remains unchanged. This keeps U independent of D and
+does not infer England from a postcode prefix.
+
+M2 executes contemporary synthetic snapshots only: every source epoch must be the
+first day of the build's as-of month. Unsupported historical or unknown epochs
+fail before execution, rather than receiving a false contemporary label. Native
+historical alignment remains later adapter work. Selections and mappings must
+exactly match the closed fixture adapter; arbitrary fields, aliases, partitions
+or language filters cannot be accepted and then ignored.
+
+Directory `sources` includes E summary evidence and the permitted source relations
+consulted to establish a missing link/name/property. A zero-choice outcome thus
+retains its influencing sources. The golden answer counts and shares are
+unchanged; LN11AH/LN11AF now report the six consulted directory/property/name
+products instead of only `onspd`. No private spatial source is promoted to a
+public street vote.

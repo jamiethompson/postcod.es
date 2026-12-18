@@ -13,6 +13,11 @@ def candidate_identity(conn, lock, result):
     """Caller holds current grants and verifies all output handles in this transaction."""
     require(lock["profile"] == "fixture" and result["published"] is False)
     nodes = {node["role"]: node for node in result["nodes"]}
+    from .planner import build_plan
+    expected = {node["role"]: node["node_key"] for node in build_plan(lock, environment="lab", grants_current=True)["nodes"]}
+    require({role: node["node_key"] for role, node in nodes.items()} == expected,
+            "cache_integrity_mismatch", "Candidate roots do not match the supplied executable lock.",
+            "Rebuild and inspect the exact reviewed lock graph.", 4)
     require(len(nodes) == len(result["nodes"]) and set("DUNOESRL") <= nodes.keys())
     outputs = nodes["L"]["outputs"]
     require(set(outputs) == {"capabilities", "directory", "lineage", "notices", "street"})

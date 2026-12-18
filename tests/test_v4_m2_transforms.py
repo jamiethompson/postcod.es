@@ -76,7 +76,7 @@ class PostgresTransformTests(unittest.TestCase):
     def tearDown(self):
         self.conn.rollback()
 
-    def run_fixture(self,mutate=None):
+    def run_fixture(self,mutate=None,request_mutation=None):
         import csv
         from pipeline.v4.engines.postgres import materialize
         from pipeline.v4.manifest import audit_member
@@ -86,10 +86,14 @@ class PostgresTransformTests(unittest.TestCase):
         from pipeline.v4.engines.common import query
         from pipeline.v4.fixtures.request import make_request,refresh_request
         from pipeline.v4.service import resolve_lock
-        fingerprint=query(self.conn,"SELECT current_setting('server_version_num')::integer postgres_version_num,public.postgis_full_version() postgis_full_version,current_setting('server_encoding') server_encoding,datcollate lc_collate,datctype lc_ctype FROM pg_database WHERE datname=current_database()")[0]
+        from pipeline.v4.store import engine_fingerprint
+        fingerprint=engine_fingerprint(self.conn)
         spec=(refresh_request if mutate else make_request)(root,engine_fingerprint=fingerprint)
+        if request_mutation:request_mutation(spec)
         request=root/'request.json';request.write_text(json.dumps(spec))
         lock=resolve_lock(request,environment='lab',root=root)
+        from pipeline.v4.manifest import validate_execution
+        validate_execution(lock,environment='lab',engine_fingerprint=fingerprint)
         prefix='t'+hashlib.sha256(str(root).encode()).hexdigest()[:12]
         outputs={}
         def execute(stage,role,parents):
@@ -215,3 +219,19 @@ class PostgresTransformTests(unittest.TestCase):
             self.assertEqual(sorted(first['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))),
                              sorted(second['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))))
         self.assertNotEqual(first['L']['lineage'],second['L']['lineage'])
+
+    def test_narrowed_territory_scope_refuses_islands_before_retention(self):
+        def narrow(spec):spec['scope']['territories']=['GB-ENG']
+        with self.assertRaises(V4Error) as caught:self.run_fixture(request_mutation=narrow)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+
+    def test_country_unknown_property_influence_requires_full_gb_grant(self):
+        def narrow(spec):spec['grants'][0]['territories']=['GB-ENG','GY','IM','JE']
+        with self.assertRaises(V4Error) as caught:self.run_fixture(request_mutation=narrow)
+        self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+
+    def test_empty_street_decision_retains_consulted_sources(self):
+        data,_,_,_=self.run_fixture()
+        for postcode_norm in ('LN11AH','LN11AF'):
+            row=next(row for row in data['L']['directory'] if row['postcode_norm']==postcode_norm)
+            self.assertEqual(row['sources'],['lids_10','lids_11','nsul','onspd','os_open_names','os_open_usrn'])

@@ -154,9 +154,18 @@ def validate_execution(value, *, environment, engine_fingerprint):
                 "semantic_dependency_mismatch", "The actual database differs from the pinned execution engine.",
                 "Use the pinned engine or explicitly resolve a new reviewed lock.")
     for item in value["inputs"]:
+        from .adapters.fixture import headers, mapping
+        product = item["envelope"]["product"]
         require(item["parser"] == fixture_parser_descriptor(item["envelope"]["product"]),
                 "semantic_dependency_mismatch", "Executable input lacks its typed adapter descriptor.",
                 "Resolve an executable fixture request.")
+        require(item["mapping"] == mapping(product) and item["selection"] == {
+                    "schema": "v4.selection/1", "fields": sorted(headers(product)), "partitions": [], "languages": []},
+                "unsupported_adapter", "The typed fixture adapter does not implement this mapping or selection.",
+                "Use the exact reviewed fixture mapping and full native header selection.")
+        require(item["envelope"]["coverage"]["source_epoch"] == value["as_of"][:7] + "-01",
+                "temporal_alignment_unsupported", "M2 requires contemporary fixture snapshots in the build's as-of month.",
+                "Use the reviewed contemporary fixture; historical source alignment needs its own implementation.")
 
 
 def default_config():

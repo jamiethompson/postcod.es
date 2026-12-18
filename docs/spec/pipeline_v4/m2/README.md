@@ -119,3 +119,9 @@ Independent review added consumer regressions for positive support that rounds
 to a `0.0000` share, malformed suggested results with multiple choices, and USRN
 values outside int64. Zero rounded share remains a valid visible choice; invalid
 cardinality and identifiers fail closed.
+
+Critical review also requires candidate roots to equal `build_plan(lock)` exactly;
+a valid materialization from a different lock is not sufficient. See the
+[transform boundary corrections](transforms.md#critical-review-boundary-corrections)
+for territory, snapshot epoch, selection/mapping and empty-result provenance
+checks added through the independent feedback cycle.
