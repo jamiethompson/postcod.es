@@ -129,6 +129,10 @@ class StoreTests(unittest.TestCase):
     def test_exclusive_lease_heartbeat_expiry_and_stale_commit(self):
         claim=self.store.acquire(self.run,self.node,owner='one',lease_timeout_ms=100)
         with self.assertRaises(V4Error): self.store.acquire(self.run,self.node,owner='two')
+        with self.store.connect() as conn:
+            with self.assertRaises(V4Error) as caught:
+                self.store.commit_materialization(conn,{**self.node,'node_key':'f'*64},claim,{},self.lock)
+            self.assertEqual(caught.exception.code,'lease_conflict')
         renewed=self.store.heartbeat(claim,lease_timeout_ms=150)
         self.assertEqual(renewed['fence'],claim['fence'])
         time.sleep(.2)

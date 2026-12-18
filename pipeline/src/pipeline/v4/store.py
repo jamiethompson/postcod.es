@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timezone
 import hashlib
 import platform
 import re
@@ -125,6 +124,7 @@ class PostgresStore:
             lease_conflict()
 
     def heartbeat(self,claim,*,lease_timeout_ms=30000):
+        require(type(lease_timeout_ms) is int and 100<=lease_timeout_ms<=300000)
         with self.connect() as conn:
             self.check_fence(conn,claim)
             row=conn.execute('''UPDATE v4_meta.lease SET expires_at=clock_timestamp()+(%s*interval '1 millisecond')
@@ -216,6 +216,7 @@ class PostgresStore:
         return result
 
     def commit_materialization(self,conn,node,claim,tables,lock):
+        if claim['node_key']!=node['node_key']: lease_conflict()
         self.authorize(conn,lock)
         require(set(tables)==set(physical.output_names(node['stage'])),'schema_mismatch','The output relation roster is incomplete.','Materialize every declared stage output.')
         outputs=[physical.verify_relation(conn,role,tables[role]) for role in sorted(tables)]
