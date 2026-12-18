@@ -1,6 +1,6 @@
 # Pipeline V3 Data Model
 
-V3 boundary: the [isolated V4 M1 foundation](../pipeline_v4/m1/README.md) adds its own contracts, runtime and migration ledger. The V3 behavior, tables, defaults and canonical rules described here are unchanged; V4 identities must never be substituted for V3 hashes.
+Preproduction comparison boundary: V3 has never been in production. Its pinned checkout and M0 evidence remain the M4 comparison baseline. The [V4 M2 workstream](../pipeline_v4/m2/README.md) adds isolated PostgreSQL fixture execution to the M1 foundation. The V3 behavior, tables, defaults and canonical rules described here are unchanged; V4 identities must never be substituted for V3 hashes.
 
 ## Meta Layer
 
