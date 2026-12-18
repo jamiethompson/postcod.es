@@ -18,9 +18,14 @@ from pipeline import cli
 class CliTests(unittest.TestCase):
     def invoke(self,args,env=None):
         child_env={k:v for k,v in os.environ.items() if not k.startswith('PG') and not k.startswith('PIPELINE_') and not k.startswith('POSTCODES_')}
-        child_env['PYTHONPATH']=str(ROOT/'pipeline/src')
+        installed=os.environ.get('V4_INSTALLED_CLI')
+        executable=[installed] if installed else [sys.executable,'-m','pipeline.cli']
+        if installed:
+            child_env.pop('PYTHONPATH',None)
+        else:
+            child_env['PYTHONPATH']=str(ROOT/'pipeline/src')
         child_env.update(env or {})
-        return subprocess.run([sys.executable,'-m','pipeline.cli',*args],cwd='/tmp',env=child_env,capture_output=True,text=True)
+        return subprocess.run([*executable,*args],cwd='/tmp',env=child_env,capture_output=True,text=True)
 
     def document(self,result,exit_code):
         self.assertEqual(result.returncode,exit_code,result.stderr+result.stdout)

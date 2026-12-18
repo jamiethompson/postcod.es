@@ -27,6 +27,15 @@ class MigrationBundleTests(unittest.TestCase):
         for sql in ("CREATE FUNCTION f() RETURNS void AS $$ BEGIN RETURN; END $$ LANGUAGE plpgsql;", "-- BEGIN;\n SELECT 'COMMIT;';"):
             self.assertFalse(migrations.has_transaction_control(sql))
 
+    def test_harness_removes_and_restores_all_libpq_routes(self):
+        from unittest.mock import patch
+        import harness
+        hostile={'PGHOSTADDR':'remote','PGSERVICE':'production','PGOPTIONS':'-c search_path=public','PGDATABASE':'live','PATH':'/bin'}
+        with patch.dict(os.environ,hostile,clear=True):
+            with harness.isolated_libpq():
+                self.assertFalse(any(k.startswith('PG') for k in os.environ))
+            self.assertEqual(dict(os.environ),hostile)
+
     def test_duplicate_version_before_connection(self):
         with tempfile.TemporaryDirectory() as d:
             for name in ('0001_a.sql','0001_b.sql'):
