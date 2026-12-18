@@ -20,13 +20,16 @@ class CanonicalRuntimeTests(unittest.TestCase):
                 self.assertEqual(canonical_digest(item["value"]), item["sha256"])
 
     def test_runtime_rejects_normalized_duplicates_and_numeric_tokens(self):
-        for raw in ('{"é":1,"e\\u0301":2}', '{"a":1,"a":1}', '0.0', '1e1', 'NaN', 'Infinity', '-0', '01', '"\\ud800"'):
+        for raw in ('{"é":1,"e\\u0301":2}', '{"a":1,"a":1}', '0.0', '1e1', 'NaN', 'Infinity', '01', '"\\ud800"'):
             with self.subTest(raw=raw), self.assertRaises(V4Error):
                 loads(raw)
 
     def test_sealed_bytes_must_be_canonical(self):
         value = {"é": [None, 1, True]}
         self.assertEqual(loads(canonical_bytes(value), sealed=True), value)
+        self.assertEqual(loads('-0'), 0)
+        with self.assertRaises(V4Error):
+            loads('-0', sealed=True)
         with self.assertRaises(V4Error) as caught:
             loads(' {"a":1}', sealed=True)
         self.assertEqual(caught.exception.code, "noncanonical_json")

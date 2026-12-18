@@ -60,7 +60,7 @@ def loads(raw: str | bytes, *, sealed: bool = False):
             value[key] = item
         return value
     def integer(token):
-        require(token != "-0", "invalid_json", "Negative-zero integer tokens are forbidden.", "Encode zero as 0.")
+        require(not sealed or token != "-0", "noncanonical_json", "Sealed integer tokens must be canonical.", "Encode zero as 0.")
         return int(token)
     def reject_number(_token):
         raise V4Error("invalid_json", "Floating, exponential and nonfinite JSON numbers are forbidden.", "Use integers or declared fixed-scale decimal strings.")
