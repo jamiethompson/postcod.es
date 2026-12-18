@@ -1,0 +1,1756 @@
+{
+  "schema": "v4.golden-vectors/1",
+  "unicode_version": "17.0.0",
+  "note": "Illustrative identity envelopes only, not a runnable source lock or production grant. Synthetic referenced preimages are labelled below; they are not national outputs or a complete dependency graph. Expected bytes and full hashes are frozen test oracles.",
+  "envelopes": [
+    {
+      "id": "input_member",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "part01.csv",
+        "member_sha256": "cf894c7100df738988df5f209546bb0a1cbdc46fe717ed2e32f0c335c47bf56d",
+        "bytes": 10,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      },
+      "canonical_utf8": "{\"bytes\":10,\"coverage\":{\"end\":\"2026-11-01\",\"source_epoch\":null,\"start\":\"2026-11-01\"},\"crs\":null,\"encoding\":\"utf-8\",\"format\":\"csv\",\"layer\":null,\"mapping_digest\":\"87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496\",\"member\":\"part01.csv\",\"member_sha256\":\"cf894c7100df738988df5f209546bb0a1cbdc46fe717ed2e32f0c335c47bf56d\",\"parser_digest\":\"0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d\",\"product\":\"nsul\",\"publisher\":\"fixture\",\"records\":0,\"role\":\"part01\",\"schema\":\"v4.input/1\",\"selection_digest\":\"c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a\",\"source_release\":\"synthetic-1\"}",
+      "sha256": "2eaf5a8a76b3f48705940b9a889aa5641a1d0d8a9f030578eec1d4ed8ec6a016"
+    },
+    {
+      "id": "semantic_lock",
+      "value": {
+        "schema": "v4.lock/1",
+        "profile": "fixture",
+        "as_of": "2026-11-30",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "inputs": [
+          {
+            "role": "nsul.part01",
+            "input_id": "2eaf5a8a76b3f48705940b9a889aa5641a1d0d8a9f030578eec1d4ed8ec6a016",
+            "grant_digest": "c2732044563da38252c7d64f97e18d6405415be905ae05f9a7b8313134098e6a"
+          }
+        ],
+        "config_digest": "5028fde7e046c0d533926c351deb913fab912a96384b2283c846573e505f1ff0"
+      },
+      "canonical_utf8": "{\"as_of\":\"2026-11-30\",\"config_digest\":\"5028fde7e046c0d533926c351deb913fab912a96384b2283c846573e505f1ff0\",\"inputs\":[{\"grant_digest\":\"c2732044563da38252c7d64f97e18d6405415be905ae05f9a7b8313134098e6a\",\"input_id\":\"2eaf5a8a76b3f48705940b9a889aa5641a1d0d8a9f030578eec1d4ed8ec6a016\",\"role\":\"nsul.part01\"}],\"policy_digest\":\"11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987\",\"profile\":\"fixture\",\"schema\":\"v4.lock/1\",\"scope_digest\":\"ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36\"}",
+      "sha256": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96"
+    },
+    {
+      "id": "rank_transform",
+      "value": {
+        "schema": "v4.transform/1",
+        "stage": "R",
+        "implementation": "c0-vector-rank",
+        "code": [
+          {
+            "module": "fixture/rank.py",
+            "sha256": "9433fbdb83898eb31adade84b417a5b847d7d809aa7ebd3cc74d9bf594083e71"
+          }
+        ],
+        "semantic_dependencies": [
+          {
+            "name": "unicode-data",
+            "version": "17.0.0",
+            "sha256": "0c0f4e394e2a021ba1dd673a12e10f8b0fdabc562d593111ca0e2ecf6083e668"
+          }
+        ],
+        "rules_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454"
+      },
+      "canonical_utf8": "{\"code\":[{\"module\":\"fixture/rank.py\",\"sha256\":\"9433fbdb83898eb31adade84b417a5b847d7d809aa7ebd3cc74d9bf594083e71\"}],\"implementation\":\"c0-vector-rank\",\"rules_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"schema\":\"v4.transform/1\",\"semantic_dependencies\":[{\"name\":\"unicode-data\",\"sha256\":\"0c0f4e394e2a021ba1dd673a12e10f8b0fdabc562d593111ca0e2ecf6083e668\",\"version\":\"17.0.0\"}],\"stage\":\"R\"}",
+      "sha256": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9"
+    },
+    {
+      "id": "rank_node",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "R",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "calibration_digest": null
+      },
+      "canonical_utf8": "{\"calibration_digest\":null,\"config_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"dependencies\":[{\"key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"kind\":\"node\",\"role\":\"evidence\"},{\"key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"kind\":\"node\",\"role\":\"spatial\"}],\"output_schema_digest\":\"41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5\",\"rights_digest\":\"2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4\",\"schema\":\"v4.node/1\",\"scope_digest\":\"ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36\",\"stage\":\"R\",\"transform_digest\":\"35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9\"}",
+      "sha256": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+    },
+    {
+      "id": "candidate_numeric_order",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "2",
+          "10",
+          "101"
+        ],
+        "name_key": "CAFÉ ROAD"
+      },
+      "canonical_utf8": "{\"evidence_class\":\"property\",\"name_key\":\"CAFÉ ROAD\",\"postcode_norm\":\"LN11AA\",\"schema\":\"v4.candidate/1\",\"usrns\":[\"2\",\"10\",\"101\"]}",
+      "sha256": "420771bf106e6dee6efe8b23046579d40ced89bb0886eb7fe055edd2bdfa67dd"
+    },
+    {
+      "id": "calibration_claim",
+      "value": {
+        "schema": "v4.calibration/1",
+        "prediction_basis_digest": "d8717be7a1bd2d575ebde50623ea13356cab2043f5574df5bc7b85245253cf98",
+        "rules_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "eligibility_population_digest": "e981bc851962a67f55ecd3010209b9aeac86efcf9dba75ab034c68d273f851da",
+        "strata_digest": "847b1489136450749e42364427a8265e5cdc05ede83c5d146eb6e2ef4fbdbd9c",
+        "evaluation_digest": "0973c180cef49dd3d05bc9580925a5ce32bbc80b5d9eb236589e5fb5063aa2f9",
+        "decision": "approved",
+        "valid_from": "2026-11-01",
+        "valid_until": "2026-12-31",
+        "evaluator_key_id": "fixture-evaluator"
+      },
+      "canonical_utf8": "{\"decision\":\"approved\",\"eligibility_population_digest\":\"e981bc851962a67f55ecd3010209b9aeac86efcf9dba75ab034c68d273f851da\",\"evaluation_digest\":\"0973c180cef49dd3d05bc9580925a5ce32bbc80b5d9eb236589e5fb5063aa2f9\",\"evaluator_key_id\":\"fixture-evaluator\",\"prediction_basis_digest\":\"d8717be7a1bd2d575ebde50623ea13356cab2043f5574df5bc7b85245253cf98\",\"rules_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"schema\":\"v4.calibration/1\",\"strata_digest\":\"847b1489136450749e42364427a8265e5cdc05ede83c5d146eb6e2ef4fbdbd9c\",\"valid_from\":\"2026-11-01\",\"valid_until\":\"2026-12-31\"}",
+      "sha256": "34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788"
+    },
+    {
+      "id": "release_base",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      },
+      "canonical_utf8": "{\"calibration_digest\":null,\"capability_digest\":\"3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9\",\"contract_digest\":\"92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79\",\"lock_digest\":\"289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96\",\"outputs\":[{\"role\":\"capabilities\",\"row_count\":1,\"schema_digest\":\"2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75\",\"semantic_sha256\":\"8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073\"},{\"role\":\"directory\",\"row_count\":1,\"schema_digest\":\"83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a\",\"semantic_sha256\":\"274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112\"},{\"role\":\"lineage\",\"row_count\":1,\"schema_digest\":\"b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc\",\"semantic_sha256\":\"451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931\"},{\"role\":\"notices\",\"row_count\":1,\"schema_digest\":\"fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f\",\"semantic_sha256\":\"312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227\"},{\"role\":\"street\",\"row_count\":0,\"schema_digest\":\"da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445\",\"semantic_sha256\":\"c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd\"}],\"policy_digest\":\"11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987\",\"roots\":[{\"node_key\":\"bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d\",\"role\":\"D\"},{\"node_key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"role\":\"E\"},{\"node_key\":\"314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d\",\"role\":\"L\"},{\"node_key\":\"f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea\",\"role\":\"N\"},{\"node_key\":\"5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e\",\"role\":\"O\"},{\"node_key\":\"c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e\",\"role\":\"R\"},{\"node_key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"role\":\"S\"},{\"node_key\":\"3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb\",\"role\":\"U\"}],\"schema\":\"v4.release/1\",\"scoring_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"special_cases_digest\":\"8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311\"}",
+      "sha256": "1e93eb44684bb87712561d24bb5e3163925b7356f6132b6d62a066ad4c8fdb6e"
+    },
+    {
+      "id": "rank_transform_revision",
+      "value": {
+        "schema": "v4.transform/1",
+        "stage": "R",
+        "implementation": "c0-vector-rank",
+        "code": [
+          {
+            "module": "fixture/rank.py",
+            "sha256": "e5ab2e7f925dece8f7113707977f3b23d62e9282b71fd31b1b6f499f19b66f0b"
+          }
+        ],
+        "semantic_dependencies": [
+          {
+            "name": "unicode-data",
+            "version": "17.0.0",
+            "sha256": "0c0f4e394e2a021ba1dd673a12e10f8b0fdabc562d593111ca0e2ecf6083e668"
+          }
+        ],
+        "rules_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454"
+      },
+      "canonical_utf8": "{\"code\":[{\"module\":\"fixture/rank.py\",\"sha256\":\"e5ab2e7f925dece8f7113707977f3b23d62e9282b71fd31b1b6f499f19b66f0b\"}],\"implementation\":\"c0-vector-rank\",\"rules_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"schema\":\"v4.transform/1\",\"semantic_dependencies\":[{\"name\":\"unicode-data\",\"sha256\":\"0c0f4e394e2a021ba1dd673a12e10f8b0fdabc562d593111ca0e2ecf6083e668\",\"version\":\"17.0.0\"}],\"stage\":\"R\"}",
+      "sha256": "1cd9362aa0444b0012a9a478b4e381e1ca7e995fa87e4a522f9f69199a23d018"
+    },
+    {
+      "id": "rank_node_revision",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "R",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "1cd9362aa0444b0012a9a478b4e381e1ca7e995fa87e4a522f9f69199a23d018",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "calibration_digest": null
+      },
+      "canonical_utf8": "{\"calibration_digest\":null,\"config_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"dependencies\":[{\"key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"kind\":\"node\",\"role\":\"evidence\"},{\"key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"kind\":\"node\",\"role\":\"spatial\"}],\"output_schema_digest\":\"41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5\",\"rights_digest\":\"2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4\",\"schema\":\"v4.node/1\",\"scope_digest\":\"ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36\",\"stage\":\"R\",\"transform_digest\":\"1cd9362aa0444b0012a9a478b4e381e1ca7e995fa87e4a522f9f69199a23d018\"}",
+      "sha256": "062a42bc448c0c99c11cb79147f54c00ee273dfd6421f7ef8383889766c465bb"
+    },
+    {
+      "id": "release_rule_revision",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "349617b12acb6fc655b1ee483bc52b1a9e386b3499e09071cf0ef17677c5749c"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "062a42bc448c0c99c11cb79147f54c00ee273dfd6421f7ef8383889766c465bb"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      },
+      "canonical_utf8": "{\"calibration_digest\":null,\"capability_digest\":\"3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9\",\"contract_digest\":\"92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79\",\"lock_digest\":\"289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96\",\"outputs\":[{\"role\":\"capabilities\",\"row_count\":1,\"schema_digest\":\"2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75\",\"semantic_sha256\":\"8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073\"},{\"role\":\"directory\",\"row_count\":1,\"schema_digest\":\"83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a\",\"semantic_sha256\":\"274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112\"},{\"role\":\"lineage\",\"row_count\":1,\"schema_digest\":\"b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc\",\"semantic_sha256\":\"451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931\"},{\"role\":\"notices\",\"row_count\":1,\"schema_digest\":\"fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f\",\"semantic_sha256\":\"312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227\"},{\"role\":\"street\",\"row_count\":0,\"schema_digest\":\"da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445\",\"semantic_sha256\":\"c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd\"}],\"policy_digest\":\"11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987\",\"roots\":[{\"node_key\":\"bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d\",\"role\":\"D\"},{\"node_key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"role\":\"E\"},{\"node_key\":\"349617b12acb6fc655b1ee483bc52b1a9e386b3499e09071cf0ef17677c5749c\",\"role\":\"L\"},{\"node_key\":\"f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea\",\"role\":\"N\"},{\"node_key\":\"5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e\",\"role\":\"O\"},{\"node_key\":\"062a42bc448c0c99c11cb79147f54c00ee273dfd6421f7ef8383889766c465bb\",\"role\":\"R\"},{\"node_key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"role\":\"S\"},{\"node_key\":\"3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb\",\"role\":\"U\"}],\"schema\":\"v4.release/1\",\"scoring_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"special_cases_digest\":\"8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311\"}",
+      "sha256": "94dfb6d41def8deb0d4ac3788e9a0c7d7f3af06441c38818bc76b2aced239351"
+    },
+    {
+      "id": "rank_node_certified",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "R",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "calibration_digest": "34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788"
+      },
+      "canonical_utf8": "{\"calibration_digest\":\"34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788\",\"config_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"dependencies\":[{\"key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"kind\":\"node\",\"role\":\"evidence\"},{\"key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"kind\":\"node\",\"role\":\"spatial\"}],\"output_schema_digest\":\"41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5\",\"rights_digest\":\"2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4\",\"schema\":\"v4.node/1\",\"scope_digest\":\"ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36\",\"stage\":\"R\",\"transform_digest\":\"35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9\"}",
+      "sha256": "b2f9bd8b1e8d7a7126a653b0eb67d0fddff349a0a99163cf250331f87ad3d249"
+    },
+    {
+      "id": "release_certificate_revision",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": "34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788",
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "932ec93fd2c7c7cbe1438053082fcc395244440a1ecaa875fd96d9fc6d970e3d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "b2f9bd8b1e8d7a7126a653b0eb67d0fddff349a0a99163cf250331f87ad3d249"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      },
+      "canonical_utf8": "{\"calibration_digest\":\"34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788\",\"capability_digest\":\"3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9\",\"contract_digest\":\"92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79\",\"lock_digest\":\"289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96\",\"outputs\":[{\"role\":\"capabilities\",\"row_count\":1,\"schema_digest\":\"2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75\",\"semantic_sha256\":\"8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073\"},{\"role\":\"directory\",\"row_count\":1,\"schema_digest\":\"83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a\",\"semantic_sha256\":\"274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112\"},{\"role\":\"lineage\",\"row_count\":1,\"schema_digest\":\"b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc\",\"semantic_sha256\":\"451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931\"},{\"role\":\"notices\",\"row_count\":1,\"schema_digest\":\"fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f\",\"semantic_sha256\":\"312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227\"},{\"role\":\"street\",\"row_count\":0,\"schema_digest\":\"da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445\",\"semantic_sha256\":\"c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd\"}],\"policy_digest\":\"11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987\",\"roots\":[{\"node_key\":\"bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d\",\"role\":\"D\"},{\"node_key\":\"b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b\",\"role\":\"E\"},{\"node_key\":\"932ec93fd2c7c7cbe1438053082fcc395244440a1ecaa875fd96d9fc6d970e3d\",\"role\":\"L\"},{\"node_key\":\"f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea\",\"role\":\"N\"},{\"node_key\":\"5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e\",\"role\":\"O\"},{\"node_key\":\"b2f9bd8b1e8d7a7126a653b0eb67d0fddff349a0a99163cf250331f87ad3d249\",\"role\":\"R\"},{\"node_key\":\"539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767\",\"role\":\"S\"},{\"node_key\":\"3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb\",\"role\":\"U\"}],\"schema\":\"v4.release/1\",\"scoring_digest\":\"7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454\",\"special_cases_digest\":\"8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311\"}",
+      "sha256": "6130df29465e57399de3fd97e5bd6dc600ae76b9949ea0095746d05c2318929e"
+    },
+    {
+      "id": "verification_receipt",
+      "value": {
+        "schema": "v4.verification/1",
+        "release_id": "1e93eb44684bb87712561d24bb5e3163925b7356f6132b6d62a066ad4c8fdb6e",
+        "seal_digest": "c1c49a55a86dd8840c122e93c04037b81fdadde31711ecb9cef401e84f381820",
+        "checks_digest": "a838faf4b2c1423e40dba17bfb4d5d97bb1ea2024591fe2970ae8720cb68e0c7",
+        "policy_evaluation_digest": "316ce4a2daf81ada1b73701fbacc0f6bcfa5e4d194dd045bd081b8e458af165d",
+        "target": "lab",
+        "outcome": "eligible",
+        "reason_codes": [],
+        "verifier_key_id": "fixture-verifier"
+      },
+      "canonical_utf8": "{\"checks_digest\":\"a838faf4b2c1423e40dba17bfb4d5d97bb1ea2024591fe2970ae8720cb68e0c7\",\"outcome\":\"eligible\",\"policy_evaluation_digest\":\"316ce4a2daf81ada1b73701fbacc0f6bcfa5e4d194dd045bd081b8e458af165d\",\"reason_codes\":[],\"release_id\":\"1e93eb44684bb87712561d24bb5e3163925b7356f6132b6d62a066ad4c8fdb6e\",\"schema\":\"v4.verification/1\",\"seal_digest\":\"c1c49a55a86dd8840c122e93c04037b81fdadde31711ecb9cef401e84f381820\",\"target\":\"lab\",\"verifier_key_id\":\"fixture-verifier\"}",
+      "sha256": "ec010635d264729a698669edd23f8f8a0cb34b3667abd86e8075a7a8f37fef31"
+    }
+  ],
+  "json": [
+    {
+      "id": "nfc_and_null",
+      "value": {
+        "name": "Café",
+        "empty": "",
+        "missing": null,
+        "ids": [
+          "2",
+          "10"
+        ]
+      },
+      "canonical_utf8": "{\"empty\":\"\",\"ids\":[\"2\",\"10\"],\"missing\":null,\"name\":\"Café\"}",
+      "sha256": "b75bef278489aaee68e88e05dcaa3a3a2455b898c66b6223f0963d1090ccc730"
+    },
+    {
+      "id": "json_escapes",
+      "value": {
+        "s": "a\n\t\"\\/é ",
+        "bool": true
+      },
+      "canonical_utf8": "{\"bool\":true,\"s\":\"a\\n\\t\\\"\\\\/é \"}",
+      "sha256": "99ceac76e52e19987d8494abaf13d6884142043df1d6e73778dba115fd13c5f9"
+    },
+    {
+      "id": "ordered_array",
+      "value": [
+        "2",
+        "10"
+      ],
+      "canonical_utf8": "[\"2\",\"10\"]",
+      "sha256": "99fd1cb2af1d07b283f0f42ab88ebeeb3365854ab10dabe0ab68f78915ea24ef"
+    }
+  ],
+  "invalid_json": [
+    {
+      "id": "duplicate_key",
+      "raw": "{\"a\":1,\"a\":2}"
+    },
+    {
+      "id": "normalized_duplicate_key",
+      "raw": "{\"é\":1,\"e\\u0301\":2}"
+    },
+    {
+      "id": "float",
+      "raw": "{\"x\":1.0}"
+    },
+    {
+      "id": "exponent",
+      "raw": "{\"x\":1e0}"
+    },
+    {
+      "id": "nan",
+      "raw": "{\"x\":NaN}"
+    },
+    {
+      "id": "infinity",
+      "raw": "{\"x\":Infinity}"
+    },
+    {
+      "id": "negative_infinity",
+      "raw": "{\"x\":-Infinity}"
+    },
+    {
+      "id": "negative_zero",
+      "raw": "{\"x\":-0}"
+    },
+    {
+      "id": "leading_zero",
+      "raw": "{\"x\":01}"
+    },
+    {
+      "id": "surrogate",
+      "raw": "{\"x\":\"\\ud800\"}"
+    }
+  ],
+  "invalid_envelopes": [
+    {
+      "id": "unknown_field",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "2",
+          "10",
+          "101"
+        ],
+        "name_key": "CAFÉ ROAD",
+        "extra": true
+      }
+    },
+    {
+      "id": "missing_field",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "2",
+          "10",
+          "101"
+        ]
+      }
+    },
+    {
+      "id": "unknown_schema",
+      "value": {
+        "schema": "v4.candidate/2",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "2",
+          "10",
+          "101"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "duplicate_usrn",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "2",
+          "2"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "lexical_not_numeric_order",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "10",
+          "2"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "usrn_out_of_int64",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "9223372036854775808"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "usrn_zero",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "0"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "usrn_leading_zero",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          "02"
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "usrn_json_integer",
+      "value": {
+        "schema": "v4.candidate/1",
+        "postcode_norm": "LN11AA",
+        "evidence_class": "property",
+        "usrns": [
+          2
+        ],
+        "name_key": "CAFÉ ROAD"
+      }
+    },
+    {
+      "id": "duplicate_dependency_role",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "R",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          }
+        ],
+        "calibration_digest": null
+      }
+    },
+    {
+      "id": "missing_dependency_key",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "R",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "calibration_digest": null
+      }
+    },
+    {
+      "id": "non_R_certificate",
+      "value": {
+        "schema": "v4.node/1",
+        "stage": "U",
+        "output_schema_digest": "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5",
+        "transform_digest": "35b39499d12b6a3016ba5c775f751dca63d12f8a2c2a94a04f5bea6e7386dfe9",
+        "config_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "rights_digest": "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4",
+        "dependencies": [
+          {
+            "role": "evidence",
+            "kind": "node",
+            "key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "spatial",
+            "kind": "node",
+            "key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "calibration_digest": "34d150fcd4527df36ea523989c1b555a2542573e6720ee3a0b236bdb03956788"
+      }
+    },
+    {
+      "id": "duplicate_lock_role",
+      "value": {
+        "schema": "v4.lock/1",
+        "profile": "fixture",
+        "as_of": "2026-11-30",
+        "scope_digest": "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "inputs": [
+          {
+            "role": "nsul.part01",
+            "input_id": "2eaf5a8a76b3f48705940b9a889aa5641a1d0d8a9f030578eec1d4ed8ec6a016",
+            "grant_digest": "c2732044563da38252c7d64f97e18d6405415be905ae05f9a7b8313134098e6a"
+          },
+          {
+            "role": "nsul.part01",
+            "input_id": "2eaf5a8a76b3f48705940b9a889aa5641a1d0d8a9f030578eec1d4ed8ec6a016",
+            "grant_digest": "c2732044563da38252c7d64f97e18d6405415be905ae05f9a7b8313134098e6a"
+          }
+        ],
+        "config_digest": "5028fde7e046c0d533926c351deb913fab912a96384b2283c846573e505f1ff0"
+      }
+    },
+    {
+      "id": "duplicate_output_role",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          },
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing_root",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "runtime_in_release",
+      "value": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ],
+        "run_id": "new-attempt"
+      }
+    },
+    {
+      "id": "absolute_member",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "/bad.csv",
+        "member_sha256": "4a521891bd38272005820df99b855534da1bb86e388fdb6521487fc0e57cc29d",
+        "bytes": 14,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    },
+    {
+      "id": "traversal_member",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "../bad.csv",
+        "member_sha256": "4a521891bd38272005820df99b855534da1bb86e388fdb6521487fc0e57cc29d",
+        "bytes": 14,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    },
+    {
+      "id": "invalid_date",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "part01.csv",
+        "member_sha256": "4a521891bd38272005820df99b855534da1bb86e388fdb6521487fc0e57cc29d",
+        "bytes": 14,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-02-30",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    },
+    {
+      "id": "short_digest",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "part01.csv",
+        "member_sha256": "0123",
+        "bytes": 14,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    },
+    {
+      "id": "bool_for_count",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "part01.csv",
+        "member_sha256": "4a521891bd38272005820df99b855534da1bb86e388fdb6521487fc0e57cc29d",
+        "bytes": true,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    },
+    {
+      "id": "negative_count",
+      "value": {
+        "schema": "v4.input/1",
+        "publisher": "fixture",
+        "product": "nsul",
+        "source_release": "synthetic-1",
+        "role": "part01",
+        "member": "part01.csv",
+        "member_sha256": "4a521891bd38272005820df99b855534da1bb86e388fdb6521487fc0e57cc29d",
+        "bytes": -1,
+        "records": 0,
+        "format": "csv",
+        "encoding": "utf-8",
+        "layer": null,
+        "crs": null,
+        "coverage": {
+          "start": "2026-11-01",
+          "end": "2026-11-01",
+          "source_epoch": null
+        },
+        "selection_digest": "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a",
+        "parser_digest": "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d",
+        "mapping_digest": "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496"
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "rows_numeric_unicode_null",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "asc",
+            "nulls": "last"
+          }
+        ]
+      },
+      "rows": [
+        [
+          10,
+          null,
+          null
+        ],
+        [
+          2,
+          "Café",
+          "20.000"
+        ]
+      ],
+      "schema_digest": "8b8dbe86ccc0757987698b0ce9739a3ea16a3c13c32138649463fba89bd6262f",
+      "stream_utf8": "8b8dbe86ccc0757987698b0ce9739a3ea16a3c13c32138649463fba89bd6262f\n[2,\"Café\",\"20.000\"]\n[10,null,null]\n",
+      "sha256": "877e92fee2a62ec0747b959413e5275800083a8d516ece6c3fc37a2a22411982"
+    },
+    {
+      "id": "empty_relation",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "asc",
+            "nulls": "last"
+          }
+        ]
+      },
+      "rows": [],
+      "schema_digest": "8b8dbe86ccc0757987698b0ce9739a3ea16a3c13c32138649463fba89bd6262f",
+      "stream_utf8": "8b8dbe86ccc0757987698b0ce9739a3ea16a3c13c32138649463fba89bd6262f\n",
+      "sha256": "16f8a6d15966105469b2419faf8e4501dc44086eba050bde209159363b94aa01"
+    }
+  ],
+  "decimals": [
+    {
+      "input": "1.2345",
+      "scale": 3,
+      "expected": "1.234"
+    },
+    {
+      "input": "1.2355",
+      "scale": 3,
+      "expected": "1.236"
+    },
+    {
+      "input": "-0.0004",
+      "scale": 3,
+      "expected": "0.000"
+    },
+    {
+      "input": "52.1234565",
+      "scale": 6,
+      "expected": "52.123456"
+    },
+    {
+      "input": "52.1234575",
+      "scale": 6,
+      "expected": "52.123458"
+    }
+  ],
+  "shares": [
+    {
+      "id": "original_aa",
+      "scores": [
+        13,
+        1
+      ],
+      "property_total": 14,
+      "named_total": 14,
+      "expected": [
+        "0.9286",
+        "0.0714"
+      ]
+    },
+    {
+      "id": "conflict_aa",
+      "scores": [
+        12,
+        1
+      ],
+      "property_total": 14,
+      "named_total": 13,
+      "expected": [
+        "0.9231",
+        "0.0769"
+      ]
+    },
+    {
+      "id": "two_tie",
+      "scores": [
+        1,
+        1
+      ],
+      "property_total": 2,
+      "named_total": 2,
+      "expected": [
+        "0.5000",
+        "0.5000"
+      ]
+    },
+    {
+      "id": "three_tie",
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "property_total": 3,
+      "named_total": 3,
+      "expected": [
+        "0.3334",
+        "0.3333",
+        "0.3333"
+      ]
+    },
+    {
+      "id": "missing_one",
+      "scores": [
+        2
+      ],
+      "property_total": 3,
+      "named_total": 2,
+      "expected": [
+        "1.0000"
+      ]
+    }
+  ],
+  "spatial": [
+    {
+      "distance": "149.9996",
+      "included": true,
+      "emitted_if_included": "150.000"
+    },
+    {
+      "distance": "150.0000",
+      "included": true,
+      "emitted_if_included": "150.000"
+    },
+    {
+      "distance": "150.0004",
+      "included": false,
+      "emitted_if_included": "150.000"
+    }
+  ],
+  "execution_wrappers": [
+    {
+      "semantic": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      },
+      "execution": {
+        "storage_root": "fixture-location-0",
+        "retrieved_utc": "2026-12-18T20:00:00Z",
+        "worker_count": 1,
+        "run_id": "attempt-0"
+      }
+    },
+    {
+      "semantic": {
+        "schema": "v4.release/1",
+        "lock_digest": "289d12c8f930ab5150f0af29c9c7ca092add1186342a3e6252e045aae9141b96",
+        "contract_digest": "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79",
+        "scoring_digest": "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454",
+        "policy_digest": "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987",
+        "capability_digest": "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9",
+        "special_cases_digest": "8057a4c427b89782dfc885280835d8cd180e31f97ce468dcc6af84c6b357d311",
+        "calibration_digest": null,
+        "roots": [
+          {
+            "role": "D",
+            "node_key": "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d"
+          },
+          {
+            "role": "E",
+            "node_key": "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b"
+          },
+          {
+            "role": "L",
+            "node_key": "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d"
+          },
+          {
+            "role": "N",
+            "node_key": "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea"
+          },
+          {
+            "role": "O",
+            "node_key": "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e"
+          },
+          {
+            "role": "R",
+            "node_key": "c0e81bab4a28debaa0da4e7920db3b5e5f954ff81bec5d7c71ac89b36805518e"
+          },
+          {
+            "role": "S",
+            "node_key": "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767"
+          },
+          {
+            "role": "U",
+            "node_key": "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb"
+          }
+        ],
+        "outputs": [
+          {
+            "role": "capabilities",
+            "schema_digest": "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75",
+            "semantic_sha256": "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073",
+            "row_count": 1
+          },
+          {
+            "role": "directory",
+            "schema_digest": "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a",
+            "semantic_sha256": "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112",
+            "row_count": 1
+          },
+          {
+            "role": "lineage",
+            "schema_digest": "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc",
+            "semantic_sha256": "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931",
+            "row_count": 1
+          },
+          {
+            "role": "notices",
+            "schema_digest": "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f",
+            "semantic_sha256": "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227",
+            "row_count": 1
+          },
+          {
+            "role": "street",
+            "schema_digest": "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445",
+            "semantic_sha256": "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd",
+            "row_count": 0
+          }
+        ]
+      },
+      "execution": {
+        "storage_root": "fixture-location-1",
+        "retrieved_utc": "2026-12-18T20:01:00Z",
+        "worker_count": 2,
+        "run_id": "attempt-1"
+      }
+    }
+  ],
+  "execution_identity": "1e93eb44684bb87712561d24bb5e3163925b7356f6132b6d62a066ad4c8fdb6e",
+  "collision": {
+    "left": "0123456789abcdef012345670000000000000000000000000000000000000000",
+    "right": "0123456789abcdef012345671111111111111111111111111111111111111111",
+    "expected_code": "dataset_version_collision"
+  },
+  "synthetic_reference_preimages": {
+    "0973c180cef49dd3d05bc9580925a5ce32bbc80b5d9eb236589e5fb5063aa2f9": "C0 synthetic reference: synthetic evaluation",
+    "0b3b3bdf6e74f93b02af6932949838fcde21f0fc0ebb08d6cecbb29ecc1dc87d": "C0 synthetic reference: fixture parser",
+    "0c0f4e394e2a021ba1dd673a12e10f8b0fdabc562d593111ca0e2ecf6083e668": "C0 synthetic reference: Unicode 17.0.0 fixture implementation",
+    "11750acdc485d8b4d8a1361ca5e6634b0bc5e997958b7c3e859c5fe17a481987": "C0 synthetic reference: fixture-only policy",
+    "274c1fb3ec3db3ce00c15c8852e5f32a226962ff1b3b97b38e15a776807db112": "C0 synthetic reference: directory unchanged output",
+    "2c96093c2ea2e5452547c4a5fbada22c8d6f8a6bf187919db8f6d458d0c4fa75": "C0 synthetic reference: capabilities schema",
+    "2d97f338a081653c8ce5baf090b76271418b1857610a638e4aa7328d3c08b2b4": "C0 synthetic reference: ranking rights slice",
+    "312ee9c7a89f6a7963b23ce1f1438c30bfcbd47a6da9b8de885450bfb0d49227": "C0 synthetic reference: notices unchanged output",
+    "314b33ca3c2739af20912e4c8d8761d588404f492bc686b2b126c611a1fb817d": "C0 synthetic reference: L node",
+    "316ce4a2daf81ada1b73701fbacc0f6bcfa5e4d194dd045bd081b8e458af165d": "C0 synthetic reference: current fixture permission evaluation",
+    "349617b12acb6fc655b1ee483bc52b1a9e386b3499e09071cf0ef17677c5749c": "C0 synthetic reference: L depends on revised R",
+    "3b6287da0d08160f208bafcbc428f349811fda43148e0ec0eb198d0e4b8cd4c9": "C0 synthetic reference: fixture capabilities",
+    "3c21f1d5ef14fb3d9cfac7fd395544c63fa3942b48b2a9baa80a45b5723ab4cb": "C0 synthetic reference: U node",
+    "41bae9a3971f27e00a0ce76e5a56b2dfe2be470e1519498cbcef89d4724e50a5": "C0 synthetic reference: ranked schema",
+    "451b13559d44003866c186c768a71bbb28ffcb1b1d5ad433d6c02eb2a7def931": "C0 synthetic reference: lineage unchanged output",
+    "5028fde7e046c0d533926c351deb913fab912a96384b2283c846573e505f1ff0": "C0 synthetic reference: fixture config",
+    "539b60d9da5377a58bc398484be0705104ced01673f467edd58ce4b69acab767": "C0 synthetic reference: S node",
+    "5e86b36b060488bdbbc28a8fbaf497783ee1ed208e730b6272b22707873aa50e": "C0 synthetic reference: O node",
+    "7eac6a29ae191c298f047428654fb90b5516505573d35d027a4de9de004f1454": "C0 synthetic reference: ranking v1",
+    "83b33d74c0dffb8a2a3290a7ea2a1daafd6a8bf362bdac14b8a9d10dadfcc11a": "C0 synthetic reference: directory schema",
+    "847b1489136450749e42364427a8265e5cdc05ede83c5d146eb6e2ef4fbdbd9c": "C0 synthetic reference: synthetic strata",
+    "87d7d59efc4dd67b9aeca6e123db458ca6afa1bf3b230d95ac46b43cb908d496": "C0 synthetic reference: fixture mapping",
+    "8b78efc0dd58555565799b3e9bc76d5a78e2bd96905fa202b562b69dc2aa7073": "C0 synthetic reference: capabilities unchanged output",
+    "92f1ade9b50300d25ef2b85a62f02552e41a43a8ed8960a7198c922ff23c2c79": "C0 synthetic reference: C0 contract fixture",
+    "932ec93fd2c7c7cbe1438053082fcc395244440a1ecaa875fd96d9fc6d970e3d": "C0 synthetic reference: L depends on certified R",
+    "9433fbdb83898eb31adade84b417a5b847d7d809aa7ebd3cc74d9bf594083e71": "C0 synthetic reference: rank code v1",
+    "a838faf4b2c1423e40dba17bfb4d5d97bb1ea2024591fe2970ae8720cb68e0c7": "C0 synthetic reference: checks code and results",
+    "b53e1a6b290fb050a2450e3e1b21d4655b635a862a6ccf4c2a8905797babc2cc": "C0 synthetic reference: lineage schema",
+    "b6ec9ca056833f17636bf7b826f648a8e4aa0f4e8c244b1e40f3b87b93233a7b": "C0 synthetic reference: E node",
+    "bcc048f8c3575d9297a292b425a35e0ed8a53388e7ea03ceaa8a286e3ace783d": "C0 synthetic reference: D node",
+    "c1c49a55a86dd8840c122e93c04037b81fdadde31711ecb9cef401e84f381820": "C0 synthetic reference: labelled seal",
+    "c2732044563da38252c7d64f97e18d6405415be905ae05f9a7b8313134098e6a": "C0 synthetic reference: fixture local grant",
+    "c5da24de99dff2800a8828ebb631999305f1359a38bbd267196b124a385c2efd": "C0 synthetic reference: street unchanged output",
+    "c6f1ac8f4e5d3ec6cc2318bb106e345372a6dcec83744fa2a67ce832040d4b0a": "C0 synthetic reference: GB selected fields",
+    "ce3c2a0f4eb607a70a32a6681265e8a066256974855d5e8545f6a8e666e44a36": "C0 synthetic reference: fixture scope",
+    "d8717be7a1bd2d575ebde50623ea13356cab2043f5574df5bc7b85245253cf98": "C0 synthetic reference: predecision basis",
+    "da377791de9501bdf1a51f2e815cecfd00df08cd46d471ebeef3f943880c9445": "C0 synthetic reference: street schema",
+    "e5ab2e7f925dece8f7113707977f3b23d62e9282b71fd31b1b6f499f19b66f0b": "C0 synthetic reference: rank code v2 unchanged rows",
+    "e981bc851962a67f55ecd3010209b9aeac86efcf9dba75ab034c68d273f851da": "C0 synthetic reference: synthetic population",
+    "f69973c8191ec08fc2ef10ad6322eb3a670a36b2829cdc3832c4d0e3fc1a62ea": "C0 synthetic reference: N node",
+    "fedc6fff6f690bde20f555df825bb207c1d9b1edc6e26b8499e84c01f6c2665f": "C0 synthetic reference: notices schema",
+    "cf894c7100df738988df5f209546bb0a1cbdc46fe717ed2e32f0c335c47bf56d": "UPRN,PCDS\n"
+  },
+  "invalid_relations": [
+    {
+      "id": "descending_schema",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "desc",
+            "nulls": "last"
+          }
+        ]
+      },
+      "rows": [
+        [
+          10,
+          null,
+          null
+        ],
+        [
+          2,
+          "Café",
+          "20.000"
+        ]
+      ]
+    },
+    {
+      "id": "nullable_sort_key",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": true
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "asc",
+            "nulls": "last"
+          }
+        ]
+      },
+      "rows": [
+        [
+          10,
+          null,
+          null
+        ],
+        [
+          2,
+          "Café",
+          "20.000"
+        ]
+      ]
+    },
+    {
+      "id": "nulls_first_unsupported",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "asc",
+            "nulls": "first"
+          }
+        ]
+      },
+      "rows": [
+        [
+          10,
+          null,
+          null
+        ],
+        [
+          2,
+          "Café",
+          "20.000"
+        ]
+      ]
+    },
+    {
+      "id": "duplicate_row_key",
+      "schema": {
+        "schema": "v4.relation-schema/1",
+        "name": "c0.test_rows",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int64",
+            "nullable": false
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "nullable": true
+          },
+          {
+            "name": "distance_m",
+            "type": "decimal:3",
+            "nullable": true
+          }
+        ],
+        "order_by": [
+          {
+            "field": "id",
+            "direction": "asc",
+            "nulls": "last"
+          }
+        ]
+      },
+      "rows": [
+        [
+          2,
+          "One",
+          "1.000"
+        ],
+        [
+          2,
+          "Two",
+          "2.000"
+        ]
+      ]
+    }
+  ]
+}

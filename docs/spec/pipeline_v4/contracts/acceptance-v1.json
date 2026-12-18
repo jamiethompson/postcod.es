@@ -1,0 +1,1065 @@
+{
+  "schema": "v4.acceptance/1",
+  "note": "Invented fixtures. Resolver is an abstract complete-domain oracle; complete national flags here confer no publishable fixture capability. Pipeline gate entries are future CLI/DB assertions, not executed by the offline checker.",
+  "resolver": [
+    {
+      "input": "LN1! 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "malformed",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "BT1! 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "malformed_bt",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "ＬN1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "non_ascii",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "LN1\t1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "control",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "                          LN1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "too_long",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "BT1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "forbidden_fixture_only": "must never read"
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "bt_present",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unsupported",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "unsupported_territory"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "BT1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "bt_absent",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unsupported",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "unsupported_territory"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "BT1 1AA",
+      "available": false,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "bt_unavailable",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unsupported",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "unsupported_territory"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "complete_unknown",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unknown",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "not_in_release"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": true,
+      "directory": "supported",
+      "completeness": "incomplete",
+      "absence_claims": false,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "incomplete_region",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "incomplete",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "incomplete_coverage"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": false,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "fixture_absence",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "incomplete",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "incomplete_coverage"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": false,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "unavailable_release",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unavailable",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "lookup_unavailable"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": true,
+      "directory": "disabled",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "disabled_domain",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unsupported",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "unsupported_territory"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "LN1 1AZ",
+      "available": true,
+      "directory": "supported",
+      "completeness": "unavailable",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "unavailable_directory",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unavailable",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "lookup_unavailable"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0
+    },
+    {
+      "input": "GIR 0AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "gir_unknown",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "unknown",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "not_in_release"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "GY1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "GY1 1AA",
+        "directory_status": "active",
+        "territory": "GG",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "island_gy",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "GY1 1AA",
+        "directory_status": "active",
+        "territory": "GG",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "JE1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "JE1 1AA",
+        "directory_status": "active",
+        "territory": "JE",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "island_je",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "JE1 1AA",
+        "directory_status": "active",
+        "territory": "JE",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "IM1 1AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "IM1 1AA",
+        "directory_status": "active",
+        "territory": "IM",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "island_im",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "IM1 1AA",
+        "directory_status": "active",
+        "territory": "IM",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "status_only"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "LN1 1AG",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "LN1 1AG",
+        "directory_status": "terminated",
+        "territory": "ENG",
+        "street_state": "not_applicable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "retired"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "terminated",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "LN1 1AG",
+        "directory_status": "terminated",
+        "territory": "ENG",
+        "street_state": "not_applicable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "retired"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "ln11ae",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "LN1 1AE",
+        "directory_status": "active",
+        "territory": "ENG",
+        "street_state": "insufficient",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "insufficient_evidence"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "active_no_link",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "LN1 1AE",
+        "directory_status": "active",
+        "territory": "ENG",
+        "street_state": "insufficient",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "insufficient_evidence"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "LN1 1AB",
+      "available": true,
+      "directory": "supported",
+      "completeness": "incomplete",
+      "absence_claims": false,
+      "row": {
+        "postcode": "LN1 1AB",
+        "directory_status": "active",
+        "territory": "ENG",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "incomplete_coverage"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "found_incomplete_evidence",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "LN1 1AB",
+        "directory_status": "active",
+        "territory": "ENG",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "incomplete_coverage"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": "GIR 0AA",
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": {
+        "postcode": "GIR 0AA",
+        "directory_status": "active",
+        "territory": "SPECIAL",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "review_required",
+          "status_only"
+        ]
+      },
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "gir_syntax_only",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "available",
+        "postcode": "GIR 0AA",
+        "directory_status": "active",
+        "territory": "SPECIAL",
+        "street_state": "unavailable",
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "review_required",
+          "status_only"
+        ],
+        "dataset_version": "v4_1e93eb44684bb87712561d24"
+      },
+      "expected_membership_queries": 1
+    },
+    {
+      "input": null,
+      "available": true,
+      "directory": "supported",
+      "completeness": "complete",
+      "absence_claims": true,
+      "row": null,
+      "dataset_version": "v4_1e93eb44684bb87712561d24",
+      "id": "invalid_surrogate",
+      "expected": {
+        "schema": "v4.resolution/1",
+        "result": "invalid_format",
+        "postcode": null,
+        "directory_status": null,
+        "territory": null,
+        "street_state": null,
+        "decision": "manual",
+        "streets": [],
+        "reason_codes": [
+          "invalid_format"
+        ],
+        "dataset_version": null
+      },
+      "expected_membership_queries": 0,
+      "input_codepoints": [
+        55296
+      ]
+    }
+  ],
+  "pipeline_gates": [
+    {
+      "id": "denied_intake",
+      "milestone": "M1/M2",
+      "stage": "P",
+      "command": "ingest",
+      "setup": "Otherwise valid complete lab fixture; one required grant decision deny before opening bytes.",
+      "code": "grant_denied",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "unknown_rights",
+      "milestone": "M1/M2",
+      "stage": "P",
+      "command": "ingest",
+      "setup": "Otherwise valid lab fixture; required grant review and no acquisition permission.",
+      "code": "grant_review_required",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "expired_intake",
+      "milestone": "M1/M2",
+      "stage": "P",
+      "command": "ingest",
+      "setup": "Otherwise valid complete lab fixture; operation clock equals exclusive grant valid_until.",
+      "code": "grant_expired",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "wrong_purpose",
+      "milestone": "M1/M2",
+      "stage": "P",
+      "command": "ingest",
+      "setup": "In-date lab grant permits evaluation only; candidate requires derivation.",
+      "code": "grant_scope_mismatch",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "revoked_reuse",
+      "milestone": "M6/M7",
+      "stage": "reuse/P",
+      "command": "build",
+      "setup": "Previously valid cached node; revoke one influencing grant, including losing evidence.",
+      "code": "grant_revoked",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "bt_country_poison",
+      "milestone": "M2/M3",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Authorized synthetic mixed intake; BT key with English country; all prior grants/digests/schema checks pass.",
+      "code": "territory_prefix_country_conflict",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "ni_country_poison",
+      "milestone": "M2/M3",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Authorized synthetic mixed intake; non-BT key with NI country.",
+      "code": "territory_prefix_country_conflict",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "island_country_poison",
+      "milestone": "M2/M3",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Authorized JE fixture key with M83000003 country.",
+      "code": "territory_prefix_country_conflict",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "unknown_country",
+      "milestone": "M3",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Known schema with unknown source country token; no GB default.",
+      "code": "territory_country_unknown",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "raw_corruption",
+      "milestone": "M1/M2",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Modify member bytes while preserving path, size and timestamp; all grants allowed.",
+      "code": "input_digest_mismatch",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "missing_required_part",
+      "milestone": "M1/M2",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Locked roster requires two permitted NSUL parts; one absent.",
+      "code": "required_part_missing",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "wrong_crs",
+      "milestone": "M3",
+      "stage": "I",
+      "command": "ingest",
+      "setup": "Otherwise valid geometry schema declares incompatible CRS against locked adapter; do not relabel.",
+      "code": "crs_mismatch",
+      "exit": 2,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "cached_corruption",
+      "milestone": "M6",
+      "stage": "reuse/integrity",
+      "command": "verify",
+      "setup": "Sealed eligible lab candidate with exactly one corrupted cached object; current grants remain valid.",
+      "code": "cache_integrity_mismatch",
+      "exit": 4,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "incomplete_evidence",
+      "milestone": "M6",
+      "stage": "V",
+      "command": "verify",
+      "setup": "Otherwise valid national-shaped lab candidate lacks regional search-envelope closure; no fixture target gate invoked.",
+      "code": "coverage_incomplete",
+      "exit": 4,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "changed_same_key",
+      "milestone": "M1/M6",
+      "stage": "sealed replay",
+      "command": "build",
+      "setup": "Recompute identical node key into attempt-private rows differing from sealed logical rows; no input/grant change.",
+      "code": "determinism_incident",
+      "exit": 4,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "certificate_mismatch",
+      "milestone": "M5/M6",
+      "stage": "R",
+      "command": "build",
+      "setup": "Prefill-enabled lab policy with otherwise authentic certificate for a different predecision basis.",
+      "code": "calibration_invalid",
+      "exit": 4,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "suffix_collision",
+      "milestone": "M7",
+      "stage": "A",
+      "command": "publish",
+      "setup": "Inject registry fixture IDs with equal 24-hex prefix and different full digests; other activation gates satisfied.",
+      "code": "dataset_version_collision",
+      "exit": 4,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "fixture_target",
+      "milestone": "M7",
+      "stage": "A",
+      "command": "publish",
+      "setup": "Fully verified fixture candidate requests production-shaped target in disposable test configuration.",
+      "code": "target_scope_forbidden",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "expired_activation",
+      "milestone": "M7",
+      "stage": "A/P",
+      "command": "publish",
+      "setup": "Eligible lab release expires grant after verification, before activation; all target/scope checks otherwise pass.",
+      "code": "grant_expired",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "revoked_restore",
+      "milestone": "M7",
+      "stage": "A/P",
+      "command": "rollback",
+      "setup": "Retained verified predecessor depends on newly revoked grant; active release remains safe.",
+      "code": "grant_revoked",
+      "exit": 3,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    },
+    {
+      "id": "stale_active",
+      "milestone": "M7",
+      "stage": "A",
+      "command": "publish",
+      "setup": "Valid candidate and grants; expect-current differs from locked pointer.",
+      "code": "active_release_changed",
+      "exit": 6,
+      "active_change": false,
+      "retention": "Retain lawful immutable synthetic originals and sanitized receipt; no output from failed stage.",
+      "redaction": "Only code, stage and permitted source role; no record values, postcode, UPRN, credentials or source dump."
+    }
+  ],
+  "matching": [
+    {
+      "id": "original_aa",
+      "scores": [
+        13,
+        1
+      ],
+      "property_total": 14,
+      "unresolved": 0,
+      "shares": [
+        "0.9286",
+        "0.0714"
+      ],
+      "material": false,
+      "state": "ambiguous",
+      "decision": "offer",
+      "confidence": [
+        "medium",
+        "medium"
+      ],
+      "reason_codes": [
+        "multiple_streets"
+      ]
+    },
+    {
+      "id": "conflict_aa",
+      "scores": [
+        12,
+        1
+      ],
+      "property_total": 14,
+      "unresolved": 1,
+      "shares": [
+        "0.9231",
+        "0.0769"
+      ],
+      "material": true,
+      "state": "ambiguous",
+      "decision": "offer",
+      "confidence": [
+        "medium",
+        "medium"
+      ],
+      "reason_codes": [
+        "conflicting_evidence",
+        "multiple_streets"
+      ]
+    },
+    {
+      "id": "missing_link_ab",
+      "scores": [
+        2
+      ],
+      "property_total": 3,
+      "unresolved": 1,
+      "shares": [
+        "1.0000"
+      ],
+      "material": false,
+      "state": "suggested",
+      "decision": "offer",
+      "confidence": [
+        "medium"
+      ],
+      "reason_codes": [
+        "insufficient_evidence"
+      ]
+    },
+    {
+      "id": "conflicting_link_ab",
+      "scores": [
+        2
+      ],
+      "property_total": 3,
+      "unresolved": 1,
+      "shares": [
+        "1.0000"
+      ],
+      "material": true,
+      "state": "ambiguous",
+      "decision": "offer",
+      "confidence": [
+        "medium"
+      ],
+      "reason_codes": [
+        "conflicting_evidence"
+      ]
+    },
+    {
+      "id": "uncertain_lifetime_ab",
+      "scores": [
+        2
+      ],
+      "property_total": 3,
+      "unresolved": 1,
+      "shares": [
+        "1.0000"
+      ],
+      "material": true,
+      "state": "ambiguous",
+      "decision": "offer",
+      "confidence": [
+        "medium"
+      ],
+      "reason_codes": [
+        "review_required"
+      ]
+    },
+    {
+      "id": "clear_ab",
+      "scores": [
+        3
+      ],
+      "property_total": 3,
+      "unresolved": 0,
+      "shares": [
+        "1.0000"
+      ],
+      "material": false,
+      "state": "suggested",
+      "decision": "offer",
+      "confidence": [
+        "medium"
+      ],
+      "reason_codes": []
+    },
+    {
+      "id": "three_tie_an",
+      "scores": [
+        1,
+        1,
+        1
+      ],
+      "property_total": 3,
+      "unresolved": 0,
+      "shares": [
+        "0.3334",
+        "0.3333",
+        "0.3333"
+      ],
+      "material": false,
+      "state": "ambiguous",
+      "decision": "offer",
+      "confidence": [
+        "medium",
+        "medium",
+        "medium"
+      ],
+      "reason_codes": [
+        "multiple_streets"
+      ]
+    }
+  ]
+}
