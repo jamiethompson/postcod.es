@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 169, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 108, in main
+    result = run_build(
+        conn,
+    ...<2 lines>...
+        resume=args.resume,
+    )
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 4276, in run_build
+    row_count_summary = handler(conn, build_run_id, source_runs)
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 2321, in _pass_0b_stage_normalisation
+    road_count, postcode_count, duplicate_postcode_keys, family_counts = _populate_stage_open_names(
+                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        conn, build_run_id, ingest_run_id, field_map, required_fields
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 1557, in _populate_stage_open_names
+    road_inserted += _flush_stage_batch(conn, road_insert_sql, road_payload)
+                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 897, in _flush_stage_batch
+    inserted = _schema_insert_rows(conn, query, payload)
+  File "<LAB>/src/pipeline/src/pipeline/build/workflows.py", line 886, in _schema_insert_rows
+    cur.executemany(query, rows)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "<VENV>/lib/python3.14/site-packages/psycopg/cursor.py", line 148, in executemany
+    raise ex.with_traceback(None)
+psycopg.errors.IndeterminateDatatype: could not determine data type of parameter $10

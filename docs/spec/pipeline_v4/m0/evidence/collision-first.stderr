@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 169, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "<LAB>/src/pipeline/src/pipeline/cli.py", line 68, in main
+    applied = apply_migrations(args.dsn, migrations_dir())
+  File "<LAB>/src/pipeline/src/pipeline/db/migrations.py", line 63, in apply_migrations
+    cur.execute(
+    ~~~~~~~~~~~^
+        "INSERT INTO meta.schema_migration (version) VALUES (%s)",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        (migration.version,),
+        ^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "<VENV>/lib/python3.14/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "schema_migration_pkey"
+DETAIL:  Key (version)=(0019) already exists.

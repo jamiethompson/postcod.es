@@ -1,0 +1,136 @@
+{
+  "kind": "python_only_alias_experiment",
+  "schema": 1,
+  "reference_revision": "42a12f7adfa1141664b3cd34dc2ec313d816ae8e",
+  "started_at_utc": "2026-12-18T21:07:13.762915+00:00",
+  "checkout": "cbe6b6095b7821b44f2573bd124fd55c3516cba1",
+  "workflow_sha256": "beae6d5bba4c978a7ff0ed77c1c9b08e0b236f05c9748eb69c27d62d916ff091",
+  "mapping_sha256": "58873a1df2ab99373868dc95ccfd33fb280b43132a99a155f9dbe810e67fbd02",
+  "python": "3.14.3",
+  "platform": "macOS-26.1-arm64-arm-64bit-Mach-O",
+  "trials_per_arm": 5,
+  "warmups_per_arm": 1,
+  "included": "Python transforms, function-internal config reads, in-memory iteration and batch collection; fresh alias cache each call",
+  "excluded": "Database, SQL execution, source validation, disk import, network, national processing; source mapping/corpus load and tuple comparison/hash outside timer",
+  "load_control": "OS caches and other machine activity uncontrolled; concurrent lab work may affect timings",
+  "results": [
+    {
+      "source": "os_open_names",
+      "input_rows": 100000,
+      "orders": [
+        [
+          "v3",
+          "alias_cache"
+        ],
+        [
+          "alias_cache",
+          "v3"
+        ],
+        [
+          "v3",
+          "alias_cache"
+        ],
+        [
+          "alias_cache",
+          "v3"
+        ],
+        [
+          "v3",
+          "alias_cache"
+        ]
+      ],
+      "wall_seconds": {
+        "v3": [
+          1.2895048330537975,
+          1.2648188748862594,
+          1.261540750041604,
+          1.272490374976769,
+          1.2717654169537127
+        ],
+        "alias_cache": [
+          0.4486081248614937,
+          0.44534641690552235,
+          0.4488604578655213,
+          0.45703508285805583,
+          0.4567729579284787
+        ]
+      },
+      "median_seconds": {
+        "v3": 1.2717654169537127,
+        "alias_cache": 0.4488604578655213
+      },
+      "range_seconds": {
+        "v3": [
+          1.261540750041604,
+          1.2895048330537975
+        ],
+        "alias_cache": [
+          0.44534641690552235,
+          0.45703508285805583
+        ]
+      },
+      "all_full_tuples_equal": true,
+      "output_sha256": "a728e4f26d4ad98dba10f15da59018317e3d9c372f5747b25961b87be5a289ba",
+      "output_rows": 100000
+    },
+    {
+      "source": "onspd",
+      "input_rows": 100000,
+      "orders": [
+        [
+          "v3",
+          "alias_cache"
+        ],
+        [
+          "alias_cache",
+          "v3"
+        ],
+        [
+          "v3",
+          "alias_cache"
+        ],
+        [
+          "alias_cache",
+          "v3"
+        ],
+        [
+          "v3",
+          "alias_cache"
+        ]
+      ],
+      "wall_seconds": {
+        "v3": [
+          0.5774077919777483,
+          0.6484829999972135,
+          0.6044312501326203,
+          0.5728928749449551,
+          0.5928163330536336
+        ],
+        "alias_cache": [
+          0.30157012515701354,
+          0.3193046669475734,
+          0.2571708338800818,
+          0.2984003331512213,
+          0.28732499992474914
+        ]
+      },
+      "median_seconds": {
+        "v3": 0.5928163330536336,
+        "alias_cache": 0.2984003331512213
+      },
+      "range_seconds": {
+        "v3": [
+          0.5728928749449551,
+          0.6484829999972135
+        ],
+        "alias_cache": [
+          0.2571708338800818,
+          0.3193046669475734
+        ]
+      },
+      "all_full_tuples_equal": true,
+      "output_sha256": "b1c9a1c8db52cbfa18c9fb4cd8c77982acfe2510a1c043b909a36848690720be",
+      "output_rows": 100000
+    }
+  ]
+}

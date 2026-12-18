@@ -1,0 +1,51 @@
+[
+  {
+    "bytes": 30,
+    "path": "data/source_files/v3_smoke/nsul.csv",
+    "rows": 1,
+    "sha256": "430ef8e55d638274af125d86b7d1a0502b5f67ce19ee143aa502ca856751f7fb",
+    "source": "nsul"
+  },
+  {
+    "bytes": 186,
+    "path": "data/source_files/v3_smoke/onspd.csv",
+    "rows": 1,
+    "sha256": "c255cdcf57adb5f5531c0622d0bda81cb4166ccddd7b41f148737a752279fb8b",
+    "source": "onspd"
+  },
+  {
+    "bytes": 84,
+    "path": "data/source_files/v3_smoke/os_open_lids.csv",
+    "rows": 2,
+    "sha256": "bc31799d901c014741b671578b26344cc4b7008e5264926eac0a667de1eaa78f",
+    "source": "os_open_lids"
+  },
+  {
+    "bytes": 706,
+    "path": "data/source_files/v3_smoke/os_open_names.csv",
+    "rows": 2,
+    "sha256": "649dacb78d5b35abac3c02a35f61674d9ac1353bdac83857f79e0291449920f5",
+    "source": "os_open_names"
+  },
+  {
+    "bytes": 95,
+    "path": "data/source_files/v3_smoke/os_open_roads.csv",
+    "rows": 1,
+    "sha256": "449935b3e8d6b4b0809c16bd2fb0630acd696a52e0745b902f81b465a6e4b39f",
+    "source": "os_open_roads"
+  },
+  {
+    "bytes": 30,
+    "path": "data/source_files/v3_smoke/os_open_uprn.csv",
+    "rows": 1,
+    "sha256": "430ef8e55d638274af125d86b7d1a0502b5f67ce19ee143aa502ca856751f7fb",
+    "source": "os_open_uprn"
+  },
+  {
+    "bytes": 83,
+    "path": "data/source_files/v3_smoke/os_open_usrn.csv",
+    "rows": 1,
+    "sha256": "c553c317971d3e0954aca7d022476bcc61db7fb93c5a70435b511ad59082ddcc",
+    "source": "os_open_usrn"
+  }
+]

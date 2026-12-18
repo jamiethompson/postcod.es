@@ -1,0 +1,618 @@
+[
+  {
+    "label": "pristine",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "result": {
+      "exit": 1,
+      "failure": [
+        "0b_stage_normalisation",
+        "could not determine data type of parameter $10"
+      ],
+      "imports": [
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "6137dc57-be5c-494e-803c-fce172e3a8d8",
+          "rows_loaded": 1,
+          "source_name": "nsul",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "312c7eea-b759-4e11-a7c9-23da6a02dc9d",
+          "rows_loaded": 1,
+          "source_name": "onspd",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "a9c76b2f-5886-4bdb-9fc2-9a17b5b91137",
+          "rows_loaded": 2,
+          "source_name": "os_open_lids",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "12b51ac0-d5c6-460e-9cf5-a87df4ec86b6",
+          "rows_loaded": 2,
+          "source_name": "os_open_names",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "02e5ee0e-0642-416c-8049-ef5d65707329",
+          "rows_loaded": 1,
+          "source_name": "os_open_roads",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "cc7e43e2-71d3-4abb-9a37-e6836ee1b661",
+          "rows_loaded": 1,
+          "source_name": "os_open_uprn",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "cfbc8277-94b8-4eac-a038-23e16b411905",
+          "rows_loaded": 1,
+          "source_name": "os_open_usrn",
+          "status": "ingested"
+        }
+      ],
+      "status": "failed"
+    },
+    "workflow_sha256": "beae6d5bba4c978a7ff0ed77c1c9b08e0b236f05c9748eb69c27d62d916ff091"
+  },
+  {
+    "label": "geometry",
+    "patch_sha256": "4d41ce83faf11c9d2f39cb64523a70ae7042a0aefaf5fdcd5d396fe1b06229e0",
+    "result": {
+      "exit": 1,
+      "failure": [
+        "5_gb_spatial_fallback",
+        "syntax error at or near \"FILTER\"\nLINE 3:                 COUNT(*)::bigint FILTER (WHERE name_quality_...\n                                         ^"
+      ],
+      "imports": [
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "75407ee7-8291-4a9a-af51-88f344331732",
+          "rows_loaded": 1,
+          "source_name": "nsul",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "5764cd23-031f-4f90-b27b-9914b0d83373",
+          "rows_loaded": 1,
+          "source_name": "onspd",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "73193ea1-429d-4cc9-8424-f6dcacc57b0d",
+          "rows_loaded": 2,
+          "source_name": "os_open_lids",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "7eb36db1-bd1e-480a-b78a-2f74d9900f38",
+          "rows_loaded": 2,
+          "source_name": "os_open_names",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "61cecf06-1533-4594-8d20-5b2fede28481",
+          "rows_loaded": 1,
+          "source_name": "os_open_roads",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "9383f759-8090-4d05-9d46-d83e91750c25",
+          "rows_loaded": 1,
+          "source_name": "os_open_uprn",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "4a2dc92d-2b5f-4e2c-907e-8ca5e2dfb4b3",
+          "rows_loaded": 1,
+          "source_name": "os_open_usrn",
+          "status": "ingested"
+        }
+      ],
+      "status": "failed"
+    },
+    "workflow_sha256": "19185cd13c36a6576240334795631d658c6c362bdc1c7eaf59dbbc2a4684e0fd"
+  },
+  {
+    "label": "filter",
+    "patch_sha256": "3a3f268dabf1fc8062308ee53f6b7b890c29bb6eed5f3c5ce6edb67a84b11ffa",
+    "result": {
+      "exit": 1,
+      "failure": [
+        "5_gb_spatial_fallback",
+        "could not determine data type of parameter $2"
+      ],
+      "imports": [
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "acfbae27-0123-44b7-b642-1a862c8d2125",
+          "rows_loaded": 1,
+          "source_name": "nsul",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "c608c40e-aad8-4a2c-ba56-2d43069bc084",
+          "rows_loaded": 1,
+          "source_name": "onspd",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "81f055bc-5c4f-4ffd-80d2-b7d668d4be68",
+          "rows_loaded": 2,
+          "source_name": "os_open_lids",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "199d5de3-a777-49df-befa-a8290de61e09",
+          "rows_loaded": 2,
+          "source_name": "os_open_names",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "f38b9770-e399-4625-b3f5-aabb34faafa0",
+          "rows_loaded": 1,
+          "source_name": "os_open_roads",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "75ec44bd-cf59-4393-94f1-dc40ed11f00a",
+          "rows_loaded": 1,
+          "source_name": "os_open_uprn",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "e5aa6ada-185f-4624-85e5-bf21876243b1",
+          "rows_loaded": 1,
+          "source_name": "os_open_usrn",
+          "status": "ingested"
+        }
+      ],
+      "status": "failed"
+    },
+    "workflow_sha256": "0f10967f357ad1824d681038c4f99acd967f1b863be70915126260fa9b40f103"
+  },
+  {
+    "label": "jsonb",
+    "patch_sha256": "c762e8708338ee0b7e46010e9e3ccdb3f3a1ed7c660006c449a6ea723069453b",
+    "result": {
+      "build": {
+        "build_run_id": "7bd6bbf5-b20a-4f5f-b73c-2a0e68a12a6d",
+        "dataset_version": "v3_4e1d03fd1939",
+        "message": "Build completed successfully",
+        "status": "built"
+      },
+      "candidates": [
+        [
+          "names_postcode_feature",
+          1
+        ],
+        [
+          "open_lids_toid_usrn",
+          1
+        ],
+        [
+          "uprn_usrn",
+          1
+        ]
+      ],
+      "canonical_hashes": [
+        [
+          "api_postcode_lookup",
+          1,
+          "81214a1883b78266c6bc04f9b3558d3dcd7697f52fd37b8d628b97db2e1c0242"
+        ],
+        [
+          "api_postcode_street_lookup",
+          2,
+          "41e8f1c16379dd9dbc6ea53bc2964c412e0a19ebf3aae35cd70bfe29f72dc7c4"
+        ],
+        [
+          "derived_postcode_streets_final",
+          2,
+          "54bf467e7be420b63a47d6b168d36e90f4334452d61d9058165738077587fe48"
+        ]
+      ],
+      "checkpoints": [
+        [
+          "0a_raw_ingest",
+          {
+            "nsul": 1,
+            "onspd": 1,
+            "os_open_lids": 2,
+            "os_open_names": 2,
+            "os_open_roads": 1,
+            "os_open_uprn": 1,
+            "os_open_usrn": 1
+          }
+        ],
+        [
+          "0b_stage_normalisation",
+          {
+            "qa.open_names_feature_family_row_counts.hydrography": 0,
+            "qa.open_names_feature_family_row_counts.landcover": 0,
+            "qa.open_names_feature_family_row_counts.landform": 0,
+            "qa.open_names_feature_family_row_counts.other": 0,
+            "qa.open_names_feature_family_row_counts.populated_place": 0,
+            "qa.open_names_feature_family_row_counts.transport_network": 0,
+            "qa.open_names_postcode_duplicate_keys": 0,
+            "stage.nsul_uprn_postcode": 1,
+            "stage.onspd_postcode": 1,
+            "stage.open_lids_relation_count": 2,
+            "stage.open_lids_toid_usrn": 1,
+            "stage.open_lids_uprn_usrn": 1,
+            "stage.open_names_hydrography": 0,
+            "stage.open_names_landcover": 0,
+            "stage.open_names_landform": 0,
+            "stage.open_names_other": 0,
+            "stage.open_names_populated_place": 0,
+            "stage.open_names_postcode_feature": 1,
+            "stage.open_names_road_feature": 1,
+            "stage.open_names_transport_network": 0,
+            "stage.open_roads_segment": 1,
+            "stage.streets_usrn_input": 1,
+            "stage.uprn_point": 1
+          }
+        ],
+        [
+          "1_onspd_backbone",
+          {
+            "core.postcodes": 1,
+            "core.postcodes_meta": 1,
+            "qa.open_names_postcode_distinct": 1,
+            "qa.open_names_postcode_rows": 1,
+            "qa.postcode_place_missing_count": 0,
+            "qa.postcode_place_populated_count": 1
+          }
+        ],
+        [
+          "2_gb_canonical_streets",
+          {
+            "core.streets_usrn": 1
+          }
+        ],
+        [
+          "3_open_names_candidates",
+          {
+            "derived.postcode_street_candidate_lineage": 1,
+            "derived.postcode_street_candidates_base": 1,
+            "derived.postcode_street_candidates_promoted": 1,
+            "qa.pass3_base_input_rows": 1,
+            "qa.pass3_skipped_no_open_names_rows": 0
+          }
+        ],
+        [
+          "4_uprn_reinforcement",
+          {
+            "derived.postcode_street_candidates_uprn_usrn": 1
+          }
+        ],
+        [
+          "5_gb_spatial_fallback",
+          {
+            "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+            "pass5_candidates_postal_plausible": 0,
+            "pass5_candidates_road_number": 0,
+            "pass5_ppd_match_exact_count": 0,
+            "pass5_ppd_match_none_count": 0,
+            "pass5_ppd_match_partial_count": 0,
+            "pass5_ppd_tie_break_applied_count": 0,
+            "pass5_ppd_tie_break_enabled": 0,
+            "pass5_road_number_only_wins": 0
+          }
+        ],
+        [
+          "6_ni_candidates",
+          {
+            "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+            "derived.postcode_street_candidates_spatial_dfi_highway": 0
+          }
+        ],
+        [
+          "7_ppd_gap_fill",
+          {
+            "derived.postcode_street_candidates_ppd": 0,
+            "internal.unit_index": 0
+          }
+        ],
+        [
+          "8_finalisation",
+          {
+            "api.postcode_lookup__v3_4e1d03fd1939": 1,
+            "api.postcode_street_lookup__v3_4e1d03fd1939": 2,
+            "derived.postcode_streets_final": 2,
+            "derived.postcode_streets_final_candidate": 3,
+            "derived.postcode_streets_final_source": 3
+          }
+        ]
+      ],
+      "database_versions": [
+        "PostgreSQL 18.2 (Homebrew) on aarch64-apple-darwin25.2.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit",
+        "POSTGIS=\"3.6.2 0\" [EXTENSION] PGSQL=\"180\" GEOS=\"3.14.1-CAPI-1.20.5\" PROJ=\"9.7.1 NETWORK_ENABLED=OFF URL_ENDPOINT=https://cdn.proj.org USER_WRITABLE_DIRECTORY=<PROJ_USER_DATA> DATABASE_PATH=<PROJ_DATABASE>\" (compiled against PROJ 9.7.1) LIBXML=\"2.15.1\" LIBJSON=\"0.18\" LIBPROTOBUF=\"1.5.2\" WAGYU=\"0.5.0 (Internal)\""
+      ],
+      "imports": [
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "bffc4132-fc34-47f7-94e4-a70b07ffb949",
+          "rows_loaded": 1,
+          "source_name": "nsul",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "38ee8049-3c19-46c1-9968-1554b60c8df8",
+          "rows_loaded": 1,
+          "source_name": "onspd",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "044eab95-84ad-4b73-a92a-00dff323f750",
+          "rows_loaded": 2,
+          "source_name": "os_open_lids",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "40c843df-f061-4d87-bb15-1658d509468e",
+          "rows_loaded": 2,
+          "source_name": "os_open_names",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "5392a21c-23e4-48fc-ad64-1cec8b3a1e92",
+          "rows_loaded": 1,
+          "source_name": "os_open_roads",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "55cd270e-d381-443a-ae30-d375e2ac6ddb",
+          "rows_loaded": 1,
+          "source_name": "os_open_uprn",
+          "status": "ingested"
+        },
+        {
+          "files_loaded": 1,
+          "ingest_run_id": "5a451290-8b88-4a5c-aa02-505388191fba",
+          "rows_loaded": 1,
+          "source_name": "os_open_usrn",
+          "status": "ingested"
+        }
+      ],
+      "outputs": {
+        "candidate_evidence": [
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "DOWNING STREET",
+            1000001,
+            "open_lids_toid_usrn",
+            "high",
+            "open_lids:toid_usrn:toid-001",
+            "os_open_lids",
+            "37544faf60efe1130a53c1fca9581a7dd5ef48e0694f1f709f2818d057983cba",
+            {
+              "toid": "toid-001",
+              "usrn": 1000001
+            }
+          ],
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "DOWNING STREET",
+            1000001,
+            "uprn_usrn",
+            "high",
+            "open_lids:uprn_usrn:1_uprns",
+            "os_open_lids",
+            "37544faf60efe1130a53c1fca9581a7dd5ef48e0694f1f709f2818d057983cba",
+            {
+              "uprn_count": 1
+            }
+          ],
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "DOWNING STREET",
+            null,
+            "names_postcode_feature",
+            "medium",
+            "open_names:feature:feature-001",
+            "os_open_names",
+            "ad574b7317c5320ea0b1a909a2960626cd72d9f0e6322bd8588c5ee09f2b7903",
+            {
+              "feature_id": "feature-001",
+              "feature_toid": "feature-001",
+              "related_toid": "toid-001",
+              "toid": "toid-001"
+            }
+          ]
+        ],
+        "final": [
+          [
+            "SW1A 1AA",
+            "DOWNING STREET",
+            null,
+            "medium",
+            "0.6000",
+            "0.2400"
+          ],
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            1000001,
+            "high",
+            "1.9000",
+            "0.7600"
+          ]
+        ],
+        "final_candidates": [
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "open_lids:uprn_usrn:1_uprns",
+            "uprn_usrn",
+            "os_open_lids",
+            2
+          ],
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "open_lids:toid_usrn:toid-001",
+            "open_lids_toid_usrn",
+            "os_open_lids",
+            1
+          ],
+          [
+            "SW1A 1AA",
+            "DOWNING STREET",
+            "open_names:feature:feature-001",
+            "names_postcode_feature",
+            "os_open_names",
+            1
+          ]
+        ],
+        "final_sources": [
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "os_open_lids",
+            "37544faf60efe1130a53c1fca9581a7dd5ef48e0694f1f709f2818d057983cba",
+            "open_lids_toid_usrn",
+            "0.9000"
+          ],
+          [
+            "SW1A 1AA",
+            "Downing Street",
+            "os_open_lids",
+            "37544faf60efe1130a53c1fca9581a7dd5ef48e0694f1f709f2818d057983cba",
+            "uprn_usrn",
+            "1.0000"
+          ],
+          [
+            "SW1A 1AA",
+            "DOWNING STREET",
+            "os_open_names",
+            "ad574b7317c5320ea0b1a909a2960626cd72d9f0e6322bd8588c5ee09f2b7903",
+            "names_postcode_feature",
+            "0.6000"
+          ]
+        ],
+        "postcode_lookup": [
+          {
+            "country_iso2": "GB",
+            "country_iso3": "GBR",
+            "county_unitary_name": "Greater London",
+            "county_unitary_toid": "county-1",
+            "county_unitary_type": "CeremonialCounty",
+            "district_borough_name": "Westminster",
+            "district_borough_toid": "district-1",
+            "district_borough_type": "MetropolitanBorough",
+            "easting": 529090,
+            "lat": 51.501009,
+            "lon": -0.141588,
+            "multi_street": true,
+            "northing": 179645,
+            "place": "London",
+            "place_toid": "populated-1",
+            "place_type": "city",
+            "postcode": "SW1A 1AA",
+            "region_name": "London",
+            "region_toid": "region-1",
+            "sources": [
+              "os_open_lids",
+              "os_open_names"
+            ],
+            "status": "active",
+            "street_enrichment_available": true,
+            "streets_json": [
+              {
+                "confidence": "high",
+                "name": "Downing Street",
+                "probability": 0.76,
+                "usrn": 1000001
+              },
+              {
+                "confidence": "medium",
+                "name": "DOWNING STREET",
+                "probability": 0.24,
+                "usrn": null
+              }
+            ],
+            "subdivision_code": null
+          }
+        ],
+        "postcode_street_lookup": [
+          {
+            "confidence": "high",
+            "frequency_score": 1.9,
+            "postcode": "SW1A 1AA",
+            "probability": 0.76,
+            "street_name": "Downing Street",
+            "usrn": 1000001
+          },
+          {
+            "confidence": "medium",
+            "frequency_score": 0.6,
+            "postcode": "SW1A 1AA",
+            "probability": 0.24,
+            "street_name": "DOWNING STREET",
+            "usrn": null
+          }
+        ],
+        "promotion_lineage": [
+          [
+            "SW1A 1AA",
+            "open_names:feature:feature-001",
+            "names_postcode_feature",
+            "open_lids:toid_usrn:toid-001",
+            "open_lids_toid_usrn",
+            "promotion_toid_usrn"
+          ]
+        ]
+      },
+      "publication_count": 0,
+      "semantic_hashes": {
+        "candidate_evidence": "5ec861fc7bc098a80aa1a06962efca89445e228abf887c8d8aa22f92b234e1e8",
+        "final": "54bf467e7be420b63a47d6b168d36e90f4334452d61d9058165738077587fe48",
+        "final_candidates": "b48adb63b60fb726e7b3ba24c39c2057d057eeb3c353c0a74f02c3a8f29b00cf",
+        "final_sources": "5db1646b678cf3a27d13795ad72980b89807970973eac202149fa09ef8228e64",
+        "postcode_lookup": "11e74a08000e07bda8f336d2a3f00648c880172820c12b49c1f91a7000de0b3e",
+        "postcode_street_lookup": "c59e941d4e47d0a08d1c6b7e5b8a664eb7255afb60ad9977c34645dc207a3bc3",
+        "promotion_lineage": "b23c88033881c3d52461871955bb96335ae775aa5bd354fb2b3d34283a4c689f"
+      },
+      "status": "verified",
+      "verify": {
+        "build_run_id": "7bd6bbf5-b20a-4f5f-b73c-2a0e68a12a6d",
+        "object_hashes": {
+          "api_postcode_lookup": "81214a1883b78266c6bc04f9b3558d3dcd7697f52fd37b8d628b97db2e1c0242",
+          "api_postcode_street_lookup": "41e8f1c16379dd9dbc6ea53bc2964c412e0a19ebf3aae35cd70bfe29f72dc7c4",
+          "derived_postcode_streets_final": "54bf467e7be420b63a47d6b168d36e90f4334452d61d9058165738077587fe48"
+        },
+        "status": "verified"
+      }
+    },
+    "workflow_sha256": "a9ce1a2c317bbe6bd9bd9bd7273e38e6f972efcfd52cfc182b1bfed7f0fa01ff"
+  }
+]

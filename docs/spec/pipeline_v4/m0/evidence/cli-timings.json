@@ -1,0 +1,1360 @@
+[
+  {
+    "driver_cpu_ns": 1007000,
+    "node": "clone",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:13.840895+00:00",
+    "wall_ns": 208549875
+  },
+  {
+    "driver_cpu_ns": 1048000,
+    "node": "checkout",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:14.049747+00:00",
+    "wall_ns": 27634250
+  },
+  {
+    "driver_cpu_ns": 1127000,
+    "node": "initdb",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:14.077670+00:00",
+    "wall_ns": 340940625
+  },
+  {
+    "driver_cpu_ns": 986000,
+    "node": "start",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:14.418988+00:00",
+    "wall_ns": 117622750
+  },
+  {
+    "driver_cpu_ns": 1346000,
+    "node": "create-collision",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:14.589745+00:00",
+    "wall_ns": 47488750
+  },
+  {
+    "driver_cpu_ns": 1164000,
+    "node": "collision-first",
+    "returncode": 1,
+    "started_at_utc": "2026-12-18T21:07:14.640391+00:00",
+    "wall_ns": 346725583
+  },
+  {
+    "driver_cpu_ns": 1282000,
+    "node": "collision-rerun",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.000547+00:00",
+    "wall_ns": 109958958
+  },
+  {
+    "driver_cpu_ns": 1106000,
+    "node": "create-expansion_only",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.128224+00:00",
+    "wall_ns": 35864167
+  },
+  {
+    "driver_cpu_ns": 1210000,
+    "node": "expansion_only-setup",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.168371+00:00",
+    "wall_ns": 307566542
+  },
+  {
+    "driver_cpu_ns": 1120000,
+    "node": "expansion_only-rerun",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.476424+00:00",
+    "wall_ns": 107118792
+  },
+  {
+    "driver_cpu_ns": 1054000,
+    "node": "create-usrn_only",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.600916+00:00",
+    "wall_ns": 41089666
+  },
+  {
+    "driver_cpu_ns": 1098000,
+    "node": "usrn_only-setup",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.646598+00:00",
+    "wall_ns": 306197084
+  },
+  {
+    "driver_cpu_ns": 1143000,
+    "node": "usrn_only-rerun",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:15.953205+00:00",
+    "wall_ns": 110734875
+  },
+  {
+    "driver_cpu_ns": 1119000,
+    "node": "create-fully_applied",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.078349+00:00",
+    "wall_ns": 36237500
+  },
+  {
+    "driver_cpu_ns": 1170000,
+    "node": "renamed-first",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.118955+00:00",
+    "wall_ns": 337735375
+  },
+  {
+    "driver_cpu_ns": 1347000,
+    "node": "renamed-second",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.459373+00:00",
+    "wall_ns": 104165041
+  },
+  {
+    "driver_cpu_ns": 1139000,
+    "node": "create-repair_0",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.582717+00:00",
+    "wall_ns": 41054292
+  },
+  {
+    "driver_cpu_ns": 1163000,
+    "node": "pristine-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.628217+00:00",
+    "wall_ns": 348627041
+  },
+  {
+    "driver_cpu_ns": 1192000,
+    "node": "pristine-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:16.977331+00:00",
+    "wall_ns": 119163333
+  },
+  {
+    "driver_cpu_ns": 1139000,
+    "node": "pristine-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.096914+00:00",
+    "wall_ns": 107098042
+  },
+  {
+    "driver_cpu_ns": 1125000,
+    "node": "pristine-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.204425+00:00",
+    "wall_ns": 106406792
+  },
+  {
+    "driver_cpu_ns": 1131000,
+    "node": "pristine-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.311221+00:00",
+    "wall_ns": 110704292
+  },
+  {
+    "driver_cpu_ns": 1216000,
+    "node": "pristine-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.422375+00:00",
+    "wall_ns": 112186333
+  },
+  {
+    "driver_cpu_ns": 1249000,
+    "node": "pristine-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.535052+00:00",
+    "wall_ns": 107677209
+  },
+  {
+    "driver_cpu_ns": 1170000,
+    "node": "pristine-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.643162+00:00",
+    "wall_ns": 106778584
+  },
+  {
+    "driver_cpu_ns": 1168000,
+    "node": "pristine-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:17.750413+00:00",
+    "wall_ns": 108592583
+  },
+  {
+    "driver_cpu_ns": 1204000,
+    "node": "pristine-build",
+    "returncode": 1,
+    "started_at_utc": "2026-12-18T21:07:17.859405+00:00",
+    "wall_ns": 139760375
+  },
+  {
+    "driver_cpu_ns": 1241000,
+    "node": "create-repair_1",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.007510+00:00",
+    "wall_ns": 39470500
+  },
+  {
+    "driver_cpu_ns": 1225000,
+    "node": "geometry-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.051901+00:00",
+    "wall_ns": 331189666
+  },
+  {
+    "driver_cpu_ns": 1422000,
+    "node": "geometry-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.383543+00:00",
+    "wall_ns": 124510041
+  },
+  {
+    "driver_cpu_ns": 1228000,
+    "node": "geometry-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.508542+00:00",
+    "wall_ns": 111057500
+  },
+  {
+    "driver_cpu_ns": 1153000,
+    "node": "geometry-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.620015+00:00",
+    "wall_ns": 110113208
+  },
+  {
+    "driver_cpu_ns": 1189000,
+    "node": "geometry-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.730554+00:00",
+    "wall_ns": 110114250
+  },
+  {
+    "driver_cpu_ns": 1179000,
+    "node": "geometry-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.841105+00:00",
+    "wall_ns": 110262125
+  },
+  {
+    "driver_cpu_ns": 1282000,
+    "node": "geometry-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:18.951852+00:00",
+    "wall_ns": 112024292
+  },
+  {
+    "driver_cpu_ns": 1198000,
+    "node": "geometry-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.064339+00:00",
+    "wall_ns": 108824750
+  },
+  {
+    "driver_cpu_ns": 1173000,
+    "node": "geometry-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.173677+00:00",
+    "wall_ns": 107423417
+  },
+  {
+    "driver_cpu_ns": 1187000,
+    "node": "geometry-build",
+    "returncode": 1,
+    "started_at_utc": "2026-12-18T21:07:19.281516+00:00",
+    "wall_ns": 157655875
+  },
+  {
+    "driver_cpu_ns": 1239000,
+    "node": "create-repair_2",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.448202+00:00",
+    "wall_ns": 45777083
+  },
+  {
+    "driver_cpu_ns": 1131000,
+    "node": "filter-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.498231+00:00",
+    "wall_ns": 315391667
+  },
+  {
+    "driver_cpu_ns": 1220000,
+    "node": "filter-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.814181+00:00",
+    "wall_ns": 119591084
+  },
+  {
+    "driver_cpu_ns": 1255000,
+    "node": "filter-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:19.934232+00:00",
+    "wall_ns": 110107833
+  },
+  {
+    "driver_cpu_ns": 1160000,
+    "node": "filter-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.044766+00:00",
+    "wall_ns": 108527250
+  },
+  {
+    "driver_cpu_ns": 1141000,
+    "node": "filter-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.153710+00:00",
+    "wall_ns": 107175167
+  },
+  {
+    "driver_cpu_ns": 1190000,
+    "node": "filter-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.261320+00:00",
+    "wall_ns": 107912041
+  },
+  {
+    "driver_cpu_ns": 1157000,
+    "node": "filter-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.369626+00:00",
+    "wall_ns": 111489167
+  },
+  {
+    "driver_cpu_ns": 1203000,
+    "node": "filter-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.481541+00:00",
+    "wall_ns": 111396583
+  },
+  {
+    "driver_cpu_ns": 1149000,
+    "node": "filter-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.593631+00:00",
+    "wall_ns": 106856250
+  },
+  {
+    "driver_cpu_ns": 1199000,
+    "node": "filter-build",
+    "returncode": 1,
+    "started_at_utc": "2026-12-18T21:07:20.700905+00:00",
+    "wall_ns": 158797208
+  },
+  {
+    "driver_cpu_ns": 1131000,
+    "node": "create-repair_3",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.868064+00:00",
+    "wall_ns": 88453250
+  },
+  {
+    "driver_cpu_ns": 1139000,
+    "node": "jsonb-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:20.961569+00:00",
+    "wall_ns": 431225917
+  },
+  {
+    "driver_cpu_ns": 1308000,
+    "node": "jsonb-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.393249+00:00",
+    "wall_ns": 128013417
+  },
+  {
+    "driver_cpu_ns": 1153000,
+    "node": "jsonb-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.521701+00:00",
+    "wall_ns": 111117125
+  },
+  {
+    "driver_cpu_ns": 1143000,
+    "node": "jsonb-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.633234+00:00",
+    "wall_ns": 107497209
+  },
+  {
+    "driver_cpu_ns": 1154000,
+    "node": "jsonb-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.741148+00:00",
+    "wall_ns": 108371625
+  },
+  {
+    "driver_cpu_ns": 1161000,
+    "node": "jsonb-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.849944+00:00",
+    "wall_ns": 113936000
+  },
+  {
+    "driver_cpu_ns": 1145000,
+    "node": "jsonb-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:21.964289+00:00",
+    "wall_ns": 115443708
+  },
+  {
+    "driver_cpu_ns": 1122000,
+    "node": "jsonb-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.080176+00:00",
+    "wall_ns": 107829708
+  },
+  {
+    "driver_cpu_ns": 1194000,
+    "node": "jsonb-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.188500+00:00",
+    "wall_ns": 108778042
+  },
+  {
+    "driver_cpu_ns": 1171000,
+    "node": "jsonb-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.297687+00:00",
+    "wall_ns": 168512250
+  },
+  {
+    "driver_cpu_ns": 1167000,
+    "node": "jsonb-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.466610+00:00",
+    "wall_ns": 113625041
+  },
+  {
+    "driver_cpu_ns": 1142000,
+    "node": "create-warmup",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.600204+00:00",
+    "wall_ns": 61220417
+  },
+  {
+    "driver_cpu_ns": 1128000,
+    "node": "warmup-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:22.666037+00:00",
+    "wall_ns": 376776792
+  },
+  {
+    "driver_cpu_ns": 1246000,
+    "node": "warmup-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.043305+00:00",
+    "wall_ns": 110634333
+  },
+  {
+    "driver_cpu_ns": 1142000,
+    "node": "warmup-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.154403+00:00",
+    "wall_ns": 110249042
+  },
+  {
+    "driver_cpu_ns": 1142000,
+    "node": "warmup-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.265119+00:00",
+    "wall_ns": 110658250
+  },
+  {
+    "driver_cpu_ns": 1168000,
+    "node": "warmup-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.376268+00:00",
+    "wall_ns": 113154083
+  },
+  {
+    "driver_cpu_ns": 1155000,
+    "node": "warmup-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.489925+00:00",
+    "wall_ns": 111822083
+  },
+  {
+    "driver_cpu_ns": 1114000,
+    "node": "warmup-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.602235+00:00",
+    "wall_ns": 108838958
+  },
+  {
+    "driver_cpu_ns": 1128000,
+    "node": "warmup-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.711565+00:00",
+    "wall_ns": 110704458
+  },
+  {
+    "driver_cpu_ns": 1166000,
+    "node": "warmup-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.822779+00:00",
+    "wall_ns": 118946375
+  },
+  {
+    "driver_cpu_ns": 1209000,
+    "node": "warmup-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:23.942204+00:00",
+    "wall_ns": 171383292
+  },
+  {
+    "driver_cpu_ns": 1113000,
+    "node": "warmup-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:24.114014+00:00",
+    "wall_ns": 111587750
+  },
+  {
+    "driver_cpu_ns": 1091000,
+    "node": "create-trial1_control",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:24.243049+00:00",
+    "wall_ns": 75300000
+  },
+  {
+    "driver_cpu_ns": 1212000,
+    "node": "trial1_control-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:24.323327+00:00",
+    "wall_ns": 524890375
+  },
+  {
+    "driver_cpu_ns": 1356000,
+    "node": "trial1_control-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:24.848632+00:00",
+    "wall_ns": 121707250
+  },
+  {
+    "driver_cpu_ns": 1203000,
+    "node": "trial1_control-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:24.970843+00:00",
+    "wall_ns": 114601584
+  },
+  {
+    "driver_cpu_ns": 1210000,
+    "node": "trial1_control-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.085921+00:00",
+    "wall_ns": 117645959
+  },
+  {
+    "driver_cpu_ns": 1174000,
+    "node": "trial1_control-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.204007+00:00",
+    "wall_ns": 111628500
+  },
+  {
+    "driver_cpu_ns": 1178000,
+    "node": "trial1_control-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.316090+00:00",
+    "wall_ns": 115211875
+  },
+  {
+    "driver_cpu_ns": 1154000,
+    "node": "trial1_control-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.431753+00:00",
+    "wall_ns": 125161542
+  },
+  {
+    "driver_cpu_ns": 1262000,
+    "node": "trial1_control-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.557350+00:00",
+    "wall_ns": 117470083
+  },
+  {
+    "driver_cpu_ns": 1389000,
+    "node": "trial1_control-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.675460+00:00",
+    "wall_ns": 113183584
+  },
+  {
+    "driver_cpu_ns": 1138000,
+    "node": "trial1_control-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.789078+00:00",
+    "wall_ns": 167752667
+  },
+  {
+    "driver_cpu_ns": 1295000,
+    "node": "trial1_control-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:25.957212+00:00",
+    "wall_ns": 123104250
+  },
+  {
+    "driver_cpu_ns": 1226000,
+    "node": "create-trial1_timed",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:26.099350+00:00",
+    "wall_ns": 68818792
+  },
+  {
+    "driver_cpu_ns": 1601000,
+    "node": "trial1_timed-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:26.173942+00:00",
+    "wall_ns": 581321375
+  },
+  {
+    "driver_cpu_ns": 2142000,
+    "node": "trial1_timed-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:26.755904+00:00",
+    "wall_ns": 156306041
+  },
+  {
+    "driver_cpu_ns": 1255000,
+    "node": "trial1_timed-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:26.912715+00:00",
+    "wall_ns": 120845417
+  },
+  {
+    "driver_cpu_ns": 1184000,
+    "node": "trial1_timed-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.034033+00:00",
+    "wall_ns": 112557208
+  },
+  {
+    "driver_cpu_ns": 1144000,
+    "node": "trial1_timed-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.147045+00:00",
+    "wall_ns": 113954209
+  },
+  {
+    "driver_cpu_ns": 1184000,
+    "node": "trial1_timed-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.261461+00:00",
+    "wall_ns": 119889291
+  },
+  {
+    "driver_cpu_ns": 1165000,
+    "node": "trial1_timed-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.381819+00:00",
+    "wall_ns": 112970208
+  },
+  {
+    "driver_cpu_ns": 1165000,
+    "node": "trial1_timed-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.495266+00:00",
+    "wall_ns": 114577834
+  },
+  {
+    "driver_cpu_ns": 1127000,
+    "node": "trial1_timed-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.610367+00:00",
+    "wall_ns": 112005625
+  },
+  {
+    "driver_cpu_ns": 1197000,
+    "node": "trial1_timed-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.722836+00:00",
+    "wall_ns": 171630250
+  },
+  {
+    "driver_cpu_ns": 1119000,
+    "node": "trial1_timed-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:27.894950+00:00",
+    "wall_ns": 113373417
+  },
+  {
+    "driver_cpu_ns": 1158000,
+    "node": "create-trial2_timed",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.026231+00:00",
+    "wall_ns": 50756333
+  },
+  {
+    "driver_cpu_ns": 1168000,
+    "node": "trial2_timed-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.081170+00:00",
+    "wall_ns": 491948208
+  },
+  {
+    "driver_cpu_ns": 1205000,
+    "node": "trial2_timed-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.573578+00:00",
+    "wall_ns": 122614458
+  },
+  {
+    "driver_cpu_ns": 1157000,
+    "node": "trial2_timed-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.696696+00:00",
+    "wall_ns": 107983167
+  },
+  {
+    "driver_cpu_ns": 1206000,
+    "node": "trial2_timed-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.805118+00:00",
+    "wall_ns": 111814250
+  },
+  {
+    "driver_cpu_ns": 1127000,
+    "node": "trial2_timed-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:28.917440+00:00",
+    "wall_ns": 116827542
+  },
+  {
+    "driver_cpu_ns": 1193000,
+    "node": "trial2_timed-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.034796+00:00",
+    "wall_ns": 112821500
+  },
+  {
+    "driver_cpu_ns": 1218000,
+    "node": "trial2_timed-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.148111+00:00",
+    "wall_ns": 115104709
+  },
+  {
+    "driver_cpu_ns": 1206000,
+    "node": "trial2_timed-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.263777+00:00",
+    "wall_ns": 113160750
+  },
+  {
+    "driver_cpu_ns": 1233000,
+    "node": "trial2_timed-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.377473+00:00",
+    "wall_ns": 113724708
+  },
+  {
+    "driver_cpu_ns": 1223000,
+    "node": "trial2_timed-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.491702+00:00",
+    "wall_ns": 181578750
+  },
+  {
+    "driver_cpu_ns": 1178000,
+    "node": "trial2_timed-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.673737+00:00",
+    "wall_ns": 119325792
+  },
+  {
+    "driver_cpu_ns": 1093000,
+    "node": "create-trial2_control",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.811619+00:00",
+    "wall_ns": 68623709
+  },
+  {
+    "driver_cpu_ns": 1149000,
+    "node": "trial2_control-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:29.884726+00:00",
+    "wall_ns": 402679125
+  },
+  {
+    "driver_cpu_ns": 1250000,
+    "node": "trial2_control-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.288223+00:00",
+    "wall_ns": 118108417
+  },
+  {
+    "driver_cpu_ns": 1186000,
+    "node": "trial2_control-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.406688+00:00",
+    "wall_ns": 118242416
+  },
+  {
+    "driver_cpu_ns": 1324000,
+    "node": "trial2_control-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.525404+00:00",
+    "wall_ns": 121784333
+  },
+  {
+    "driver_cpu_ns": 1100000,
+    "node": "trial2_control-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.647598+00:00",
+    "wall_ns": 112378292
+  },
+  {
+    "driver_cpu_ns": 1101000,
+    "node": "trial2_control-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.760410+00:00",
+    "wall_ns": 107913208
+  },
+  {
+    "driver_cpu_ns": 1220000,
+    "node": "trial2_control-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.868815+00:00",
+    "wall_ns": 111420000
+  },
+  {
+    "driver_cpu_ns": 1483000,
+    "node": "trial2_control-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:30.980737+00:00",
+    "wall_ns": 134577584
+  },
+  {
+    "driver_cpu_ns": 1872000,
+    "node": "trial2_control-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:31.116508+00:00",
+    "wall_ns": 160792750
+  },
+  {
+    "driver_cpu_ns": 1147000,
+    "node": "trial2_control-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:31.277750+00:00",
+    "wall_ns": 185643208
+  },
+  {
+    "driver_cpu_ns": 1271000,
+    "node": "trial2_control-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:31.463851+00:00",
+    "wall_ns": 126552625
+  },
+  {
+    "driver_cpu_ns": 1196000,
+    "node": "create-trial3_control",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:31.609076+00:00",
+    "wall_ns": 78441375
+  },
+  {
+    "driver_cpu_ns": 1180000,
+    "node": "trial3_control-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:31.692086+00:00",
+    "wall_ns": 392812125
+  },
+  {
+    "driver_cpu_ns": 1246000,
+    "node": "trial3_control-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.085354+00:00",
+    "wall_ns": 106348000
+  },
+  {
+    "driver_cpu_ns": 1136000,
+    "node": "trial3_control-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.192101+00:00",
+    "wall_ns": 102619875
+  },
+  {
+    "driver_cpu_ns": 1114000,
+    "node": "trial3_control-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.295119+00:00",
+    "wall_ns": 105061583
+  },
+  {
+    "driver_cpu_ns": 1167000,
+    "node": "trial3_control-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.400589+00:00",
+    "wall_ns": 105627542
+  },
+  {
+    "driver_cpu_ns": 1089000,
+    "node": "trial3_control-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.506611+00:00",
+    "wall_ns": 106073792
+  },
+  {
+    "driver_cpu_ns": 1143000,
+    "node": "trial3_control-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.613070+00:00",
+    "wall_ns": 108537417
+  },
+  {
+    "driver_cpu_ns": 1128000,
+    "node": "trial3_control-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.722065+00:00",
+    "wall_ns": 104027167
+  },
+  {
+    "driver_cpu_ns": 1142000,
+    "node": "trial3_control-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.826659+00:00",
+    "wall_ns": 104850750
+  },
+  {
+    "driver_cpu_ns": 1084000,
+    "node": "trial3_control-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:32.931914+00:00",
+    "wall_ns": 156988625
+  },
+  {
+    "driver_cpu_ns": 1118000,
+    "node": "trial3_control-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.089271+00:00",
+    "wall_ns": 106693708
+  },
+  {
+    "driver_cpu_ns": 1056000,
+    "node": "create-trial3_timed",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.212622+00:00",
+    "wall_ns": 61924042
+  },
+  {
+    "driver_cpu_ns": 1079000,
+    "node": "trial3_timed-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.278929+00:00",
+    "wall_ns": 388865958
+  },
+  {
+    "driver_cpu_ns": 1185000,
+    "node": "trial3_timed-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.668259+00:00",
+    "wall_ns": 103895750
+  },
+  {
+    "driver_cpu_ns": 1069000,
+    "node": "trial3_timed-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.772565+00:00",
+    "wall_ns": 103987250
+  },
+  {
+    "driver_cpu_ns": 1093000,
+    "node": "trial3_timed-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.876975+00:00",
+    "wall_ns": 104686209
+  },
+  {
+    "driver_cpu_ns": 1065000,
+    "node": "trial3_timed-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:33.982071+00:00",
+    "wall_ns": 105740958
+  },
+  {
+    "driver_cpu_ns": 1136000,
+    "node": "trial3_timed-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.088259+00:00",
+    "wall_ns": 106782000
+  },
+  {
+    "driver_cpu_ns": 1042000,
+    "node": "trial3_timed-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.195496+00:00",
+    "wall_ns": 106525292
+  },
+  {
+    "driver_cpu_ns": 1144000,
+    "node": "trial3_timed-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.302499+00:00",
+    "wall_ns": 104967625
+  },
+  {
+    "driver_cpu_ns": 1183000,
+    "node": "trial3_timed-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.408132+00:00",
+    "wall_ns": 104072958
+  },
+  {
+    "driver_cpu_ns": 1083000,
+    "node": "trial3_timed-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.512624+00:00",
+    "wall_ns": 159576667
+  },
+  {
+    "driver_cpu_ns": 1144000,
+    "node": "trial3_timed-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.672621+00:00",
+    "wall_ns": 118592125
+  },
+  {
+    "driver_cpu_ns": 1104000,
+    "node": "create-trial4_timed",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.809249+00:00",
+    "wall_ns": 61829667
+  },
+  {
+    "driver_cpu_ns": 1091000,
+    "node": "trial4_timed-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:34.875487+00:00",
+    "wall_ns": 455947541
+  },
+  {
+    "driver_cpu_ns": 1218000,
+    "node": "trial4_timed-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.331881+00:00",
+    "wall_ns": 106340875
+  },
+  {
+    "driver_cpu_ns": 1092000,
+    "node": "trial4_timed-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.438679+00:00",
+    "wall_ns": 105584250
+  },
+  {
+    "driver_cpu_ns": 1112000,
+    "node": "trial4_timed-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.544696+00:00",
+    "wall_ns": 106670458
+  },
+  {
+    "driver_cpu_ns": 1104000,
+    "node": "trial4_timed-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.651880+00:00",
+    "wall_ns": 106439667
+  },
+  {
+    "driver_cpu_ns": 1082000,
+    "node": "trial4_timed-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.758751+00:00",
+    "wall_ns": 105052833
+  },
+  {
+    "driver_cpu_ns": 1063000,
+    "node": "trial4_timed-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.864264+00:00",
+    "wall_ns": 104262083
+  },
+  {
+    "driver_cpu_ns": 1054000,
+    "node": "trial4_timed-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:35.968930+00:00",
+    "wall_ns": 104673375
+  },
+  {
+    "driver_cpu_ns": 1057000,
+    "node": "trial4_timed-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.074073+00:00",
+    "wall_ns": 102380792
+  },
+  {
+    "driver_cpu_ns": 1073000,
+    "node": "trial4_timed-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.176867+00:00",
+    "wall_ns": 159168125
+  },
+  {
+    "driver_cpu_ns": 1102000,
+    "node": "trial4_timed-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.336449+00:00",
+    "wall_ns": 105236292
+  },
+  {
+    "driver_cpu_ns": 1094000,
+    "node": "create-trial4_control",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.458234+00:00",
+    "wall_ns": 62410875
+  },
+  {
+    "driver_cpu_ns": 1148000,
+    "node": "trial4_control-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.525046+00:00",
+    "wall_ns": 393978792
+  },
+  {
+    "driver_cpu_ns": 1063000,
+    "node": "trial4_control-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:36.919453+00:00",
+    "wall_ns": 103518625
+  },
+  {
+    "driver_cpu_ns": 1224000,
+    "node": "trial4_control-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.023380+00:00",
+    "wall_ns": 168402583
+  },
+  {
+    "driver_cpu_ns": 1766000,
+    "node": "trial4_control-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.192256+00:00",
+    "wall_ns": 116931292
+  },
+  {
+    "driver_cpu_ns": 1105000,
+    "node": "trial4_control-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.309598+00:00",
+    "wall_ns": 103957125
+  },
+  {
+    "driver_cpu_ns": 1079000,
+    "node": "trial4_control-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.413957+00:00",
+    "wall_ns": 104082750
+  },
+  {
+    "driver_cpu_ns": 1113000,
+    "node": "trial4_control-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.518515+00:00",
+    "wall_ns": 104866333
+  },
+  {
+    "driver_cpu_ns": 1198000,
+    "node": "trial4_control-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.623837+00:00",
+    "wall_ns": 105578750
+  },
+  {
+    "driver_cpu_ns": 1074000,
+    "node": "trial4_control-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.729947+00:00",
+    "wall_ns": 103053458
+  },
+  {
+    "driver_cpu_ns": 1090000,
+    "node": "trial4_control-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.833373+00:00",
+    "wall_ns": 155691459
+  },
+  {
+    "driver_cpu_ns": 1123000,
+    "node": "trial4_control-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:37.989441+00:00",
+    "wall_ns": 105110667
+  },
+  {
+    "driver_cpu_ns": 1088000,
+    "node": "create-trial5_control",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.111568+00:00",
+    "wall_ns": 56372000
+  },
+  {
+    "driver_cpu_ns": 1104000,
+    "node": "trial5_control-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.172361+00:00",
+    "wall_ns": 364122250
+  },
+  {
+    "driver_cpu_ns": 1139000,
+    "node": "trial5_control-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.536850+00:00",
+    "wall_ns": 105813667
+  },
+  {
+    "driver_cpu_ns": 1216000,
+    "node": "trial5_control-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.643002+00:00",
+    "wall_ns": 104987000
+  },
+  {
+    "driver_cpu_ns": 1201000,
+    "node": "trial5_control-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.748403+00:00",
+    "wall_ns": 104517167
+  },
+  {
+    "driver_cpu_ns": 1057000,
+    "node": "trial5_control-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.853269+00:00",
+    "wall_ns": 102440125
+  },
+  {
+    "driver_cpu_ns": 1119000,
+    "node": "trial5_control-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:38.956079+00:00",
+    "wall_ns": 102963500
+  },
+  {
+    "driver_cpu_ns": 1136000,
+    "node": "trial5_control-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.059390+00:00",
+    "wall_ns": 104390583
+  },
+  {
+    "driver_cpu_ns": 1131000,
+    "node": "trial5_control-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.164209+00:00",
+    "wall_ns": 107163792
+  },
+  {
+    "driver_cpu_ns": 1105000,
+    "node": "trial5_control-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.271885+00:00",
+    "wall_ns": 103956042
+  },
+  {
+    "driver_cpu_ns": 1098000,
+    "node": "trial5_control-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.376224+00:00",
+    "wall_ns": 155285375
+  },
+  {
+    "driver_cpu_ns": 1102000,
+    "node": "trial5_control-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.531859+00:00",
+    "wall_ns": 104609417
+  },
+  {
+    "driver_cpu_ns": 1089000,
+    "node": "create-trial5_timed",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.652819+00:00",
+    "wall_ns": 72579750
+  },
+  {
+    "driver_cpu_ns": 1109000,
+    "node": "trial5_timed-migrate",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:39.730109+00:00",
+    "wall_ns": 383661125
+  },
+  {
+    "driver_cpu_ns": 1123000,
+    "node": "trial5_timed-ingest-nsul",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.114224+00:00",
+    "wall_ns": 105932667
+  },
+  {
+    "driver_cpu_ns": 1085000,
+    "node": "trial5_timed-ingest-onspd",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.220637+00:00",
+    "wall_ns": 106104583
+  },
+  {
+    "driver_cpu_ns": 1083000,
+    "node": "trial5_timed-ingest-os_open_lids",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.327198+00:00",
+    "wall_ns": 106429458
+  },
+  {
+    "driver_cpu_ns": 1083000,
+    "node": "trial5_timed-ingest-os_open_names",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.434089+00:00",
+    "wall_ns": 105717125
+  },
+  {
+    "driver_cpu_ns": 1051000,
+    "node": "trial5_timed-ingest-os_open_roads",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.540218+00:00",
+    "wall_ns": 103285667
+  },
+  {
+    "driver_cpu_ns": 1096000,
+    "node": "trial5_timed-ingest-os_open_uprn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.643942+00:00",
+    "wall_ns": 109252250
+  },
+  {
+    "driver_cpu_ns": 1180000,
+    "node": "trial5_timed-ingest-os_open_usrn",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.753678+00:00",
+    "wall_ns": 111737833
+  },
+  {
+    "driver_cpu_ns": 1092000,
+    "node": "trial5_timed-bundle",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.865893+00:00",
+    "wall_ns": 103810167
+  },
+  {
+    "driver_cpu_ns": 1078000,
+    "node": "trial5_timed-build",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:40.970129+00:00",
+    "wall_ns": 164209417
+  },
+  {
+    "driver_cpu_ns": 1110000,
+    "node": "trial5_timed-verify",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:41.134765+00:00",
+    "wall_ns": 106544209
+  },
+  {
+    "driver_cpu_ns": 1138000,
+    "node": "stop",
+    "returncode": 0,
+    "started_at_utc": "2026-12-18T21:07:41.270795+00:00",
+    "wall_ns": 721847125
+  }
+]

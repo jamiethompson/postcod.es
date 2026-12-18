@@ -1,0 +1,234 @@
+{
+  "cli": {
+    "control-build": {
+      "max_s": 0.185643208,
+      "median_s": 0.156988625,
+      "min_s": 0.155285375,
+      "samples": 5
+    },
+    "control-ingest-nsul": {
+      "max_s": 0.12170725,
+      "median_s": 0.106348,
+      "min_s": 0.103518625,
+      "samples": 5
+    },
+    "control-ingest-onspd": {
+      "max_s": 0.168402583,
+      "median_s": 0.114601584,
+      "min_s": 0.102619875,
+      "samples": 5
+    },
+    "control-ingest-os_open_lids": {
+      "max_s": 0.121784333,
+      "median_s": 0.116931292,
+      "min_s": 0.104517167,
+      "samples": 5
+    },
+    "control-ingest-os_open_names": {
+      "max_s": 0.112378292,
+      "median_s": 0.105627542,
+      "min_s": 0.102440125,
+      "samples": 5
+    },
+    "control-ingest-os_open_roads": {
+      "max_s": 0.115211875,
+      "median_s": 0.106073792,
+      "min_s": 0.1029635,
+      "samples": 5
+    },
+    "control-ingest-os_open_uprn": {
+      "max_s": 0.125161542,
+      "median_s": 0.108537417,
+      "min_s": 0.104390583,
+      "samples": 5
+    },
+    "control-ingest-os_open_usrn": {
+      "max_s": 0.134577584,
+      "median_s": 0.107163792,
+      "min_s": 0.104027167,
+      "samples": 5
+    },
+    "control-verify": {
+      "max_s": 0.126552625,
+      "median_s": 0.106693708,
+      "min_s": 0.104609417,
+      "samples": 5
+    },
+    "timed-build": {
+      "max_s": 0.18157875,
+      "median_s": 0.164209417,
+      "min_s": 0.159168125,
+      "samples": 5
+    },
+    "timed-ingest-nsul": {
+      "max_s": 0.156306041,
+      "median_s": 0.106340875,
+      "min_s": 0.10389575,
+      "samples": 5
+    },
+    "timed-ingest-onspd": {
+      "max_s": 0.120845417,
+      "median_s": 0.106104583,
+      "min_s": 0.10398725,
+      "samples": 5
+    },
+    "timed-ingest-os_open_lids": {
+      "max_s": 0.112557208,
+      "median_s": 0.106670458,
+      "min_s": 0.104686209,
+      "samples": 5
+    },
+    "timed-ingest-os_open_names": {
+      "max_s": 0.116827542,
+      "median_s": 0.106439667,
+      "min_s": 0.105717125,
+      "samples": 5
+    },
+    "timed-ingest-os_open_roads": {
+      "max_s": 0.119889291,
+      "median_s": 0.106782,
+      "min_s": 0.103285667,
+      "samples": 5
+    },
+    "timed-ingest-os_open_uprn": {
+      "max_s": 0.115104709,
+      "median_s": 0.10925225,
+      "min_s": 0.104262083,
+      "samples": 5
+    },
+    "timed-ingest-os_open_usrn": {
+      "max_s": 0.114577834,
+      "median_s": 0.111737833,
+      "min_s": 0.104673375,
+      "samples": 5
+    },
+    "timed-verify": {
+      "max_s": 0.119325792,
+      "median_s": 0.113373417,
+      "min_s": 0.105236292,
+      "samples": 5
+    }
+  },
+  "nodes": {
+    "_pass_0a_raw_ingest": {
+      "max_s": 0.0004525,
+      "median_s": 0.000417,
+      "min_s": 0.000360084,
+      "samples": 5
+    },
+    "_pass_0b_stage_normalisation": {
+      "max_s": 0.031883875,
+      "median_s": 0.030948542,
+      "min_s": 0.028308417,
+      "samples": 5
+    },
+    "_pass_1_onspd_backbone": {
+      "max_s": 0.001691208,
+      "median_s": 0.001301708,
+      "min_s": 0.001221,
+      "samples": 5
+    },
+    "_pass_2_gb_canonical_streets": {
+      "max_s": 0.003438708,
+      "median_s": 0.003179875,
+      "min_s": 0.003031,
+      "samples": 5
+    },
+    "_pass_3_open_names_candidates": {
+      "max_s": 0.002057208,
+      "median_s": 0.001722417,
+      "min_s": 0.001550584,
+      "samples": 5
+    },
+    "_pass_4_uprn_reinforcement": {
+      "max_s": 0.000747708,
+      "median_s": 0.0005095,
+      "min_s": 0.00046675,
+      "samples": 5
+    },
+    "_pass_5_gb_spatial_fallback": {
+      "max_s": 0.002644042,
+      "median_s": 0.00241275,
+      "min_s": 0.002145875,
+      "samples": 5
+    },
+    "_pass_6_ni_candidates": {
+      "max_s": 0.000425375,
+      "median_s": 0.000393958,
+      "min_s": 0.000330666,
+      "samples": 5
+    },
+    "_pass_7_ppd_gap_fill": {
+      "max_s": 0.00046825,
+      "median_s": 0.00043875,
+      "min_s": 0.000405292,
+      "samples": 5
+    },
+    "_pass_8_finalisation": {
+      "max_s": 0.006334583,
+      "median_s": 0.005666916,
+      "min_s": 0.005493042,
+      "samples": 5
+    },
+    "_populate_stage_nsul": {
+      "max_s": 0.000599708,
+      "median_s": 0.00056425,
+      "min_s": 0.000463417,
+      "samples": 5
+    },
+    "_populate_stage_onspd": {
+      "max_s": 0.001180208,
+      "median_s": 0.001094458,
+      "min_s": 0.000993209,
+      "samples": 5
+    },
+    "_populate_stage_open_lids": {
+      "max_s": 0.001070292,
+      "median_s": 0.001050208,
+      "min_s": 0.000881667,
+      "samples": 5
+    },
+    "_populate_stage_open_names": {
+      "max_s": 0.001568333,
+      "median_s": 0.001488,
+      "min_s": 0.001268875,
+      "samples": 5
+    },
+    "_populate_stage_open_roads": {
+      "max_s": 0.001818792,
+      "median_s": 0.00119125,
+      "min_s": 0.0010475,
+      "samples": 5
+    },
+    "_populate_stage_open_uprn": {
+      "max_s": 0.0006335,
+      "median_s": 0.000537,
+      "min_s": 0.000435,
+      "samples": 5
+    },
+    "_populate_stage_usrn": {
+      "max_s": 0.000950584,
+      "median_s": 0.00076875,
+      "min_s": 0.000662083,
+      "samples": 5
+    },
+    "commit": {
+      "max_s": 0.007072625,
+      "median_s": 9.5042e-05,
+      "min_s": 2.666e-06,
+      "samples": 105
+    },
+    "ingest_source": {
+      "max_s": 0.002783583,
+      "median_s": 0.002282292,
+      "min_s": 0.002009584,
+      "samples": 35
+    },
+    "verify_build": {
+      "max_s": 0.003183625,
+      "median_s": 0.002803958,
+      "min_s": 0.002545,
+      "samples": 5
+    }
+  }
+}

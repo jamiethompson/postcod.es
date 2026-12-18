@@ -1,0 +1,2247 @@
+[
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 149000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.817428+00:00",
+    "status": "ok",
+    "wall_ns": 199708
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "nsul": 1,
+      "onspd": 1,
+      "os_open_lids": 2,
+      "os_open_names": 2,
+      "os_open_roads": 1,
+      "os_open_uprn": 1,
+      "os_open_usrn": 1
+    },
+    "cpu_ns": 162000,
+    "node": "_pass_0a_raw_ingest",
+    "started_at_utc": "2026-12-18T21:07:27.818197+00:00",
+    "status": "ok",
+    "wall_ns": 452500
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 43000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.822345+00:00",
+    "status": "ok",
+    "wall_ns": 76583
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 583000,
+    "node": "_populate_stage_onspd",
+    "started_at_utc": "2026-12-18T21:07:27.844247+00:00",
+    "status": "ok",
+    "wall_ns": 1180208
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 418000,
+    "node": "_populate_stage_usrn",
+    "started_at_utc": "2026-12-18T21:07:27.845489+00:00",
+    "status": "ok",
+    "wall_ns": 768750
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 581000,
+    "node": "_populate_stage_open_names",
+    "started_at_utc": "2026-12-18T21:07:27.846304+00:00",
+    "status": "ok",
+    "wall_ns": 1488000
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 334000,
+    "node": "_populate_stage_open_roads",
+    "started_at_utc": "2026-12-18T21:07:27.847835+00:00",
+    "status": "ok",
+    "wall_ns": 1191250
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 142000,
+    "node": "_populate_stage_open_uprn",
+    "started_at_utc": "2026-12-18T21:07:27.849081+00:00",
+    "status": "ok",
+    "wall_ns": 537000
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 200000,
+    "node": "_populate_stage_open_lids",
+    "started_at_utc": "2026-12-18T21:07:27.849659+00:00",
+    "status": "ok",
+    "wall_ns": 998750
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 133000,
+    "node": "_populate_stage_nsul",
+    "started_at_utc": "2026-12-18T21:07:27.850698+00:00",
+    "status": "ok",
+    "wall_ns": 463417
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "qa.open_names_feature_family_row_counts.hydrography": 0,
+      "qa.open_names_feature_family_row_counts.landcover": 0,
+      "qa.open_names_feature_family_row_counts.landform": 0,
+      "qa.open_names_feature_family_row_counts.other": 0,
+      "qa.open_names_feature_family_row_counts.populated_place": 0,
+      "qa.open_names_feature_family_row_counts.transport_network": 0,
+      "qa.open_names_postcode_duplicate_keys": 0,
+      "stage.nsul_uprn_postcode": 1,
+      "stage.onspd_postcode": 1,
+      "stage.open_lids_relation_count": 2,
+      "stage.open_lids_toid_usrn": 1,
+      "stage.open_lids_uprn_usrn": 1,
+      "stage.open_names_hydrography": 0,
+      "stage.open_names_landcover": 0,
+      "stage.open_names_landform": 0,
+      "stage.open_names_other": 0,
+      "stage.open_names_populated_place": 0,
+      "stage.open_names_postcode_feature": 1,
+      "stage.open_names_road_feature": 1,
+      "stage.open_names_transport_network": 0,
+      "stage.open_roads_segment": 1,
+      "stage.streets_usrn_input": 1,
+      "stage.uprn_point": 1
+    },
+    "cpu_ns": 3428000,
+    "node": "_pass_0b_stage_normalisation",
+    "started_at_utc": "2026-12-18T21:07:27.822662+00:00",
+    "status": "ok",
+    "wall_ns": 30948542
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 19000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.853800+00:00",
+    "status": "ok",
+    "wall_ns": 7072625
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "core.postcodes": 1,
+      "core.postcodes_meta": 1,
+      "qa.open_names_postcode_distinct": 1,
+      "qa.open_names_postcode_rows": 1,
+      "qa.postcode_place_missing_count": 0,
+      "qa.postcode_place_populated_count": 1
+    },
+    "cpu_ns": 142000,
+    "node": "_pass_1_onspd_backbone",
+    "started_at_utc": "2026-12-18T21:07:27.861036+00:00",
+    "status": "ok",
+    "wall_ns": 1221000
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.862367+00:00",
+    "status": "ok",
+    "wall_ns": 17541
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "core.streets_usrn": 1
+    },
+    "cpu_ns": 185000,
+    "node": "_pass_2_gb_canonical_streets",
+    "started_at_utc": "2026-12-18T21:07:27.862484+00:00",
+    "status": "ok",
+    "wall_ns": 3274542
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.865872+00:00",
+    "status": "ok",
+    "wall_ns": 555250
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "derived.postcode_street_candidate_lineage": 1,
+      "derived.postcode_street_candidates_base": 1,
+      "derived.postcode_street_candidates_promoted": 1,
+      "qa.pass3_base_input_rows": 1,
+      "qa.pass3_skipped_no_open_names_rows": 0
+    },
+    "cpu_ns": 258000,
+    "node": "_pass_3_open_names_candidates",
+    "started_at_utc": "2026-12-18T21:07:27.866539+00:00",
+    "status": "ok",
+    "wall_ns": 1722417
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 15000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.868400+00:00",
+    "status": "ok",
+    "wall_ns": 205791
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_uprn_usrn": 1
+    },
+    "cpu_ns": 90000,
+    "node": "_pass_4_uprn_reinforcement",
+    "started_at_utc": "2026-12-18T21:07:27.868715+00:00",
+    "status": "ok",
+    "wall_ns": 515625
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 11000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.869393+00:00",
+    "status": "ok",
+    "wall_ns": 19958
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+      "pass5_candidates_postal_plausible": 0,
+      "pass5_candidates_road_number": 0,
+      "pass5_ppd_match_exact_count": 0,
+      "pass5_ppd_match_none_count": 0,
+      "pass5_ppd_match_partial_count": 0,
+      "pass5_ppd_tie_break_applied_count": 0,
+      "pass5_ppd_tie_break_enabled": 0,
+      "pass5_road_number_only_wins": 0
+    },
+    "cpu_ns": 289000,
+    "node": "_pass_5_gb_spatial_fallback",
+    "started_at_utc": "2026-12-18T21:07:27.869505+00:00",
+    "status": "ok",
+    "wall_ns": 2460167
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.872068+00:00",
+    "status": "ok",
+    "wall_ns": 428083
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+      "derived.postcode_street_candidates_spatial_dfi_highway": 0
+    },
+    "cpu_ns": 54000,
+    "node": "_pass_6_ni_candidates",
+    "started_at_utc": "2026-12-18T21:07:27.872602+00:00",
+    "status": "ok",
+    "wall_ns": 416125
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.873109+00:00",
+    "status": "ok",
+    "wall_ns": 15041
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_ppd": 0,
+      "internal.unit_index": 0
+    },
+    "cpu_ns": 49000,
+    "node": "_pass_7_ppd_gap_fill",
+    "started_at_utc": "2026-12-18T21:07:27.873198+00:00",
+    "status": "ok",
+    "wall_ns": 408334
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.873688+00:00",
+    "status": "ok",
+    "wall_ns": 13583
+  },
+  {
+    "command": "trial1_timed-build",
+    "counts": {
+      "api.postcode_lookup__v3_594629558d0c": 1,
+      "api.postcode_street_lookup__v3_594629558d0c": 2,
+      "derived.postcode_streets_final": 2,
+      "derived.postcode_streets_final_candidate": 3,
+      "derived.postcode_streets_final_source": 3
+    },
+    "cpu_ns": 631000,
+    "node": "_pass_8_finalisation",
+    "started_at_utc": "2026-12-18T21:07:27.873777+00:00",
+    "status": "ok",
+    "wall_ns": 5493042
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.879377+00:00",
+    "status": "ok",
+    "wall_ns": 482375
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.880078+00:00",
+    "status": "ok",
+    "wall_ns": 13084
+  },
+  {
+    "command": "trial1_timed-build",
+    "cpu_ns": 2000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.880127+00:00",
+    "status": "ok",
+    "wall_ns": 2708
+  },
+  {
+    "command": "trial1_timed-ingest-nsul",
+    "cpu_ns": 827000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:26.885946+00:00",
+    "status": "ok",
+    "wall_ns": 2783583
+  },
+  {
+    "command": "trial1_timed-ingest-nsul",
+    "cpu_ns": 58000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:26.888883+00:00",
+    "status": "ok",
+    "wall_ns": 191125
+  },
+  {
+    "command": "trial1_timed-ingest-onspd",
+    "cpu_ns": 771000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.017151+00:00",
+    "status": "ok",
+    "wall_ns": 2467500
+  },
+  {
+    "command": "trial1_timed-ingest-onspd",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.019730+00:00",
+    "status": "ok",
+    "wall_ns": 98125
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_lids",
+    "cpu_ns": 754000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.130154+00:00",
+    "status": "ok",
+    "wall_ns": 2296708
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_lids",
+    "cpu_ns": 24000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.132571+00:00",
+    "status": "ok",
+    "wall_ns": 84875
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_names",
+    "cpu_ns": 848000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.243431+00:00",
+    "status": "ok",
+    "wall_ns": 2478333
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_names",
+    "cpu_ns": 26000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.246051+00:00",
+    "status": "ok",
+    "wall_ns": 106708
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_roads",
+    "cpu_ns": 972000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.361476+00:00",
+    "status": "ok",
+    "wall_ns": 2756500
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_roads",
+    "cpu_ns": 32000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.364373+00:00",
+    "status": "ok",
+    "wall_ns": 117291
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_uprn",
+    "cpu_ns": 761000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.477542+00:00",
+    "status": "ok",
+    "wall_ns": 2354625
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_uprn",
+    "cpu_ns": 20000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.480009+00:00",
+    "status": "ok",
+    "wall_ns": 104167
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_usrn",
+    "cpu_ns": 775000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:27.593597+00:00",
+    "status": "ok",
+    "wall_ns": 2350792
+  },
+  {
+    "command": "trial1_timed-ingest-os_open_usrn",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.596067+00:00",
+    "status": "ok",
+    "wall_ns": 81000
+  },
+  {
+    "command": "trial1_timed-verify",
+    "cpu_ns": 1081000,
+    "node": "verify_build",
+    "started_at_utc": "2026-12-18T21:07:27.991989+00:00",
+    "status": "ok",
+    "wall_ns": 2803958
+  },
+  {
+    "command": "trial1_timed-verify",
+    "cpu_ns": 25000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:27.994939+00:00",
+    "status": "ok",
+    "wall_ns": 85625
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 216000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.594333+00:00",
+    "status": "ok",
+    "wall_ns": 307833
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "nsul": 1,
+      "onspd": 1,
+      "os_open_lids": 2,
+      "os_open_names": 2,
+      "os_open_roads": 1,
+      "os_open_uprn": 1,
+      "os_open_usrn": 1
+    },
+    "cpu_ns": 134000,
+    "node": "_pass_0a_raw_ingest",
+    "started_at_utc": "2026-12-18T21:07:29.595018+00:00",
+    "status": "ok",
+    "wall_ns": 360084
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 18000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.595679+00:00",
+    "status": "ok",
+    "wall_ns": 26500
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 538000,
+    "node": "_populate_stage_onspd",
+    "started_at_utc": "2026-12-18T21:07:29.616864+00:00",
+    "status": "ok",
+    "wall_ns": 1094458
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 496000,
+    "node": "_populate_stage_usrn",
+    "started_at_utc": "2026-12-18T21:07:29.618016+00:00",
+    "status": "ok",
+    "wall_ns": 895625
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 622000,
+    "node": "_populate_stage_open_names",
+    "started_at_utc": "2026-12-18T21:07:29.618972+00:00",
+    "status": "ok",
+    "wall_ns": 1552750
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 630000,
+    "node": "_populate_stage_open_roads",
+    "started_at_utc": "2026-12-18T21:07:29.620591+00:00",
+    "status": "ok",
+    "wall_ns": 1818792
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 142000,
+    "node": "_populate_stage_open_uprn",
+    "started_at_utc": "2026-12-18T21:07:29.622478+00:00",
+    "status": "ok",
+    "wall_ns": 570208
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 204000,
+    "node": "_populate_stage_open_lids",
+    "started_at_utc": "2026-12-18T21:07:29.623090+00:00",
+    "status": "ok",
+    "wall_ns": 1050208
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 172000,
+    "node": "_populate_stage_nsul",
+    "started_at_utc": "2026-12-18T21:07:29.624182+00:00",
+    "status": "ok",
+    "wall_ns": 599708
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "qa.open_names_feature_family_row_counts.hydrography": 0,
+      "qa.open_names_feature_family_row_counts.landcover": 0,
+      "qa.open_names_feature_family_row_counts.landform": 0,
+      "qa.open_names_feature_family_row_counts.other": 0,
+      "qa.open_names_feature_family_row_counts.populated_place": 0,
+      "qa.open_names_feature_family_row_counts.transport_network": 0,
+      "qa.open_names_postcode_duplicate_keys": 0,
+      "stage.nsul_uprn_postcode": 1,
+      "stage.onspd_postcode": 1,
+      "stage.open_lids_relation_count": 2,
+      "stage.open_lids_toid_usrn": 1,
+      "stage.open_lids_uprn_usrn": 1,
+      "stage.open_names_hydrography": 0,
+      "stage.open_names_landcover": 0,
+      "stage.open_names_landform": 0,
+      "stage.open_names_other": 0,
+      "stage.open_names_populated_place": 0,
+      "stage.open_names_postcode_feature": 1,
+      "stage.open_names_road_feature": 1,
+      "stage.open_names_transport_network": 0,
+      "stage.open_roads_segment": 1,
+      "stage.streets_usrn_input": 1,
+      "stage.uprn_point": 1
+    },
+    "cpu_ns": 3854000,
+    "node": "_pass_0b_stage_normalisation",
+    "started_at_utc": "2026-12-18T21:07:29.595828+00:00",
+    "status": "ok",
+    "wall_ns": 31883875
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 39000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.627906+00:00",
+    "status": "ok",
+    "wall_ns": 6716625
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "core.postcodes": 1,
+      "core.postcodes_meta": 1,
+      "qa.open_names_postcode_distinct": 1,
+      "qa.open_names_postcode_rows": 1,
+      "qa.postcode_place_missing_count": 0,
+      "qa.postcode_place_populated_count": 1
+    },
+    "cpu_ns": 219000,
+    "node": "_pass_1_onspd_backbone",
+    "started_at_utc": "2026-12-18T21:07:29.634958+00:00",
+    "status": "ok",
+    "wall_ns": 1691208
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 15000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.636806+00:00",
+    "status": "ok",
+    "wall_ns": 24583
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "core.streets_usrn": 1
+    },
+    "cpu_ns": 196000,
+    "node": "_pass_2_gb_canonical_streets",
+    "started_at_utc": "2026-12-18T21:07:29.636926+00:00",
+    "status": "ok",
+    "wall_ns": 3438708
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 19000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.640508+00:00",
+    "status": "ok",
+    "wall_ns": 577125
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "derived.postcode_street_candidate_lineage": 1,
+      "derived.postcode_street_candidates_base": 1,
+      "derived.postcode_street_candidates_promoted": 1,
+      "qa.pass3_base_input_rows": 1,
+      "qa.pass3_skipped_no_open_names_rows": 0
+    },
+    "cpu_ns": 307000,
+    "node": "_pass_3_open_names_candidates",
+    "started_at_utc": "2026-12-18T21:07:29.641216+00:00",
+    "status": "ok",
+    "wall_ns": 2057208
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 17000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.643413+00:00",
+    "status": "ok",
+    "wall_ns": 242833
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_uprn_usrn": 1
+    },
+    "cpu_ns": 128000,
+    "node": "_pass_4_uprn_reinforcement",
+    "started_at_utc": "2026-12-18T21:07:29.643796+00:00",
+    "status": "ok",
+    "wall_ns": 747708
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.644694+00:00",
+    "status": "ok",
+    "wall_ns": 21083
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+      "pass5_candidates_postal_plausible": 0,
+      "pass5_candidates_road_number": 0,
+      "pass5_ppd_match_exact_count": 0,
+      "pass5_ppd_match_none_count": 0,
+      "pass5_ppd_match_partial_count": 0,
+      "pass5_ppd_tie_break_applied_count": 0,
+      "pass5_ppd_tie_break_enabled": 0,
+      "pass5_road_number_only_wins": 0
+    },
+    "cpu_ns": 340000,
+    "node": "_pass_5_gb_spatial_fallback",
+    "started_at_utc": "2026-12-18T21:07:29.644797+00:00",
+    "status": "ok",
+    "wall_ns": 2644042
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 15000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.647555+00:00",
+    "status": "ok",
+    "wall_ns": 435958
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+      "derived.postcode_street_candidates_spatial_dfi_highway": 0
+    },
+    "cpu_ns": 55000,
+    "node": "_pass_6_ni_candidates",
+    "started_at_utc": "2026-12-18T21:07:29.648106+00:00",
+    "status": "ok",
+    "wall_ns": 425375
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.648623+00:00",
+    "status": "ok",
+    "wall_ns": 17000
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_ppd": 0,
+      "internal.unit_index": 0
+    },
+    "cpu_ns": 58000,
+    "node": "_pass_7_ppd_gap_fill",
+    "started_at_utc": "2026-12-18T21:07:29.648729+00:00",
+    "status": "ok",
+    "wall_ns": 448500
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.649268+00:00",
+    "status": "ok",
+    "wall_ns": 15542
+  },
+  {
+    "command": "trial2_timed-build",
+    "counts": {
+      "api.postcode_lookup__v3_52b2ca6182bd": 1,
+      "api.postcode_street_lookup__v3_52b2ca6182bd": 2,
+      "derived.postcode_streets_final": 2,
+      "derived.postcode_streets_final_candidate": 3,
+      "derived.postcode_streets_final_source": 3
+    },
+    "cpu_ns": 730000,
+    "node": "_pass_8_finalisation",
+    "started_at_utc": "2026-12-18T21:07:29.649365+00:00",
+    "status": "ok",
+    "wall_ns": 6334583
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.655843+00:00",
+    "status": "ok",
+    "wall_ns": 546500
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.656636+00:00",
+    "status": "ok",
+    "wall_ns": 14750
+  },
+  {
+    "command": "trial2_timed-build",
+    "cpu_ns": 3000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.656690+00:00",
+    "status": "ok",
+    "wall_ns": 2792
+  },
+  {
+    "command": "trial2_timed-ingest-nsul",
+    "cpu_ns": 793000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:28.679099+00:00",
+    "status": "ok",
+    "wall_ns": 2657375
+  },
+  {
+    "command": "trial2_timed-ingest-nsul",
+    "cpu_ns": 28000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:28.681876+00:00",
+    "status": "ok",
+    "wall_ns": 126000
+  },
+  {
+    "command": "trial2_timed-ingest-onspd",
+    "cpu_ns": 725000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:28.789379+00:00",
+    "status": "ok",
+    "wall_ns": 2256500
+  },
+  {
+    "command": "trial2_timed-ingest-onspd",
+    "cpu_ns": 25000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:28.791734+00:00",
+    "status": "ok",
+    "wall_ns": 88875
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_lids",
+    "cpu_ns": 805000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:28.900455+00:00",
+    "status": "ok",
+    "wall_ns": 2312834
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_lids",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:28.902870+00:00",
+    "status": "ok",
+    "wall_ns": 98083
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_names",
+    "cpu_ns": 816000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:29.016535+00:00",
+    "status": "ok",
+    "wall_ns": 2392625
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_names",
+    "cpu_ns": 21000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.019037+00:00",
+    "status": "ok",
+    "wall_ns": 82042
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_roads",
+    "cpu_ns": 891000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:29.130309+00:00",
+    "status": "ok",
+    "wall_ns": 2564292
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_roads",
+    "cpu_ns": 22000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.132979+00:00",
+    "status": "ok",
+    "wall_ns": 111958
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_uprn",
+    "cpu_ns": 758000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:29.246094+00:00",
+    "status": "ok",
+    "wall_ns": 2373875
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_uprn",
+    "cpu_ns": 27000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.248601+00:00",
+    "status": "ok",
+    "wall_ns": 101875
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_usrn",
+    "cpu_ns": 768000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:29.360104+00:00",
+    "status": "ok",
+    "wall_ns": 2322208
+  },
+  {
+    "command": "trial2_timed-ingest-os_open_usrn",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.362542+00:00",
+    "status": "ok",
+    "wall_ns": 95042
+  },
+  {
+    "command": "trial2_timed-verify",
+    "cpu_ns": 1076000,
+    "node": "verify_build",
+    "started_at_utc": "2026-12-18T21:07:29.775404+00:00",
+    "status": "ok",
+    "wall_ns": 2840750
+  },
+  {
+    "command": "trial2_timed-verify",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:29.778395+00:00",
+    "status": "ok",
+    "wall_ns": 111500
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 123000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.603521+00:00",
+    "status": "ok",
+    "wall_ns": 178417
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "nsul": 1,
+      "onspd": 1,
+      "os_open_lids": 2,
+      "os_open_names": 2,
+      "os_open_roads": 1,
+      "os_open_uprn": 1,
+      "os_open_usrn": 1
+    },
+    "cpu_ns": 172000,
+    "node": "_pass_0a_raw_ingest",
+    "started_at_utc": "2026-12-18T21:07:34.604031+00:00",
+    "status": "ok",
+    "wall_ns": 418917
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 16000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.604756+00:00",
+    "status": "ok",
+    "wall_ns": 26000
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 458000,
+    "node": "_populate_stage_onspd",
+    "started_at_utc": "2026-12-18T21:07:34.625030+00:00",
+    "status": "ok",
+    "wall_ns": 993209
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 368000,
+    "node": "_populate_stage_usrn",
+    "started_at_utc": "2026-12-18T21:07:34.626073+00:00",
+    "status": "ok",
+    "wall_ns": 684000
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 507000,
+    "node": "_populate_stage_open_names",
+    "started_at_utc": "2026-12-18T21:07:34.626795+00:00",
+    "status": "ok",
+    "wall_ns": 1268875
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 290000,
+    "node": "_populate_stage_open_roads",
+    "started_at_utc": "2026-12-18T21:07:34.628102+00:00",
+    "status": "ok",
+    "wall_ns": 1047500
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 102000,
+    "node": "_populate_stage_open_uprn",
+    "started_at_utc": "2026-12-18T21:07:34.629177+00:00",
+    "status": "ok",
+    "wall_ns": 435000
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 190000,
+    "node": "_populate_stage_open_lids",
+    "started_at_utc": "2026-12-18T21:07:34.629638+00:00",
+    "status": "ok",
+    "wall_ns": 881667
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 177000,
+    "node": "_populate_stage_nsul",
+    "started_at_utc": "2026-12-18T21:07:34.630571+00:00",
+    "status": "ok",
+    "wall_ns": 577166
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "qa.open_names_feature_family_row_counts.hydrography": 0,
+      "qa.open_names_feature_family_row_counts.landcover": 0,
+      "qa.open_names_feature_family_row_counts.landform": 0,
+      "qa.open_names_feature_family_row_counts.other": 0,
+      "qa.open_names_feature_family_row_counts.populated_place": 0,
+      "qa.open_names_feature_family_row_counts.transport_network": 0,
+      "qa.open_names_postcode_duplicate_keys": 0,
+      "stage.nsul_uprn_postcode": 1,
+      "stage.onspd_postcode": 1,
+      "stage.open_lids_relation_count": 2,
+      "stage.open_lids_toid_usrn": 1,
+      "stage.open_lids_uprn_usrn": 1,
+      "stage.open_names_hydrography": 0,
+      "stage.open_names_landcover": 0,
+      "stage.open_names_landform": 0,
+      "stage.open_names_other": 0,
+      "stage.open_names_populated_place": 0,
+      "stage.open_names_postcode_feature": 1,
+      "stage.open_names_road_feature": 1,
+      "stage.open_names_transport_network": 0,
+      "stage.open_roads_segment": 1,
+      "stage.streets_usrn_input": 1,
+      "stage.uprn_point": 1
+    },
+    "cpu_ns": 2931000,
+    "node": "_pass_0b_stage_normalisation",
+    "started_at_utc": "2026-12-18T21:07:34.604915+00:00",
+    "status": "ok",
+    "wall_ns": 28308417
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.633351+00:00",
+    "status": "ok",
+    "wall_ns": 6566459
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "core.postcodes": 1,
+      "core.postcodes_meta": 1,
+      "qa.open_names_postcode_distinct": 1,
+      "qa.open_names_postcode_rows": 1,
+      "qa.postcode_place_missing_count": 0,
+      "qa.postcode_place_populated_count": 1
+    },
+    "cpu_ns": 140000,
+    "node": "_pass_1_onspd_backbone",
+    "started_at_utc": "2026-12-18T21:07:34.640077+00:00",
+    "status": "ok",
+    "wall_ns": 1257833
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.641443+00:00",
+    "status": "ok",
+    "wall_ns": 18250
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "core.streets_usrn": 1
+    },
+    "cpu_ns": 150000,
+    "node": "_pass_2_gb_canonical_streets",
+    "started_at_utc": "2026-12-18T21:07:34.641543+00:00",
+    "status": "ok",
+    "wall_ns": 3179875
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.644830+00:00",
+    "status": "ok",
+    "wall_ns": 469000
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "derived.postcode_street_candidate_lineage": 1,
+      "derived.postcode_street_candidates_base": 1,
+      "derived.postcode_street_candidates_promoted": 1,
+      "qa.pass3_base_input_rows": 1,
+      "qa.pass3_skipped_no_open_names_rows": 0
+    },
+    "cpu_ns": 251000,
+    "node": "_pass_3_open_names_candidates",
+    "started_at_utc": "2026-12-18T21:07:34.645434+00:00",
+    "status": "ok",
+    "wall_ns": 1650458
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.647194+00:00",
+    "status": "ok",
+    "wall_ns": 170459
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_uprn_usrn": 1
+    },
+    "cpu_ns": 63000,
+    "node": "_pass_4_uprn_reinforcement",
+    "started_at_utc": "2026-12-18T21:07:34.647456+00:00",
+    "status": "ok",
+    "wall_ns": 474666
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 7000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.648042+00:00",
+    "status": "ok",
+    "wall_ns": 15417
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+      "pass5_candidates_postal_plausible": 0,
+      "pass5_candidates_road_number": 0,
+      "pass5_ppd_match_exact_count": 0,
+      "pass5_ppd_match_none_count": 0,
+      "pass5_ppd_match_partial_count": 0,
+      "pass5_ppd_tie_break_applied_count": 0,
+      "pass5_ppd_tie_break_enabled": 0,
+      "pass5_road_number_only_wins": 0
+    },
+    "cpu_ns": 271000,
+    "node": "_pass_5_gb_spatial_fallback",
+    "started_at_utc": "2026-12-18T21:07:34.648130+00:00",
+    "status": "ok",
+    "wall_ns": 2145875
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.650374+00:00",
+    "status": "ok",
+    "wall_ns": 366083
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+      "derived.postcode_street_candidates_spatial_dfi_highway": 0
+    },
+    "cpu_ns": 39000,
+    "node": "_pass_6_ni_candidates",
+    "started_at_utc": "2026-12-18T21:07:34.650818+00:00",
+    "status": "ok",
+    "wall_ns": 330666
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 8000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.651219+00:00",
+    "status": "ok",
+    "wall_ns": 12958
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_ppd": 0,
+      "internal.unit_index": 0
+    },
+    "cpu_ns": 46000,
+    "node": "_pass_7_ppd_gap_fill",
+    "started_at_utc": "2026-12-18T21:07:34.651293+00:00",
+    "status": "ok",
+    "wall_ns": 438750
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.651838+00:00",
+    "status": "ok",
+    "wall_ns": 20375
+  },
+  {
+    "command": "trial3_timed-build",
+    "counts": {
+      "api.postcode_lookup__v3_5b8fb51d4ba3": 1,
+      "api.postcode_street_lookup__v3_5b8fb51d4ba3": 2,
+      "derived.postcode_streets_final": 2,
+      "derived.postcode_streets_final_candidate": 3,
+      "derived.postcode_streets_final_source": 3
+    },
+    "cpu_ns": 631000,
+    "node": "_pass_8_finalisation",
+    "started_at_utc": "2026-12-18T21:07:34.651944+00:00",
+    "status": "ok",
+    "wall_ns": 5529208
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.657599+00:00",
+    "status": "ok",
+    "wall_ns": 491625
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.658324+00:00",
+    "status": "ok",
+    "wall_ns": 16875
+  },
+  {
+    "command": "trial3_timed-build",
+    "cpu_ns": 4000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.658380+00:00",
+    "status": "ok",
+    "wall_ns": 2666
+  },
+  {
+    "command": "trial3_timed-ingest-nsul",
+    "cpu_ns": 618000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:33.757849+00:00",
+    "status": "ok",
+    "wall_ns": 2147708
+  },
+  {
+    "command": "trial3_timed-ingest-nsul",
+    "cpu_ns": 18000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:33.760095+00:00",
+    "status": "ok",
+    "wall_ns": 90208
+  },
+  {
+    "command": "trial3_timed-ingest-onspd",
+    "cpu_ns": 712000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:33.862063+00:00",
+    "status": "ok",
+    "wall_ns": 2188916
+  },
+  {
+    "command": "trial3_timed-ingest-onspd",
+    "cpu_ns": 25000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:33.864361+00:00",
+    "status": "ok",
+    "wall_ns": 95291
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_lids",
+    "cpu_ns": 660000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:33.966840+00:00",
+    "status": "ok",
+    "wall_ns": 2177125
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_lids",
+    "cpu_ns": 26000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:33.969127+00:00",
+    "status": "ok",
+    "wall_ns": 91250
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_names",
+    "cpu_ns": 648000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:34.073133+00:00",
+    "status": "ok",
+    "wall_ns": 2076125
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_names",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.075312+00:00",
+    "status": "ok",
+    "wall_ns": 88125
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_roads",
+    "cpu_ns": 639000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:34.179382+00:00",
+    "status": "ok",
+    "wall_ns": 2103875
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_roads",
+    "cpu_ns": 17000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.181587+00:00",
+    "status": "ok",
+    "wall_ns": 106333
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_uprn",
+    "cpu_ns": 657000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:34.286531+00:00",
+    "status": "ok",
+    "wall_ns": 2099541
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_uprn",
+    "cpu_ns": 19000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.288726+00:00",
+    "status": "ok",
+    "wall_ns": 107208
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_usrn",
+    "cpu_ns": 696000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:34.392196+00:00",
+    "status": "ok",
+    "wall_ns": 2199042
+  },
+  {
+    "command": "trial3_timed-ingest-os_open_usrn",
+    "cpu_ns": 19000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.394499+00:00",
+    "status": "ok",
+    "wall_ns": 92916
+  },
+  {
+    "command": "trial3_timed-verify",
+    "cpu_ns": 1189000,
+    "node": "verify_build",
+    "started_at_utc": "2026-12-18T21:07:34.772788+00:00",
+    "status": "ok",
+    "wall_ns": 3183625
+  },
+  {
+    "command": "trial3_timed-verify",
+    "cpu_ns": 22000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:34.776107+00:00",
+    "status": "ok",
+    "wall_ns": 88333
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 126000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.265993+00:00",
+    "status": "ok",
+    "wall_ns": 177333
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "nsul": 1,
+      "onspd": 1,
+      "os_open_lids": 2,
+      "os_open_names": 2,
+      "os_open_roads": 1,
+      "os_open_uprn": 1,
+      "os_open_usrn": 1
+    },
+    "cpu_ns": 143000,
+    "node": "_pass_0a_raw_ingest",
+    "started_at_utc": "2026-12-18T21:07:36.266488+00:00",
+    "status": "ok",
+    "wall_ns": 371125
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.267163+00:00",
+    "status": "ok",
+    "wall_ns": 19000
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 475000,
+    "node": "_populate_stage_onspd",
+    "started_at_utc": "2026-12-18T21:07:36.288249+00:00",
+    "status": "ok",
+    "wall_ns": 1019833
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 360000,
+    "node": "_populate_stage_usrn",
+    "started_at_utc": "2026-12-18T21:07:36.289322+00:00",
+    "status": "ok",
+    "wall_ns": 662083
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 529000,
+    "node": "_populate_stage_open_names",
+    "started_at_utc": "2026-12-18T21:07:36.290020+00:00",
+    "status": "ok",
+    "wall_ns": 1326500
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 360000,
+    "node": "_populate_stage_open_roads",
+    "started_at_utc": "2026-12-18T21:07:36.291385+00:00",
+    "status": "ok",
+    "wall_ns": 1179625
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 112000,
+    "node": "_populate_stage_open_uprn",
+    "started_at_utc": "2026-12-18T21:07:36.292610+00:00",
+    "status": "ok",
+    "wall_ns": 490042
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 224000,
+    "node": "_populate_stage_open_lids",
+    "started_at_utc": "2026-12-18T21:07:36.293146+00:00",
+    "status": "ok",
+    "wall_ns": 1070292
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 188000,
+    "node": "_populate_stage_nsul",
+    "started_at_utc": "2026-12-18T21:07:36.294256+00:00",
+    "status": "ok",
+    "wall_ns": 548791
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "qa.open_names_feature_family_row_counts.hydrography": 0,
+      "qa.open_names_feature_family_row_counts.landcover": 0,
+      "qa.open_names_feature_family_row_counts.landform": 0,
+      "qa.open_names_feature_family_row_counts.other": 0,
+      "qa.open_names_feature_family_row_counts.populated_place": 0,
+      "qa.open_names_feature_family_row_counts.transport_network": 0,
+      "qa.open_names_postcode_duplicate_keys": 0,
+      "stage.nsul_uprn_postcode": 1,
+      "stage.onspd_postcode": 1,
+      "stage.open_lids_relation_count": 2,
+      "stage.open_lids_toid_usrn": 1,
+      "stage.open_lids_uprn_usrn": 1,
+      "stage.open_names_hydrography": 0,
+      "stage.open_names_landcover": 0,
+      "stage.open_names_landform": 0,
+      "stage.open_names_other": 0,
+      "stage.open_names_populated_place": 0,
+      "stage.open_names_postcode_feature": 1,
+      "stage.open_names_road_feature": 1,
+      "stage.open_names_transport_network": 0,
+      "stage.open_roads_segment": 1,
+      "stage.streets_usrn_input": 1,
+      "stage.uprn_point": 1
+    },
+    "cpu_ns": 3093000,
+    "node": "_pass_0b_stage_normalisation",
+    "started_at_utc": "2026-12-18T21:07:36.267286+00:00",
+    "status": "ok",
+    "wall_ns": 29761875
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 27000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.297184+00:00",
+    "status": "ok",
+    "wall_ns": 6493875
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "core.postcodes": 1,
+      "core.postcodes_meta": 1,
+      "qa.open_names_postcode_distinct": 1,
+      "qa.open_names_postcode_rows": 1,
+      "qa.postcode_place_missing_count": 0,
+      "qa.postcode_place_populated_count": 1
+    },
+    "cpu_ns": 159000,
+    "node": "_pass_1_onspd_backbone",
+    "started_at_utc": "2026-12-18T21:07:36.303927+00:00",
+    "status": "ok",
+    "wall_ns": 1390791
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.305450+00:00",
+    "status": "ok",
+    "wall_ns": 22875
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "core.streets_usrn": 1
+    },
+    "cpu_ns": 180000,
+    "node": "_pass_2_gb_canonical_streets",
+    "started_at_utc": "2026-12-18T21:07:36.305561+00:00",
+    "status": "ok",
+    "wall_ns": 3124500
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.308785+00:00",
+    "status": "ok",
+    "wall_ns": 497916
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "derived.postcode_street_candidate_lineage": 1,
+      "derived.postcode_street_candidates_base": 1,
+      "derived.postcode_street_candidates_promoted": 1,
+      "qa.pass3_base_input_rows": 1,
+      "qa.pass3_skipped_no_open_names_rows": 0
+    },
+    "cpu_ns": 289000,
+    "node": "_pass_3_open_names_candidates",
+    "started_at_utc": "2026-12-18T21:07:36.309396+00:00",
+    "status": "ok",
+    "wall_ns": 1830959
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.311352+00:00",
+    "status": "ok",
+    "wall_ns": 201375
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_uprn_usrn": 1
+    },
+    "cpu_ns": 83000,
+    "node": "_pass_4_uprn_reinforcement",
+    "started_at_utc": "2026-12-18T21:07:36.311657+00:00",
+    "status": "ok",
+    "wall_ns": 509500
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 8000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.312288+00:00",
+    "status": "ok",
+    "wall_ns": 16125
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+      "pass5_candidates_postal_plausible": 0,
+      "pass5_candidates_road_number": 0,
+      "pass5_ppd_match_exact_count": 0,
+      "pass5_ppd_match_none_count": 0,
+      "pass5_ppd_match_partial_count": 0,
+      "pass5_ppd_tie_break_applied_count": 0,
+      "pass5_ppd_tie_break_enabled": 0,
+      "pass5_road_number_only_wins": 0
+    },
+    "cpu_ns": 296000,
+    "node": "_pass_5_gb_spatial_fallback",
+    "started_at_utc": "2026-12-18T21:07:36.312376+00:00",
+    "status": "ok",
+    "wall_ns": 2412750
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.314908+00:00",
+    "status": "ok",
+    "wall_ns": 430417
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+      "derived.postcode_street_candidates_spatial_dfi_highway": 0
+    },
+    "cpu_ns": 46000,
+    "node": "_pass_6_ni_candidates",
+    "started_at_utc": "2026-12-18T21:07:36.315440+00:00",
+    "status": "ok",
+    "wall_ns": 393958
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.315921+00:00",
+    "status": "ok",
+    "wall_ns": 15250
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_ppd": 0,
+      "internal.unit_index": 0
+    },
+    "cpu_ns": 48000,
+    "node": "_pass_7_ppd_gap_fill",
+    "started_at_utc": "2026-12-18T21:07:36.316011+00:00",
+    "status": "ok",
+    "wall_ns": 405292
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 7000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.316499+00:00",
+    "status": "ok",
+    "wall_ns": 14000
+  },
+  {
+    "command": "trial4_timed-build",
+    "counts": {
+      "api.postcode_lookup__v3_f3c9dd59aab2": 1,
+      "api.postcode_street_lookup__v3_f3c9dd59aab2": 2,
+      "derived.postcode_streets_final": 2,
+      "derived.postcode_streets_final_candidate": 3,
+      "derived.postcode_streets_final_source": 3
+    },
+    "cpu_ns": 683000,
+    "node": "_pass_8_finalisation",
+    "started_at_utc": "2026-12-18T21:07:36.316600+00:00",
+    "status": "ok",
+    "wall_ns": 5666916
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.322382+00:00",
+    "status": "ok",
+    "wall_ns": 454208
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.323072+00:00",
+    "status": "ok",
+    "wall_ns": 17875
+  },
+  {
+    "command": "trial4_timed-build",
+    "cpu_ns": 3000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.323132+00:00",
+    "status": "ok",
+    "wall_ns": 3375
+  },
+  {
+    "command": "trial4_timed-ingest-nsul",
+    "cpu_ns": 707000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.423280+00:00",
+    "status": "ok",
+    "wall_ns": 2325041
+  },
+  {
+    "command": "trial4_timed-ingest-nsul",
+    "cpu_ns": 20000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.425708+00:00",
+    "status": "ok",
+    "wall_ns": 116000
+  },
+  {
+    "command": "trial4_timed-ingest-onspd",
+    "cpu_ns": 638000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.529035+00:00",
+    "status": "ok",
+    "wall_ns": 2054167
+  },
+  {
+    "command": "trial4_timed-ingest-onspd",
+    "cpu_ns": 19000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.531195+00:00",
+    "status": "ok",
+    "wall_ns": 66042
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_lids",
+    "cpu_ns": 683000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.636123+00:00",
+    "status": "ok",
+    "wall_ns": 2171459
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_lids",
+    "cpu_ns": 18000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.638406+00:00",
+    "status": "ok",
+    "wall_ns": 105459
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_names",
+    "cpu_ns": 637000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.743067+00:00",
+    "status": "ok",
+    "wall_ns": 2009584
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_names",
+    "cpu_ns": 16000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.745188+00:00",
+    "status": "ok",
+    "wall_ns": 63750
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_roads",
+    "cpu_ns": 657000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.848576+00:00",
+    "status": "ok",
+    "wall_ns": 2126292
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_roads",
+    "cpu_ns": 17000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.850806+00:00",
+    "status": "ok",
+    "wall_ns": 105750
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_uprn",
+    "cpu_ns": 640000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:35.953322+00:00",
+    "status": "ok",
+    "wall_ns": 2052166
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_uprn",
+    "cpu_ns": 23000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:35.955477+00:00",
+    "status": "ok",
+    "wall_ns": 81041
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_usrn",
+    "cpu_ns": 708000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:36.058163+00:00",
+    "status": "ok",
+    "wall_ns": 2282292
+  },
+  {
+    "command": "trial4_timed-ingest-os_open_usrn",
+    "cpu_ns": 17000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.060551+00:00",
+    "status": "ok",
+    "wall_ns": 88625
+  },
+  {
+    "command": "trial4_timed-verify",
+    "cpu_ns": 943000,
+    "node": "verify_build",
+    "started_at_utc": "2026-12-18T21:07:36.425964+00:00",
+    "status": "ok",
+    "wall_ns": 2574834
+  },
+  {
+    "command": "trial4_timed-verify",
+    "cpu_ns": 17000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:36.428700+00:00",
+    "status": "ok",
+    "wall_ns": 209916
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 126000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.062093+00:00",
+    "status": "ok",
+    "wall_ns": 175333
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "nsul": 1,
+      "onspd": 1,
+      "os_open_lids": 2,
+      "os_open_names": 2,
+      "os_open_roads": 1,
+      "os_open_uprn": 1,
+      "os_open_usrn": 1
+    },
+    "cpu_ns": 166000,
+    "node": "_pass_0a_raw_ingest",
+    "started_at_utc": "2026-12-18T21:07:41.062591+00:00",
+    "status": "ok",
+    "wall_ns": 417000
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 16000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.063349+00:00",
+    "status": "ok",
+    "wall_ns": 25250
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 592000,
+    "node": "_populate_stage_onspd",
+    "started_at_utc": "2026-12-18T21:07:41.084360+00:00",
+    "status": "ok",
+    "wall_ns": 1178167
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 487000,
+    "node": "_populate_stage_usrn",
+    "started_at_utc": "2026-12-18T21:07:41.085621+00:00",
+    "status": "ok",
+    "wall_ns": 950584
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 629000,
+    "node": "_populate_stage_open_names",
+    "started_at_utc": "2026-12-18T21:07:41.086626+00:00",
+    "status": "ok",
+    "wall_ns": 1568333
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 372000,
+    "node": "_populate_stage_open_roads",
+    "started_at_utc": "2026-12-18T21:07:41.088244+00:00",
+    "status": "ok",
+    "wall_ns": 1275042
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 163000,
+    "node": "_populate_stage_open_uprn",
+    "started_at_utc": "2026-12-18T21:07:41.089562+00:00",
+    "status": "ok",
+    "wall_ns": 633500
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 261000,
+    "node": "_populate_stage_open_lids",
+    "started_at_utc": "2026-12-18T21:07:41.090251+00:00",
+    "status": "ok",
+    "wall_ns": 1051875
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 173000,
+    "node": "_populate_stage_nsul",
+    "started_at_utc": "2026-12-18T21:07:41.091355+00:00",
+    "status": "ok",
+    "wall_ns": 564250
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "qa.open_names_feature_family_row_counts.hydrography": 0,
+      "qa.open_names_feature_family_row_counts.landcover": 0,
+      "qa.open_names_feature_family_row_counts.landform": 0,
+      "qa.open_names_feature_family_row_counts.other": 0,
+      "qa.open_names_feature_family_row_counts.populated_place": 0,
+      "qa.open_names_feature_family_row_counts.transport_network": 0,
+      "qa.open_names_postcode_duplicate_keys": 0,
+      "stage.nsul_uprn_postcode": 1,
+      "stage.onspd_postcode": 1,
+      "stage.open_lids_relation_count": 2,
+      "stage.open_lids_toid_usrn": 1,
+      "stage.open_lids_uprn_usrn": 1,
+      "stage.open_names_hydrography": 0,
+      "stage.open_names_landcover": 0,
+      "stage.open_names_landform": 0,
+      "stage.open_names_other": 0,
+      "stage.open_names_populated_place": 0,
+      "stage.open_names_postcode_feature": 1,
+      "stage.open_names_road_feature": 1,
+      "stage.open_names_transport_network": 0,
+      "stage.open_roads_segment": 1,
+      "stage.streets_usrn_input": 1,
+      "stage.uprn_point": 1
+    },
+    "cpu_ns": 3764000,
+    "node": "_pass_0b_stage_normalisation",
+    "started_at_utc": "2026-12-18T21:07:41.063494+00:00",
+    "status": "ok",
+    "wall_ns": 31328167
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 21000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.095043+00:00",
+    "status": "ok",
+    "wall_ns": 6812167
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "core.postcodes": 1,
+      "core.postcodes_meta": 1,
+      "qa.open_names_postcode_distinct": 1,
+      "qa.open_names_postcode_rows": 1,
+      "qa.postcode_place_missing_count": 0,
+      "qa.postcode_place_populated_count": 1
+    },
+    "cpu_ns": 162000,
+    "node": "_pass_1_onspd_backbone",
+    "started_at_utc": "2026-12-18T21:07:41.102040+00:00",
+    "status": "ok",
+    "wall_ns": 1301708
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 11000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.103459+00:00",
+    "status": "ok",
+    "wall_ns": 17833
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "core.streets_usrn": 1
+    },
+    "cpu_ns": 199000,
+    "node": "_pass_2_gb_canonical_streets",
+    "started_at_utc": "2026-12-18T21:07:41.103560+00:00",
+    "status": "ok",
+    "wall_ns": 3031000
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 13000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.106712+00:00",
+    "status": "ok",
+    "wall_ns": 447250
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "derived.postcode_street_candidate_lineage": 1,
+      "derived.postcode_street_candidates_base": 1,
+      "derived.postcode_street_candidates_promoted": 1,
+      "qa.pass3_base_input_rows": 1,
+      "qa.pass3_skipped_no_open_names_rows": 0
+    },
+    "cpu_ns": 254000,
+    "node": "_pass_3_open_names_candidates",
+    "started_at_utc": "2026-12-18T21:07:41.107257+00:00",
+    "status": "ok",
+    "wall_ns": 1550584
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 12000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.108937+00:00",
+    "status": "ok",
+    "wall_ns": 194125
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_uprn_usrn": 1
+    },
+    "cpu_ns": 78000,
+    "node": "_pass_4_uprn_reinforcement",
+    "started_at_utc": "2026-12-18T21:07:41.109247+00:00",
+    "status": "ok",
+    "wall_ns": 466750
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 11000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.109854+00:00",
+    "status": "ok",
+    "wall_ns": 18792
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_spatial_os_open_roads": 0,
+      "pass5_candidates_postal_plausible": 0,
+      "pass5_candidates_road_number": 0,
+      "pass5_ppd_match_exact_count": 0,
+      "pass5_ppd_match_none_count": 0,
+      "pass5_ppd_match_partial_count": 0,
+      "pass5_ppd_tie_break_applied_count": 0,
+      "pass5_ppd_tie_break_enabled": 0,
+      "pass5_road_number_only_wins": 0
+    },
+    "cpu_ns": 307000,
+    "node": "_pass_5_gb_spatial_fallback",
+    "started_at_utc": "2026-12-18T21:07:41.109951+00:00",
+    "status": "ok",
+    "wall_ns": 2284875
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.112344+00:00",
+    "status": "ok",
+    "wall_ns": 398375
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_osni_gazetteer_direct": 0,
+      "derived.postcode_street_candidates_spatial_dfi_highway": 0
+    },
+    "cpu_ns": 57000,
+    "node": "_pass_6_ni_candidates",
+    "started_at_utc": "2026-12-18T21:07:41.112855+00:00",
+    "status": "ok",
+    "wall_ns": 391458
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 9000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.113335+00:00",
+    "status": "ok",
+    "wall_ns": 15833
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "derived.postcode_street_candidates_ppd": 0,
+      "internal.unit_index": 0
+    },
+    "cpu_ns": 59000,
+    "node": "_pass_7_ppd_gap_fill",
+    "started_at_utc": "2026-12-18T21:07:41.113428+00:00",
+    "status": "ok",
+    "wall_ns": 468250
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.113995+00:00",
+    "status": "ok",
+    "wall_ns": 17667
+  },
+  {
+    "command": "trial5_timed-build",
+    "counts": {
+      "api.postcode_lookup__v3_ede771217960": 1,
+      "api.postcode_street_lookup__v3_ede771217960": 2,
+      "derived.postcode_streets_final": 2,
+      "derived.postcode_streets_final_candidate": 3,
+      "derived.postcode_streets_final_source": 3
+    },
+    "cpu_ns": 692000,
+    "node": "_pass_8_finalisation",
+    "started_at_utc": "2026-12-18T21:07:41.114084+00:00",
+    "status": "ok",
+    "wall_ns": 5952541
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 14000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.120158+00:00",
+    "status": "ok",
+    "wall_ns": 486250
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 10000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.120868+00:00",
+    "status": "ok",
+    "wall_ns": 15208
+  },
+  {
+    "command": "trial5_timed-build",
+    "cpu_ns": 4000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.120926+00:00",
+    "status": "ok",
+    "wall_ns": 3208
+  },
+  {
+    "command": "trial5_timed-ingest-nsul",
+    "cpu_ns": 761000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.203531+00:00",
+    "status": "ok",
+    "wall_ns": 2577292
+  },
+  {
+    "command": "trial5_timed-ingest-nsul",
+    "cpu_ns": 22000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.206224+00:00",
+    "status": "ok",
+    "wall_ns": 108292
+  },
+  {
+    "command": "trial5_timed-ingest-onspd",
+    "cpu_ns": 613000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.311897+00:00",
+    "status": "ok",
+    "wall_ns": 2029333
+  },
+  {
+    "command": "trial5_timed-ingest-onspd",
+    "cpu_ns": 20000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.314039+00:00",
+    "status": "ok",
+    "wall_ns": 68750
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_lids",
+    "cpu_ns": 724000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.418792+00:00",
+    "status": "ok",
+    "wall_ns": 2210125
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_lids",
+    "cpu_ns": 18000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.421102+00:00",
+    "status": "ok",
+    "wall_ns": 103583
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_names",
+    "cpu_ns": 759000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.525208+00:00",
+    "status": "ok",
+    "wall_ns": 2326625
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_names",
+    "cpu_ns": 20000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.527639+00:00",
+    "status": "ok",
+    "wall_ns": 90000
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_roads",
+    "cpu_ns": 648000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.629141+00:00",
+    "status": "ok",
+    "wall_ns": 2098042
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_roads",
+    "cpu_ns": 18000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.631338+00:00",
+    "status": "ok",
+    "wall_ns": 118333
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_uprn",
+    "cpu_ns": 665000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.733492+00:00",
+    "status": "ok",
+    "wall_ns": 2203625
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_uprn",
+    "cpu_ns": 25000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.735805+00:00",
+    "status": "ok",
+    "wall_ns": 93542
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_usrn",
+    "cpu_ns": 723000,
+    "node": "ingest_source",
+    "started_at_utc": "2026-12-18T21:07:40.849134+00:00",
+    "status": "ok",
+    "wall_ns": 2316666
+  },
+  {
+    "command": "trial5_timed-ingest-os_open_usrn",
+    "cpu_ns": 26000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:40.851589+00:00",
+    "status": "ok",
+    "wall_ns": 115542
+  },
+  {
+    "command": "trial5_timed-verify",
+    "cpu_ns": 901000,
+    "node": "verify_build",
+    "started_at_utc": "2026-12-18T21:07:41.225716+00:00",
+    "status": "ok",
+    "wall_ns": 2545000
+  },
+  {
+    "command": "trial5_timed-verify",
+    "cpu_ns": 16000,
+    "node": "commit",
+    "started_at_utc": "2026-12-18T21:07:41.228401+00:00",
+    "status": "ok",
+    "wall_ns": 114333
+  }
+]
