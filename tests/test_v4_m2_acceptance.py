@@ -710,6 +710,34 @@ class PostgresAcceptanceTests(unittest.TestCase):
                 self.assertEqual(intake["decision"], "verified_reuse")
         self.assert_unpublished(case)
 
+    def test_excluded_bt_open_name_is_redacted_without_changing_authorized_street_support(self):
+        case = self.fixture("excluded-open-name")
+        member = case["root"] / "inputs/names.csv"
+        header, rows = read_csv(member)
+        write_csv(member, header, rows + [["osgb101", "Named Road", "Alternative Lane", "BT1"]])
+        path, lock = self.resolve(case, "excluded", refresh=True)
+        item = next(item for item in lock["inputs"] if item["envelope"]["product"] == "os_open_names")
+        for workers in (1, 2):
+            result = self.build(case, path, workers=workers)
+            intake = next(node for node in result["nodes"] if node["role"] == "I:" + item["role"])
+            with self.subTest(workers=workers, boundary="exclusion-reconciliation"):
+                self.assertEqual(self.rows(case, intake["outputs"], "quarantine"), [
+                    {"input_id": item["input_id"], "source_record": "row:" + str(len(rows) + 1),
+                     "rule_id": "territory_excluded", "severity": "excluded", "count": 1,
+                     "diagnostic_reference": None}])
+                self.assertEqual(len(self.rows(case, intake["outputs"], "source")), len(rows))
+            with self.subTest(workers=workers, boundary="persisted-redaction"):
+                persisted = [self.rows(case, node["outputs"], relation)
+                             for node in result["nodes"] for relation in node["outputs"]]
+                serialized = json.dumps({"outputs": persisted, "result": result}, default=str)
+                self.assertFalse("Alternative Lane" in serialized or '"BT1"' in serialized,
+                                 "Excluded Open Names content reached a persisted output or command result")
+            with self.subTest(workers=workers, boundary="authorized-answers"):
+                self.assert_answers(case, result)
+            if workers == 2:
+                self.assertEqual(intake["decision"], "verified_reuse")
+        self.assert_unpublished(case)
+
     def test_known_retired_assignment_preserves_the_live_vote_and_historical_pair(self):
         case = self.fixture("retired-secondary-assignment")
         member = case["root"] / "inputs/part02.csv"

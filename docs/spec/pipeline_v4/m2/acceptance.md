@@ -26,7 +26,9 @@ Additional real-CLI regressions cover Kevin's review boundaries: a BT assignment
 
 On runtime checkpoint `3ffdb4f` (equivalent source in the independent integration tree), the new BT check passed on fresh intake and reuse. The other three tests reproduced the review defects: retired assignment 15→AG changed AB to ambiguous with named/unresolved totals 2/1; inspection changed A's materialization data after warm B; malformed committed source JSON returned `invalid_json` with exit 2. Those outcomes are failing-before-fix evidence, not accepted behavior. All three now pass in the final installed run.
 
-## Final installed verification
+## Installed verification at the earlier reviewed checkpoint
+
+The following successful run is historical evidence for runtime `412eb1f`. A subsequent Open Names exclusion defect requires another runtime fix and fresh installed acceptance; this earlier pass does not cover that change or establish final acceptance for it.
 
 Runtime checkpoint `412eb1f18b5b17217f4d03965fa29ae9b35e63e0` was merged into the independent review branch at `1e65f5a6a0a99eb09eab7032ff0db9a3d809d519`. The trees were identical before installation and the full run. The reviewed installer created a fresh environment using the hash-locked macOS arm64 dependency wheelhouse, checked all 11 dependency requirements, built the application wheel, and installed it. The exact installed application wheel was preserved: `postcodes_pipeline-0.1.0-py3-none-any.whl`, 157,709 bytes, SHA-256 `0186fbb10ea584093ec883416cb86a9087f3d8566a62129143c8a0f1800bd490`.
 
@@ -44,6 +46,12 @@ Both clean worker counts produced candidate `f6884c0b9c67cb4d62390bbc10b6d0f2627
 After the full run, a test-only extension added a second warm attempt with one worker. The focused installed baseline (`tests/test_v4_m2_acceptance.py -q -k golden_answers`) then passed one test and 26 subtests in 28.38 seconds, with 19 tests deselected. It verifies clean one/two-worker equality followed by warm two/one-worker equality, the same candidate, distinct run IDs and 16 non-P reuses in both warm attempts. Runtime and installed bytes were unchanged; the full suite was not repeated for this test/documentation extension.
 
 The C0 validator also passed all vectors, including the 13 envelope hashes, 32 rejection vectors, 23 resolver cases and 16 preserved source files. The contract files were unchanged from base `cde17b34c56a0030e59dde75d980997c0da4e209`; the compact sorted JSON path/SHA-256 manifest of its ten contract files has digest `7642c46c331a90e0ca2cab8d9a2460095eb6bcc5203cb11dca79d2562930e4e3`. This validation remains separate from the installed CLI/database tests.
+
+## Open Names exclusion review regression
+
+Kevin's [additional P1 review](https://github.com/jamiethompson/postcod.es/pull/34#discussion_r4984483638) appends `osgb101,Named Road,Alternative Lane,BT1` to `names.csv`. The independent real-CLI regression requires one redacted coordinate-only quarantine row, no excluded name or district in any persisted stage output or command result, and the original complete answers including West Parade's 13:1 support. It checks both fresh one-worker materialization and warm two-worker verified reuse.
+
+Before the fix, the installed `412eb1f` runtime (unchanged in PR head `34877a8`) reproduced all three failed boundaries on both attempts: the required exclusion receipt was absent, excluded content entered persisted data, and street output fell from eight rows to five. The focused run reported six failing subtests in 13.83 seconds. This is a new failing-before-fix witness. Corrected runtime and fresh installed full-suite evidence are pending; the preceding 211-test pass remains scoped to its earlier checkpoint.
 
 The independent resolver checks distinguish malformed and BT routing with zero metadata/membership reads, fixture incomplete absence, the separate complete-directory oracle and unavailable metadata. They also retain a positive-score candidate whose displayed share rounds to `0.0000` and reject a two-choice result incorrectly labelled suggested. The initial checks exposed and drove fixes for both validation cases; they are now regression tests.
 
