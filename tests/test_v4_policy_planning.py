@@ -110,3 +110,26 @@ class LocalPlanningTests(unittest.TestCase):
         with self.assertRaises(V4Error) as caught:
             self.resolve(environment="production")
         self.assertEqual(caught.exception.code, "target_scope_forbidden")
+
+    def test_current_registry_is_pending_or_evaluated_without_rewriting_lock(self):
+        lock = self.resolve()
+        path = self.root / "immutable.json"
+        write_lock(lock, path)
+        original = path.read_bytes()
+        self.assertEqual(plan_lock(path, environment="lab", root=self.root)["current_grant_state"], "pending")
+        records = {grant["id"]: deepcopy(grant) for grant in lock["grants"]}
+        self.assertEqual(plan_lock(path, environment="lab", root=self.root, grant_records=records)["current_grant_state"], "checked")
+        for record, code in (({}, "grant_review_required"),
+                             ({"fixture-local": dict(records["fixture-local"], decision="revoked", revision="2")}, "grant_revoked"),
+                             ({"fixture-local": dict(records["fixture-local"], revision="2")}, "grant_revision_changed")):
+            with self.subTest(code=code), self.assertRaises(V4Error) as caught:
+                plan_lock(path, environment="lab", root=self.root, grant_records=record)
+            self.assertEqual((caught.exception.code, caught.exception.exit_code), (code, 3))
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_malformed_native_role_is_a_safe_failure(self):
+        malformed = deepcopy(self.spec)
+        malformed["inputs"][0]["envelope"]["role"] = []
+        with self.assertRaises(V4Error) as caught:
+            self.resolve(malformed)
+        self.assertEqual(caught.exception.code, "schema_mismatch")

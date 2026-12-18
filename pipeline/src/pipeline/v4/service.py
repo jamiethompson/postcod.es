@@ -13,7 +13,7 @@ from . import manifest as m
 from .planner import build_plan
 
 REQUEST_FIELDS = "schema profile as_of input_directory scope policy grants inputs config transforms"
-RESOLVED_FIELDS = REQUEST_FIELDS + " lock lock_digest"
+RESOLVED_FIELDS = REQUEST_FIELDS + " lock lock_digest current_grant_state"
 
 
 def resolve_lock(spec_path: Path, *, environment: str, root: Path) -> dict:
@@ -28,19 +28,22 @@ def resolve_lock(spec_path: Path, *, environment: str, root: Path) -> dict:
     value["inputs"].sort(key=lambda item: item["role"].encode())
     value["grants"].sort(key=lambda grant: grant["id"].encode())
     value["schema"] = "v4.resolved-lock/1"
+    value["current_grant_state"] = "pending"
     value["lock"] = m.semantic_lock(value)
     value["lock_digest"] = identity_digest(value["lock"])
     return value
 
 
-def validate_lock(value, *, environment, root):
+def validate_lock(value, *, environment, root, grant_records=None):
     c.fields(value, RESOLVED_FIELDS)
     require(value["schema"] == "v4.resolved-lock/1")
+    require(value["current_grant_state"] == "pending")
     m.validate_shared(value, environment=environment, resolved=True)
     c.ordered(value["inputs"], lambda item: item["role"].encode())
     c.ordered(value["grants"], lambda grant: grant["id"].encode())
     require(value["lock"] == m.semantic_lock(value) and value["lock_digest"] == identity_digest(value["lock"]),
             "lock_digest_mismatch", "The resolved semantic lock does not match its retained declarations.", "Restore the immutable lock or resolve a new request.")
+    m.validate_current_grants(value, environment=environment, records=grant_records)
     m.check_roster(root, value["input_directory"], value["inputs"])
 
 
@@ -70,10 +73,11 @@ def write_lock(lock: dict, out: Path) -> None:
             Path(temporary).unlink(missing_ok=True)
 
 
-def plan_lock(lock_path: Path, *, environment: str, root: Path, engine: str = "postgres", cache_records: dict | None = None) -> dict:
+def plan_lock(lock_path: Path, *, environment: str, root: Path, engine: str = "postgres", cache_records: dict | None = None,
+              grant_records: dict | None = None) -> dict:
     try:
         value = c.loads(lock_path.read_bytes(), sealed=True)
     except OSError:
         raise V4Error("document_unavailable", "The immutable lock is unavailable.", "Restore the resolved lock.") from None
-    validate_lock(value, environment=environment, root=root)
-    return build_plan(value, environment=environment, engine=engine, cache_records=cache_records)
+    validate_lock(value, environment=environment, root=root, grant_records=grant_records)
+    return build_plan(value, environment=environment, engine=engine, cache_records=cache_records, grants_current=grant_records is not None)
