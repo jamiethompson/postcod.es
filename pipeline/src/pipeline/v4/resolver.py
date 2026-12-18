@@ -110,10 +110,12 @@ def validate_row(row, postcode_norm, domain):
         require(type(street["rank"]) is int and street["rank"] == rank)
         c.text(street["name"])
         require(street["usrn"] is None or isinstance(street["usrn"], str) and re.fullmatch(r"[1-9][0-9]*", street["usrn"]) is not None)
+        if street["usrn"] is not None:
+            c.int64(int(street["usrn"]), minimum=1)
         require(street["confidence"] in ("medium", "low"))
         require(isinstance(street["support_share"], str) and re.fullmatch(r"[01]\.[0-9]{4}", street["support_share"]) is not None)
         share = Decimal(street["support_share"])
-        require(0 < share <= 1)
+        require(0 <= share <= 1)
         shares += share
     require(not row["streets"] or shares == 1)
     if row["directory_status"] == "terminated":
@@ -122,6 +124,7 @@ def validate_row(row, postcode_norm, domain):
         require(not row["streets"] and row["decision"] == "manual")
     else:
         require(bool(row["streets"]) and row["decision"] == "offer")
+        require(row["street_state"] != "suggested" or len(row["streets"]) == 1)
 
 
 def resolve_postcode(value, *, read_metadata, read_row):

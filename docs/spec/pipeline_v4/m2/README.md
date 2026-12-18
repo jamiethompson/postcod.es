@@ -102,3 +102,20 @@ oracle, including national absence cases. This is distinct from real fixture
 capabilities, which always return incomplete for absent keys. Incomplete matching
 withholds stale street choices while retaining supported directory status. No
 public view is activated by this helper.
+
+## Unpublished candidate identity
+
+After the executor rechecks current grants and materialized outputs, the candidate
+helper constructs the C0 `v4.release/1` envelope from all eight roots and all five
+projection streams. The full capability descriptor is reconstructed from the
+retained lineage and compared with actual capability rows. The registered
+candidate remains unsealed and ineligible for production; its build-evidence
+receipt is not an M6 verification certificate. It neither changes public views
+nor authorizes activation. Inspection checks the full release identity and its
+`v4_` label before exposing private metadata; physical admission and current
+rights remain executor checks.
+
+Independent review added consumer regressions for positive support that rounds
+to a `0.0000` share, malformed suggested results with multiple choices, and USRN
+values outside int64. Zero rounded share remains a valid visible choice; invalid
+cardinality and identifiers fail closed.

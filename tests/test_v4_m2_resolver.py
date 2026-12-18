@@ -93,3 +93,17 @@ class ResolverTests(unittest.TestCase):
         metadata["state"]["capability_digest"] = c.canonical_digest(metadata["capabilities"])
         result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=lambda *_: None)
         self.assertEqual((result["result"], result["reason_codes"]), ("incomplete", ["incomplete_coverage"]))
+
+    def test_rounded_zero_share_remains_a_choice_but_suggested_requires_one(self):
+        case = next(case for case in self.cases if case["id"] == "active_no_link")
+        row = deepcopy(case["row"])
+        row.update(street_state="ambiguous", decision="offer", reason_codes=["multiple_streets"], streets=[
+            {"rank": 1, "name": "Main Street", "usrn": "101", "confidence": "medium", "support_share": "1.0000"},
+            {"rank": 2, "name": "Side Street", "usrn": "102", "confidence": "medium", "support_share": "0.0000"}])
+        resolve = lambda: resolve_postcode(case["input"], read_metadata=lambda: oracle_metadata(case), read_row=lambda *_: row)
+        self.assertEqual(resolve()["result"], "available")
+        row["street_state"] = "suggested"
+        self.assertEqual(resolve()["result"], "unavailable")
+        row["street_state"] = "ambiguous"
+        row["streets"][0]["usrn"] = str(2**63)
+        self.assertEqual(resolve()["result"], "unavailable")
