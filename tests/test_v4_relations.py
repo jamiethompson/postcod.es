@@ -49,8 +49,9 @@ class RelationContracts(unittest.TestCase):
         bundle = copy.deepcopy(relations.relation_bundle())
         bundle["enums"]["confidence"].append("future-reviewed-confidence")
         with patch.object(relations, "relation_bundle", return_value=bundle):
-            for stage in "PIDUNOESR":
+            for stage in "PIDUNOES":
                 self.assertEqual(before[stage], relations.stage_schema_digest(stage))
+            self.assertNotEqual(before["R"], relations.stage_schema_digest("R"))
             self.assertNotEqual(before["L"], relations.stage_schema_digest("L"))
 
     def test_foreign_and_enum_bindings_resolve(self):
@@ -64,6 +65,17 @@ class RelationContracts(unittest.TestCase):
             for field, enum in mapping.items():
                 self.assertIn(field, available)
                 self.assertIn(enum, bundle["enums"])
+
+    def test_empty_choice_decisions_and_factual_pairs_are_retained(self):
+        bundle = relations.relation_bundle()
+        self.assertIn("postcode_evidence", bundle["stage_outputs"]["E"])
+        self.assertIn("postcode_decision", bundle["stage_outputs"]["R"])
+        self.assertEqual(bundle["constraints"]["exact_key_sets"],
+            {"postcode_evidence": "directory_base", "postcode_decision": "directory_base"})
+        self.assertEqual(bundle["constraints"]["paired_nulls"]["directory_base"],
+                         bundle["constraints"]["paired_nulls"]["directory"])
+        self.assertEqual(bundle["array_enum_bindings"]["postcode_evidence"]["reason_codes"], "internal_reason")
+        self.assertEqual(bundle["array_enum_bindings"]["postcode_decision"]["reason_codes"], "public_reason")
 
     def test_caller_mutation_cannot_change_installed_contract(self):
         original = relations.schema_digest("street")

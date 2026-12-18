@@ -42,7 +42,10 @@ def stage_schema_digest(stage: str) -> str:
     fields = {field["name"] for name in names for field in bundle["relations"][name]["fields"]}
     bindings = {name: bundle["enum_bindings"][name] for name in names
                 if name in bundle["enum_bindings"]}
-    enum_names = {enum for mapping in bindings.values() for enum in mapping.values()}
+    array_bindings = {name: bundle["array_enum_bindings"][name] for name in names
+                      if name in bundle["array_enum_bindings"]}
+    enum_names = {enum for mapping in [*bindings.values(), *array_bindings.values()]
+                  for enum in mapping.values()}
     constraints = {}
     for key, value in bundle["constraints"].items():
         if isinstance(value, dict):
@@ -58,6 +61,7 @@ def stage_schema_digest(stage: str) -> str:
         "stage": stage,
         "relations": [bundle["relations"][name] for name in sorted(names)],
         "enum_bindings": bindings,
+        "array_enum_bindings": array_bindings,
         "enums": {name: bundle["enums"][name] for name in sorted(enum_names)},
         "constraints": constraints,
     })

@@ -380,6 +380,11 @@
           "name": "locality",
           "type": "text",
           "nullable": true
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
         }
       ],
       "order_by": [
@@ -415,8 +420,13 @@
           "nullable": false
         },
         {
-          "name": "grant_digest",
-          "type": "text",
+          "name": "grant_digests",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "parents",
+          "type": "json",
           "nullable": false
         },
         {
@@ -437,6 +447,11 @@
       "schema": "v4.relation-schema/1",
       "name": "influence",
       "fields": [
+        {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": false
+        },
         {
           "name": "subject_id",
           "type": "text",
@@ -464,6 +479,11 @@
         }
       ],
       "order_by": [
+        {
+          "field": "subject_kind",
+          "direction": "asc",
+          "nulls": "last"
+        },
         {
           "field": "subject_id",
           "direction": "asc",
@@ -496,6 +516,11 @@
           "nullable": false
         },
         {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": false
+        },
+        {
           "name": "subject_id",
           "type": "text",
           "nullable": false
@@ -504,6 +529,16 @@
           "name": "parent_ids",
           "type": "json",
           "nullable": false
+        },
+        {
+          "name": "parent_role",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "purpose",
+          "type": "text",
+          "nullable": true
         },
         {
           "name": "input_id",
@@ -518,17 +553,17 @@
         {
           "name": "method",
           "type": "text",
-          "nullable": false
+          "nullable": true
         },
         {
-          "name": "grant_digest",
-          "type": "text",
+          "name": "grant_digests",
+          "type": "json",
           "nullable": false
         },
         {
           "name": "decision",
           "type": "text",
-          "nullable": false
+          "nullable": true
         },
         {
           "name": "reason_codes",
@@ -746,6 +781,137 @@
         }
       ]
     },
+    "postcode_decision": {
+      "schema": "v4.relation-schema/1",
+      "name": "postcode_decision",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "street_state",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "street_enrichment_available",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "multi_street",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "candidate_ids",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "named_property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "unresolved_property_total",
+          "type": "int64",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
+    "postcode_evidence": {
+      "schema": "v4.relation-schema/1",
+      "name": "postcode_evidence",
+      "fields": [
+        {
+          "name": "postcode_norm",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "directory_status",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "non_geographic",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "confirmed_streetless",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "street_mode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "evidence_complete",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "named_property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "unresolved_property_total",
+          "type": "int64",
+          "nullable": false
+        },
+        {
+          "name": "reason_codes",
+          "type": "json",
+          "nullable": false
+        },
+        {
+          "name": "evidence_ids",
+          "type": "json",
+          "nullable": false
+        }
+      ],
+      "order_by": [
+        {
+          "field": "postcode_norm",
+          "direction": "asc",
+          "nulls": "last"
+        }
+      ]
+    },
     "property_postcode": {
       "schema": "v4.relation-schema/1",
       "name": "property_postcode",
@@ -926,6 +1092,11 @@
         },
         {
           "name": "evidence_class",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "confidence",
           "type": "text",
           "nullable": false
         },
@@ -1466,6 +1637,7 @@
       "parent"
     ],
     "E": [
+      "postcode_evidence",
       "support",
       "evidence",
       "parent",
@@ -1477,6 +1649,7 @@
       "parent"
     ],
     "R": [
+      "postcode_decision",
       "ranked",
       "influence"
     ],
@@ -1600,6 +1773,62 @@
       "eligible",
       "ineligible",
       "unknown"
+    ],
+    "internal_reason": [
+      "multiple_current_postcodes",
+      "multiple_current_usrns",
+      "conflicting_names",
+      "temporal_uncertain",
+      "temporal_mismatch",
+      "no_current_street_link",
+      "no_eligible_name",
+      "eligible",
+      "no_property",
+      "multiple_display_names",
+      "multiple_ids",
+      "independent_contradiction",
+      "alias_equivalent",
+      "evidence_incomplete"
+    ],
+    "public_reason": [
+      "multiple_streets",
+      "conflicting_evidence",
+      "multiple_ids",
+      "insufficient_evidence",
+      "no_named_street",
+      "status_only",
+      "unsupported_territory",
+      "retired",
+      "non_geographic",
+      "review_required",
+      "incomplete_coverage",
+      "invalid_format",
+      "lookup_unavailable",
+      "not_in_release"
+    ],
+    "lineage_kind": [
+      "evidence",
+      "parent",
+      "influence"
+    ],
+    "subject_kind": [
+      "evidence",
+      "candidate",
+      "postcode"
+    ],
+    "influence_purpose": [
+      "acquisition",
+      "retention",
+      "derivation",
+      "ranking",
+      "evaluation",
+      "public_lookup",
+      "client_retention",
+      "export"
+    ],
+    "influence_decision": [
+      "included",
+      "excluded"
     ]
   },
   "constraints": {
@@ -1657,6 +1886,26 @@
         "target_fields": [
           "evidence_id"
         ]
+      },
+      {
+        "relation": "postcode_evidence",
+        "fields": [
+          "postcode_norm"
+        ],
+        "target": "directory_base",
+        "target_fields": [
+          "postcode_norm"
+        ]
+      },
+      {
+        "relation": "postcode_decision",
+        "fields": [
+          "postcode_norm"
+        ],
+        "target": "directory_base",
+        "target_fields": [
+          "postcode_norm"
+        ]
       }
     ],
     "set_arrays": [
@@ -1667,17 +1916,29 @@
       "purposes",
       "territories",
       "roles",
-      "copyright_years"
+      "copyright_years",
+      "grant_digests"
     ],
     "numeric_set_arrays": [
       "usrns"
     ],
     "ordered_arrays": [
       "streets_json",
-      "aliases"
+      "aliases",
+      "candidate_ids"
     ],
     "paired_nulls": {
       "directory": [
+        [
+          "lat",
+          "lon"
+        ],
+        [
+          "easting",
+          "northing"
+        ]
+      ],
+      "directory_base": [
         [
           "lat",
           "lon"
@@ -1700,8 +1961,14 @@
       "unresolved_count",
       "independent_site_count",
       "generation",
-      "count"
-    ]
+      "count",
+      "named_property_total",
+      "unresolved_property_total"
+    ],
+    "exact_key_sets": {
+      "postcode_evidence": "directory_base",
+      "postcode_decision": "directory_base"
+    }
   },
   "enum_bindings": {
     "directory": {
@@ -1720,7 +1987,8 @@
     },
     "ranked": {
       "decision": "decision",
-      "evidence_class": "evidence_class"
+      "evidence_class": "evidence_class",
+      "confidence": "confidence"
     },
     "capabilities": {
       "domain": "domain",
@@ -1733,6 +2001,61 @@
       "availability": "availability",
       "health": "health",
       "eligibility": "eligibility"
+    },
+    "postcode_evidence": {
+      "directory_status": "status",
+      "street_mode": "street_mode"
+    },
+    "postcode_decision": {
+      "street_state": "street_state",
+      "decision": "decision"
+    },
+    "lineage": {
+      "kind": "lineage_kind",
+      "subject_kind": "subject_kind"
+    },
+    "influence": {
+      "subject_kind": "subject_kind",
+      "purpose": "influence_purpose",
+      "decision": "influence_decision"
+    }
+  },
+  "array_enum_bindings": {
+    "directory": {
+      "reason_codes": "public_reason"
+    },
+    "street": {
+      "reason_codes": "public_reason"
+    },
+    "ranked": {
+      "reason_codes": "public_reason"
+    },
+    "postcode_decision": {
+      "reason_codes": "public_reason"
+    },
+    "capabilities": {
+      "reason_codes": "public_reason"
+    },
+    "status": {
+      "reason_codes": "public_reason"
+    },
+    "property_postcode": {
+      "reason_codes": "internal_reason"
+    },
+    "property_street": {
+      "reason_codes": "internal_reason"
+    },
+    "observation": {
+      "reason_codes": "internal_reason"
+    },
+    "postcode_evidence": {
+      "reason_codes": "internal_reason"
+    },
+    "influence": {
+      "reason_codes": "internal_reason"
+    },
+    "lineage": {
+      "reason_codes": "internal_reason"
     }
   }
 }
