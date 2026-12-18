@@ -101,15 +101,17 @@ def materialize(conn, *, node, lock, root, tables, parents):
             "evidence_complete":complete,"property_total":summary["property_total"],"named_property_total":summary["named_total"],
             "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]}])
         influence=[]
-        for role,parent in set(edges):
-            source = evidence.known[parent]
-            excluded = role != "directory" and (summary["status"] != "active" or any(
+        for parent in sorted({parent for role,parent in edges}):
+            roles = {role for role,identifier in edges if identifier == parent}
+            # A direct directory fact is retained even for a retired outcome.
+            # Merge role-labelled uses before deciding the single influence row;
+            # set traversal order must never choose included versus excluded.
+            excluded = "directory" not in roles and (summary["status"] != "active" or any(
                 row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1
                 for row in pc_rows if parent in row["postcode_evidence"] + (row["link_evidence"] or []) + (row["name_evidence"] or [])))
             influence.append({"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
                               "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
-        # One role may lead to the same subject/parent; the identity is the edge.
-        insert(conn,tables,"influence",list({(row["subject_id"],row["evidence_id"]):row for row in influence}.values()))
+        insert(conn,tables,"influence",influence)
     for support in supports:
         pc, usrn = support["postcode_norm"],support["usrn"]
         relevant=[row for row in joined if row["postcode_norm"]==pc and row["usrn"]==usrn and row["postcode_eligible"] and row["link_eligible"] and row["name_count"]==1]
