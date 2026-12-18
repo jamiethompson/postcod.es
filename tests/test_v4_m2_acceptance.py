@@ -1,14 +1,16 @@
 """Independent M2 expectations from the preserved pack and reviewed mutations.
 
-The reference checks below exercise invented CSVs and a small SQLite join, not
-the V4 engine. PostgreSQL/installed-CLI acceptance is added at the same boundary
-when the executable fixture request and executor are available.
+Reference checks exercise invented CSVs and a small SQLite join. The separately
+enabled PostgreSQL tests exercise the real installed CLI and typed node outputs.
 """
 from collections import defaultdict
+from contextlib import ExitStack
+from copy import deepcopy
 import csv
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -17,6 +19,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "pipeline/src"))
+sys.path.insert(0, str(ROOT / "scripts/v4_registry"))
 HANDOVER = ROOT / "docs/spec/pipeline_v4/handover/r1/12-fixtures.md"
 
 # These are reviewed answers, not values obtained from the implementation.
@@ -182,6 +186,400 @@ class FixtureExpectationTests(unittest.TestCase):
         self.assertEqual(sorted(votes), expected_votes(expected))
         path.write_bytes(original)
         self.assertEqual(sorted(reference_memberships(self.root)[3]), expected_votes(GOLDEN_STREETS))
+
+
+@unittest.skipUnless(os.environ.get("V4_TEST_POSTGRES_BIN"),
+                     "Set V4_TEST_POSTGRES_BIN for owned PostgreSQL M2 acceptance")
+class PostgresAcceptanceTests(unittest.TestCase):
+    """Real commands and literal answers; only setup uses shared fixture helpers."""
+
+    @classmethod
+    def setUpClass(cls):
+        import harness
+        cls.stack = ExitStack()
+        cls.addClassCleanup(cls.stack.close)
+        cls.lab = cls.stack.enter_context(harness.postgres(Path(os.environ["V4_TEST_POSTGRES_BIN"])))
+        cls.checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="v4-m2-independent-")
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name).resolve()
+
+    def command(self, case, command, *arguments, expected_exit=0):
+        installed = os.environ.get("V4_INSTALLED_CLI")
+        executable = [installed] if installed else [sys.executable, "-m", "pipeline.cli"]
+        environment = {key: value for key, value in os.environ.items()
+                       if not key.startswith(("PG", "PIPELINE_", "POSTCODES_", "PYTHON"))}
+        if not installed:
+            environment["PYTHONPATH"] = str(ROOT / "pipeline/src")
+        result = subprocess.run([*executable, "--dsn", case["dsn"], "v4", command,
+                                 "--environment", "lab", "--root", str(case["root"]), *map(str, arguments)],
+                                cwd="/tmp", env=environment, capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.stderr, "", result.stderr)
+        self.assertEqual(result.returncode, expected_exit, result.stdout)
+        document = json.loads(result.stdout)
+        self.assertEqual(document["schema"], "v4.command/1")
+        self.assertIsNone(document["release_id"])
+        return document
+
+    def fixture(self, name):
+        import harness
+        import psycopg
+        from psycopg import sql
+        from psycopg.conninfo import conninfo_to_dict, make_conninfo
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request
+        from pipeline.v4.store import engine_fingerprint
+
+        root = self.base / name
+        generate_fixture(root)
+        reference = self.base / (name + "-source-reference")
+        self.assertEqual(generate_reference(reference), "12 26 25 8")
+        generated_members = {path.name: path.read_bytes() for path in (root / "inputs").glob("*.csv")}
+        self.assertEqual(generated_members, {path.name: path.read_bytes() for path in reference.glob("*.csv")})
+        database = "acceptance_" + os.urandom(10).hex()
+        with psycopg.connect(self.lab["dsn"], autocommit=True) as conn:
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+        dsn = make_conninfo(**{**conninfo_to_dict(self.lab["dsn"]), "dbname": database})
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            conn.execute("CREATE EXTENSION postgis")
+            fingerprint = engine_fingerprint(conn)
+        harness.designate(root, self.lab, database)
+        case = {"root": root, "dsn": dsn, "engine_fingerprint": fingerprint}
+        self.command(case, "migrate", "--checkout", self.checkout)
+        case["request"] = make_request(root, engine_fingerprint=fingerprint)
+        return case
+
+    def resolve(self, case, name, *, refresh=False, request=None, expected_exit=0):
+        from pipeline.v4.fixtures.request import refresh_request
+        if request is None:
+            request = refresh_request(case["root"], engine_fingerprint=case["engine_fingerprint"]) if refresh else case["request"]
+        spec = case["root"] / (name + "-request.json")
+        spec.write_text(json.dumps(request), encoding="utf-8")
+        destination = case["root"] / (name + "-resolved.json")
+        document = self.command(case, "lock", "--spec", spec, "--out", destination, expected_exit=expected_exit)
+        if expected_exit:
+            self.assertFalse(destination.exists())
+            return document
+        lock = json.loads(destination.read_text())
+        self.register_grants(case, lock["grants"])
+        return destination, lock
+
+    def register_grants(self, case, grants):
+        import psycopg
+        from psycopg.types.json import Jsonb
+        from pipeline.v4.canonical import canonical_digest
+        from pipeline.v4.registry import grant_scope
+        with psycopg.connect(case["dsn"]) as conn:
+            for grant in grants:
+                digest = canonical_digest(grant)
+                conn.execute("""INSERT INTO v4_meta.grant_record
+                    (grant_id,revision,scope,purposes,territories,effective_from,effective_to,decision,terms_digest,reviewer,record,grant_digest)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                    (grant["id"], grant["revision"], Jsonb(grant_scope(grant)), Jsonb(grant["purposes"]),
+                     grant["territories"], grant["valid_from"], grant["valid_until"], grant["decision"],
+                     grant["terms_sha256"], grant["reviewer"], Jsonb(grant), digest))
+                conn.execute("""INSERT INTO v4_meta.grant_current VALUES (%s,%s,%s)
+                    ON CONFLICT(grant_id) DO UPDATE SET revision=EXCLUDED.revision,grant_digest=EXCLUDED.grant_digest""",
+                    (grant["id"], grant["revision"], digest))
+
+    def build(self, case, lock_path, *, workers=1, rebuild=False, expected_exit=0):
+        arguments = ["--lock", lock_path, "--checkout", self.checkout, "--workers", workers]
+        if rebuild:
+            arguments.append("--rebuild")
+        document = self.command(case, "build", *arguments, expected_exit=expected_exit)
+        if expected_exit:
+            return document
+        result = document["result"]
+        self.assertFalse(result["published"])
+        self.assertEqual(document["run_id"], result["run_id"])
+        return result
+
+    def rows(self, case, outputs, relation):
+        import psycopg
+        from psycopg import sql
+        from psycopg.rows import dict_row
+        handle = outputs[relation]
+        with psycopg.connect(case["dsn"], row_factory=dict_row) as conn:
+            return conn.execute(sql.SQL("SELECT * FROM {}.{}").format(
+                sql.Identifier(handle["table_schema"]), sql.Identifier(handle["table_name"]))).fetchall()
+
+    @staticmethod
+    def node(result, stage):
+        return next(node for node in result["nodes"] if node["stage"] == stage)
+
+    def answers(self, case, result):
+        return {relation: sorted((json.dumps(row, sort_keys=True, default=str) for row in
+                                  self.rows(case, result["outputs"], relation)))
+                for relation in ("directory", "street")}
+
+    def assert_answers(self, case, result, *, streets=None, decisions=None, property_totals=None):
+        streets = GOLDEN_STREETS if streets is None else streets
+        decisions = GOLDEN_DECISIONS if decisions is None else decisions
+        property_totals = GOLDEN_PROPERTY_TOTALS if property_totals is None else property_totals
+        directory_rows = self.rows(case, result["outputs"], "directory")
+        street_rows = self.rows(case, result["outputs"], "street")
+        self.assertEqual(len(directory_rows), 12)
+        self.assertEqual(sum(row["status"] == "active" for row in directory_rows), 11)
+        self.assertEqual(sum(row["status"] == "active" and row["territory"] in ("ENG", "WLS", "SCT")
+                             for row in directory_rows), 8)
+        self.assertEqual(sum(bool(row["streets_json"]) and row["status"] == "active" and
+                             row["territory"] in ("ENG", "WLS", "SCT") for row in directory_rows), len(streets))
+        self.assertEqual(len(street_rows), sum(len(rows) for rows in streets.values()))
+        self.assertEqual(sum(row["multi_street"] for row in directory_rows),
+                         sum(len(rows) > 1 for rows in streets.values()))
+        self.assertFalse(any(row["decision"] == "prefill" for row in directory_rows))
+        by_postcode = defaultdict(list)
+        for row in street_rows:
+            by_postcode[row["postcode_norm"]].append(row)
+        for row in directory_rows:
+            postcode_norm = row["postcode_norm"]
+            with self.subTest(postcode_norm=postcode_norm):
+                self.assertEqual(row["postcode"], postcode_norm[:-3] + " " + postcode_norm[-3:])
+                self.assertEqual((row["street_state"], row["decision"], row["reason_codes"]), decisions[postcode_norm])
+                expected = streets.get(postcode_norm, [])
+                actual = sorted(by_postcode.get(postcode_norm, []), key=lambda value: value["rank"])
+                self.assertEqual([(value["street_name"], value["usrn"], value["property_count"], str(value["support_share"]))
+                                  for value in actual], expected)
+                self.assertEqual([value["rank"] for value in actual], list(range(1, len(expected) + 1)))
+                self.assertEqual(row["multi_street"], len(expected) > 1)
+                for value in actual:
+                    self.assertEqual((value["confidence"], value["evidence_class"], value["independent_site_count"]),
+                                     ("medium", "property", 0))
+                    self.assertEqual(Decimal(str(value["frequency_score"])), Decimal(value["property_count"]))
+                self.assertEqual(row["streets_json"], [{"rank": value["rank"], "name": value["street_name"],
+                    "usrn": str(value["usrn"]) if value["usrn"] is not None else None,
+                    "confidence": value["confidence"], "support_share": str(value["support_share"])} for value in actual])
+                if postcode_norm.startswith(("GY", "JE", "IM")):
+                    self.assertEqual((row["lat"], row["lon"], row["easting"], row["northing"]), (None, None, None, None))
+                    self.assertFalse(row["street_enrichment_available"])
+                self.assertIsNone(row["post_town"])
+                self.assertIsNone(row["locality"])
+        ranked = self.node(result, "R")
+        for row in self.rows(case, ranked["outputs"], "postcode_decision"):
+            postcode_norm = row["postcode_norm"]
+            named_total = sum(value[2] for value in streets.get(postcode_norm, []))
+            self.assertEqual((row["property_total"], row["named_property_total"], row["unresolved_property_total"]),
+                             (property_totals[postcode_norm], named_total, property_totals[postcode_norm] - named_total))
+
+    def assert_unpublished(self, case):
+        import psycopg
+        with psycopg.connect(case["dsn"]) as conn:
+            self.assertEqual(conn.execute("SELECT availability,active_release_id FROM api_v4.release_status").fetchall(),
+                             [("unavailable", None)])
+            self.assertEqual(conn.execute("SELECT count(*) FROM api_v4.postcode_lookup").fetchone()[0], 0)
+            self.assertEqual(conn.execute("SELECT count(*) FROM api_v4.postcode_street_lookup").fetchone()[0], 0)
+
+    def test_golden_answers_and_duplicate_links_match_with_one_and_two_workers(self):
+        first = self.fixture("one-worker")
+        first_path, _ = self.resolve(first, "original")
+        one_worker = self.build(first, first_path, workers=1)
+        self.assertEqual(len(one_worker["nodes"]), 17)
+        self.assert_answers(first, one_worker)
+        property_outputs = self.node(one_worker, "U")["outputs"]
+        self.assertEqual(len(self.rows(first, property_outputs, "property_postcode")), 26)
+        self.assertEqual(len(self.rows(first, property_outputs, "property_street")), 25)
+        second = self.fixture("two-workers")
+        second_path, _ = self.resolve(second, "original")
+        two_workers = self.build(second, second_path, workers=2)
+        self.assert_answers(second, two_workers)
+        self.assertEqual(self.answers(first, one_worker), self.answers(second, two_workers))
+        self.assertEqual([(node["node_key"], node["semantic_sha256"], node["lineage_sha256"])
+                          for node in one_worker["nodes"]],
+                         [(node["node_key"], node["semantic_sha256"], node["lineage_sha256"])
+                          for node in two_workers["nodes"]])
+        repeated = self.build(first, first_path, workers=2)
+        self.assertNotEqual(one_worker["run_id"], repeated["run_id"])
+        self.assertEqual(self.answers(first, one_worker), self.answers(first, repeated))
+        self.assertTrue(all(node["decision"] == "verified_reuse" for node in repeated["nodes"] if node["stage"] != "P"))
+        self.assert_unpublished(first)
+        self.assert_unpublished(second)
+
+    def test_cross_postcode_conflict_warm_and_clean_builds_restore_both_answers(self):
+        case = self.fixture("conflict-warm")
+        original_path, _ = self.resolve(case, "original")
+        original = self.build(case, original_path)
+        member = case["root"] / "inputs/part02.csv"
+        raw = member.read_bytes()
+        header, rows = read_csv(member)
+        write_csv(member, header, rows + [["1", "LN1 1AB"]])
+        changed_path, _ = self.resolve(case, "conflicting", refresh=True)
+        changed = self.build(case, changed_path, workers=2)
+        streets = {**GOLDEN_STREETS, "LN11AA": [("West Parade", 101, 12, "0.9231"), ("Park Street", 102, 1, "0.0769")]}
+        decisions = {**GOLDEN_DECISIONS,
+                     "LN11AA": ("ambiguous", "offer", ["conflicting_evidence", "multiple_streets"]),
+                     "LN11AB": ("ambiguous", "offer", ["conflicting_evidence"])}
+        totals = {**GOLDEN_PROPERTY_TOTALS, "LN11AB": 4}
+        self.assert_answers(case, changed, streets=streets, decisions=decisions, property_totals=totals)
+        self.assertEqual(len(self.rows(case, self.node(changed, "U")["outputs"], "property_postcode")), 27)
+        clean = self.fixture("conflict-clean")
+        clean_member = clean["root"] / "inputs/part02.csv"
+        write_csv(clean_member, header, rows + [["1", "LN1 1AB"]])
+        clean_path, _ = self.resolve(clean, "conflicting", refresh=True)
+        clean_result = self.build(clean, clean_path)
+        self.assertEqual(self.answers(case, changed), self.answers(clean, clean_result))
+        member.write_bytes(raw)
+        restored_path, _ = self.resolve(case, "restored", refresh=True)
+        restored = self.build(case, restored_path)
+        self.assert_answers(case, restored)
+        self.assertEqual(self.answers(case, original), self.answers(case, restored))
+
+    def test_same_size_source_change_is_detected_and_new_lock_changes_actual_street_identity(self):
+        case = self.fixture("identity-warm")
+        original_path, original_lock = self.resolve(case, "original")
+        original = self.build(case, original_path)
+        member = case["root"] / "inputs/lids_11.csv"
+        raw = member.read_bytes()
+        metadata = member.stat()
+        header, rows = read_csv(member)
+        for row in rows:
+            if row[0] in ("15", "16", "17"):
+                row[1] = "102"
+        write_csv(member, header, rows)
+        os.utime(member, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
+        self.assertEqual((member.stat().st_size, member.stat().st_mtime_ns), (metadata.st_size, metadata.st_mtime_ns))
+        failure = self.command(case, "ingest", "--lock", original_path, "--checkout", self.checkout,
+                               "--workers", 1, expected_exit=2)
+        self.assertEqual(failure["error"]["code"], "input_digest_mismatch")
+        changed_path, changed_lock = self.resolve(case, "changed", refresh=True)
+        changed = self.build(case, changed_path, workers=2)
+        streets = {**GOLDEN_STREETS, "LN11AB": [("Park Street", 102, 3, "1.0000")]}
+        self.assert_answers(case, changed, streets=streets)
+        original_input = next(item["input_id"] for item in original_lock["inputs"] if item["envelope"]["product"] == "lids_11")
+        changed_input = next(item["input_id"] for item in changed_lock["inputs"] if item["envelope"]["product"] == "lids_11")
+        self.assertNotEqual(original_input, changed_input)
+        source_ids = {row["input_id"] for row in self.rows(case, changed["outputs"], "lineage") if row["input_id"] is not None}
+        self.assertIn(changed_input, source_ids)
+        self.assertNotIn(original_input, source_ids)
+        clean = self.fixture("identity-clean")
+        write_csv(clean["root"] / "inputs/lids_11.csv", header, rows)
+        clean_path, _ = self.resolve(clean, "changed", refresh=True)
+        clean_result = self.build(clean, clean_path)
+        self.assertEqual(self.answers(case, changed), self.answers(clean, clean_result))
+        member.write_bytes(raw)
+        restored_path, _ = self.resolve(case, "restored", refresh=True)
+        restored = self.build(case, restored_path)
+        self.assert_answers(case, restored)
+        self.assertEqual(self.answers(case, original), self.answers(case, restored))
+
+    def test_reordered_source_rows_preserve_answers_but_change_source_position_lineage(self):
+        case = self.fixture("source-order")
+        original_path, _ = self.resolve(case, "original")
+        original = self.build(case, original_path)
+        for member in (case["root"] / "inputs").glob("*.csv"):
+            header, rows = read_csv(member)
+            write_csv(member, header, list(reversed(rows)))
+        reversed_path, _ = self.resolve(case, "reversed", refresh=True)
+        reversed_result = self.build(case, reversed_path, workers=2)
+        self.assert_answers(case, reversed_result)
+        self.assertEqual(self.answers(case, original), self.answers(case, reversed_result))
+        self.assertNotEqual(self.node(original, "L")["lineage_sha256"], self.node(reversed_result, "L")["lineage_sha256"])
+        self.assertNotEqual({row["input_id"] for row in self.rows(case, original["outputs"], "lineage")},
+                            {row["input_id"] for row in self.rows(case, reversed_result["outputs"], "lineage")})
+
+    def test_missing_link_and_conflicting_link_do_not_collapse_when_share_is_one(self):
+        case = self.fixture("missing-and-conflicting")
+        member = case["root"] / "inputs/lids_11.csv"
+        header, original_rows = read_csv(member)
+        for label, rows, decision, reasons in (
+            ("missing", [row for row in original_rows if row[0] != "15"], "suggested", ["insufficient_evidence"]),
+            ("conflicting", original_rows + [["15", "102"]], "ambiguous", ["conflicting_evidence"]),
+        ):
+            with self.subTest(case=label):
+                write_csv(member, header, rows)
+                lock_path, _ = self.resolve(case, label, refresh=True)
+                result = self.build(case, lock_path)
+                streets = {**GOLDEN_STREETS, "LN11AB": [("St Peter's Road", 103, 2, "1.0000")]}
+                decisions = {**GOLDEN_DECISIONS, "LN11AB": (decision, "offer", reasons)}
+                self.assert_answers(case, result, streets=streets, decisions=decisions)
+
+    def test_incomplete_scope_withholds_streets_and_never_claims_complete_absence(self):
+        case = self.fixture("incomplete")
+        request = deepcopy(case["request"])
+        request["scope"]["complete"] = False
+        path, _ = self.resolve(case, "incomplete", request=request)
+        result = self.build(case, path)
+        directory_rows = self.rows(case, result["outputs"], "directory")
+        self.assertEqual(self.rows(case, result["outputs"], "street"), [])
+        for row in directory_rows:
+            if row["status"] == "active" and row["territory"] in ("ENG", "WLS", "SCT"):
+                self.assertEqual((row["street_state"], row["decision"], row["streets_json"],
+                                  row["street_enrichment_available"], row["reason_codes"]),
+                                 ("unavailable", "manual", [], False, ["incomplete_coverage"]))
+        self.assertTrue(all(not row["absence_claims"] for row in self.rows(case, result["outputs"], "capabilities")))
+        self.assert_unpublished(case)
+
+    def test_territory_conflicts_and_unknown_country_fail_with_redacted_exact_codes(self):
+        case = self.fixture("territory-refusal")
+        member = case["root"] / "inputs/directory.csv"
+        header, original_rows = read_csv(member)
+        mutations = [("english-bt", "territory_prefix_country_conflict"),
+                     ("impossible-island", "territory_prefix_country_conflict"),
+                     ("unknown-country", "territory_country_unknown")]
+        for label, code in mutations:
+            rows = deepcopy(original_rows)
+            if label == "english-bt":
+                rows.append(["BT1 1AA", "E92000001", "202001", "", "", "", "9", "", ""])
+            elif label == "impossible-island":
+                next(row for row in rows if row[0] == "JE1 1AA")[1] = "M83000003"
+            else:
+                rows[0][1] = "PRIVATE_UNKNOWN_COUNTRY"
+            write_csv(member, header, rows)
+            path, _ = self.resolve(case, label, refresh=True)
+            failure = self.build(case, path, expected_exit=2)
+            self.assertEqual(failure["error"]["code"], code)
+            self.assertNotIn("BT1 1AA", json.dumps(failure))
+            self.assertNotIn("PRIVATE_UNKNOWN_COUNTRY", json.dumps(failure))
+            self.assert_unpublished(case)
+
+    def test_current_revocation_blocks_warm_reuse_and_expired_request_never_writes_a_lock(self):
+        case = self.fixture("rights-refusal")
+        path, lock = self.resolve(case, "original")
+        original = self.build(case, path)
+        revoked = deepcopy(lock["grants"])
+        for grant in revoked:
+            grant["revision"] += "-revoked"
+            grant["decision"] = "revoked"
+        self.register_grants(case, revoked)
+        failure = self.build(case, path, expected_exit=3)
+        self.assertEqual(failure["error"]["code"], "grant_revoked")
+        self.assert_answers(case, original)
+        expired_request = deepcopy(case["request"])
+        for grant in expired_request["grants"]:
+            grant["valid_from"] = "2020-01-01T00:00:00Z"
+            grant["valid_until"] = "2020-01-02T00:00:00Z"
+        failure = self.resolve(case, "expired", request=expired_request, expected_exit=3)
+        self.assertEqual(failure["error"]["code"], "grant_expired")
+        self.assert_unpublished(case)
+
+    def test_corrupt_physical_output_refuses_reuse_and_explicit_rebuild_preserves_the_incident(self):
+        import psycopg
+        from psycopg import sql
+        case = self.fixture("physical-corruption")
+        path, _ = self.resolve(case, "original")
+        original = self.build(case, path)
+        original_answers = self.answers(case, original)
+        handle = original["outputs"]["street"]
+        qualified = sql.SQL("{}.{}").format(sql.Identifier(handle["table_schema"]), sql.Identifier(handle["table_name"]))
+        with psycopg.connect(case["dsn"]) as conn:
+            # Fault injection is confined to this owned, disposable lab table.
+            conn.execute(sql.SQL("ALTER TABLE {} DISABLE TRIGGER USER").format(qualified))
+            conn.execute(sql.SQL("UPDATE {} SET street_name=%s WHERE postcode_norm=%s").format(qualified),
+                         ("CACHE_CORRUPTION_CANARY", "LN11AB"))
+            conn.execute(sql.SQL("ALTER TABLE {} ENABLE TRIGGER USER").format(qualified))
+        failure = self.build(case, path, expected_exit=4)
+        self.assertEqual(failure["error"]["code"], "cache_integrity_mismatch")
+        self.assertNotIn("CACHE_CORRUPTION_CANARY", json.dumps(failure))
+        recovered = self.build(case, path, rebuild=True)
+        self.assert_answers(case, recovered)
+        self.assertEqual(self.answers(case, recovered), original_answers)
+        self.assertNotEqual(recovered["outputs"]["street"]["table_name"], handle["table_name"])
+        self.assertEqual(self.node(original, "L")["semantic_sha256"], self.node(recovered, "L")["semantic_sha256"])
+        self.assertEqual(self.node(original, "L")["lineage_sha256"], self.node(recovered, "L")["lineage_sha256"])
+        with psycopg.connect(case["dsn"]) as conn:
+            self.assertGreaterEqual(conn.execute("SELECT count(*) FROM v4_meta.materialization_incident WHERE code='cache_integrity_mismatch'").fetchone()[0], 1)
+        self.assert_unpublished(case)
 
 
 if __name__ == "__main__":
