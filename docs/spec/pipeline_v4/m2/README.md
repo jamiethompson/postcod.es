@@ -1,13 +1,14 @@
 # M2 PostgreSQL golden slice
 
-Implementation is in progress from integrated M1 commit
+Implemented and independently validated from integrated M1 commit
 `cde17b34c56a0030e59dde75d980997c0da4e209`. [Issue #18](https://github.com/jamiethompson/postcod.es/issues/18)
 tracks acceptance; Alex leads integration, Ada owns [transforms #31](https://github.com/jamiethompson/postcod.es/issues/31),
 Grace owns [execution #32](https://github.com/jamiethompson/postcod.es/issues/32),
 and Quinn owns [independent tests #33](https://github.com/jamiethompson/postcod.es/issues/33).
 Morgan reviews critical contracts. The [C0 contracts](../contracts/README.md),
 [M1 foundation](../m1/README.md) and preserved [synthetic fixture](../handover/r1/12-fixtures.md)
-govern behavior. This page records agreed interfaces, not completed acceptance.
+govern behavior. The [independent acceptance evidence](acceptance.md) records the
+installed runtime, complete regression results and review corrections.
 
 V3 has never been in production; the whole application remains preproduction. This milestone does not carry a live V3 migration or live-user compatibility requirement.
 
@@ -86,3 +87,82 @@ Fixture capability domains always disable absence claims and production
 eligibility. `scope.complete` describes the invented matching universe only;
 false withholds street results as incomplete. The supplied coverage digest must
 bind reconciled evidence, not merely a row or file count.
+
+## Pure consumer resolution
+
+`resolver.resolve_postcode(value, read_metadata=..., read_row=...)` implements
+C0 precedence without an HTTP server or implicit database reads. Invalid input
+and plausible BT return before either callback. Metadata supplies the full active
+state, capability descriptor and a current-policy validation result; malformed,
+stale or mismatched identities fail before membership. The caller must keep both
+callbacks in one read-only repeatable-read snapshot. `read_row` takes the compact
+postcode and full release ID, returning only the closed consumer fields.
+
+The 23 preserved C0 resolver cases run against an explicitly in-memory policy
+oracle, including national absence cases. This is distinct from real fixture
+capabilities, which always return incomplete for absent keys. Incomplete matching
+withholds stale street choices while retaining supported directory status. No
+public view is activated by this helper.
+
+## Unpublished candidate identity
+
+After the executor rechecks current grants and materialized outputs, the candidate
+helper constructs the C0 `v4.release/1` envelope from all eight roots and all five
+projection streams. The full capability descriptor is reconstructed from the
+retained lineage and compared with actual capability rows. The registered
+candidate remains unsealed and ineligible for production; its build-evidence
+receipt is not an M6 verification certificate. It neither changes public views
+nor authorizes activation. Inspection checks the full release identity and its
+`v4_` label before exposing private metadata; physical admission and current
+rights remain executor checks.
+
+Independent review added consumer regressions for positive support that rounds
+to a `0.0000` share, malformed suggested results with multiple choices, and USRN
+values outside int64. Zero rounded share remains a valid visible choice; invalid
+cardinality and identifiers fail closed.
+
+Critical review also requires candidate roots to equal `build_plan(lock)` exactly;
+a valid materialization from a different lock is not sufficient. See the
+[transform boundary corrections](transforms.md#critical-review-boundary-corrections)
+for territory, snapshot epoch, selection/mapping and empty-result provenance
+checks added through the independent feedback cycle.
+
+Kevin's consumer review requires production metadata to name an eligible national
+`gb_open` scope; fixture capabilities cannot become production eligible through
+an active-state label. Supported GY, IM, JE and SPECIAL domains remain status-only.
+Contradictory descriptors fail before membership. Installed rule digests and
+immutable consumer enum sets are computed once per process; release metadata and
+current-policy validation are checked on every lookup. This removes repeated
+package reads without caching authorization or membership.
+
+An asserted production-eligible scope also requires retained closure, all three GB
+territories with complete property matching, and complete directory coverage for
+every supported domain. Denied domains and status-only matching remain distinct;
+no coverage is inferred for them. A contradictory eligibility claim is rejected
+before membership even when its descriptor digest is internally consistent.
+
+## Delivered boundary
+
+The final reviewed runtime is `0afc7186c3f7880a28ae1cf10bfa8a961c0e3548`.
+Independent fresh-wheel acceptance passes 217 tests and 669 subtests with no
+failures or skips on Python 3.15/Unicode 17 and PostgreSQL 18.2/PostGIS 3.6.2.
+All 69 installed module/resource files match the reviewed source bytes. The
+golden candidate has 12 directory rows, eight street rows, 526 lineage records,
+seven notices and six capability rows across 17 nodes, with zero prefills.
+One/two-worker clean builds and verified reuse preserve candidate identity.
+
+Kevin's ten inline findings were reproduced or validated, fixed with regression
+coverage, and independently re-reviewed. Morgan also verified temporal/scope
+refusals and malformed numeric-set quarantine. Reviews use COMMENT submissions
+because agent roles share one GitHub account. There is no configured repository
+CI workflow; the exact installed local evidence is recorded explicitly.
+
+The final Open Names correction excludes BT districts before retaining native or
+typed name values. Independent fresh and reused CLI builds retain one redacted
+exclusion and the original 13:1 support, with no excluded content in source,
+evidence or lineage. The same parser and scope checks govern intake and reuse.
+
+M3 native adapters remain the next delivery boundary. M2 does not establish
+native-source compatibility, national quality/performance, production permissions,
+calibration, sealing or activation. Original inputs, C0 contracts, handover bytes,
+V3 runtime and M0 comparison evidence remain preserved.

@@ -1,0 +1,259 @@
+"""Real SQL proof of fences, atomic admission and immutable recovery history."""
+from contextlib import ExitStack
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+import uuid
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'pipeline/src'))
+sys.path.insert(0,str(ROOT/'scripts/v4_registry'))
+from pipeline.v4.errors import V4Error
+from pipeline.v4 import service
+from pipeline.v4.store import PostgresStore,engine_fingerprint,normalize_postgis_version
+import harness
+from v4_m2_store_fixture import database,register_grants
+from v4_policy_fixture import make_request
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+
+class FingerprintTests(unittest.TestCase):
+    def test_physical_proj_locations_do_not_enter_engine_identity(self):
+        one='POSTGIS="3.6.2" PROJ="9.7.1 NETWORK_ENABLED=OFF USER_WRITABLE_DIRECTORY=/one location/proj DATABASE_PATH=/one/proj.db"'
+        two=one.replace('/one location/proj','/another/cache').replace('/one/proj.db','/different/proj.db')
+        self.assertEqual(normalize_postgis_version(one),normalize_postgis_version(two))
+        self.assertIn('NETWORK_ENABLED=OFF',normalize_postgis_version(one))
+        self.assertNotEqual(normalize_postgis_version(one),normalize_postgis_version(one.replace('9.7.1','9.7.2')))
+
+
+@unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'Select owned PostgreSQL 18 tools')
+class StoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stack=ExitStack(); cls.addClassCleanup(cls.stack.close)
+        cls.lab=cls.stack.enter_context(harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN'])))
+
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(prefix='m2-store-'); self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name).resolve()
+        self.dsn,self.target=database(self.lab,self.root)
+        spec=make_request(self.root); path=self.root/'request.json'; path.write_text(json.dumps(spec))
+        self.lock=service.resolve_lock(path,environment='lab',root=self.root)
+        self.plan=service.plan_lock(self.write_lock(),environment='lab',root=self.root)
+        self.node=self.plan['nodes'][0]
+        self.store=PostgresStore(self.dsn,self.target)
+        self.run=str(uuid.uuid4())
+        with self.store.connect() as conn:
+            register_grants(conn,self.lock)
+            self.store.register_run(conn,self.lock,run_id=self.run,checkout='a'*40,actor='fixture_owner')
+
+    def write_lock(self):
+        path=self.root/'lock.json'; service.write_lock(self.lock,path); return path
+
+    def materialize_policy(self,conn,claim,*,decision='allow'):
+        tables=self.store.private_tables(claim,'P'); table=sql.Identifier(*tables['policy'])
+        conn.execute(sql.SQL('CREATE TABLE {}(grant_digest text NOT NULL,decision text NOT NULL,purposes jsonb NOT NULL,territories jsonb NOT NULL,fields jsonb NOT NULL,roles jsonb NOT NULL)').format(table))
+        from pipeline.v4.canonical import canonical_digest
+        grant=self.lock['grants'][0]
+        conn.execute(sql.SQL('INSERT INTO {} VALUES(%s,%s,%s,%s,%s,%s)').format(table),(canonical_digest(grant),decision,Jsonb(grant['purposes']),Jsonb(grant['territories']),Jsonb(grant['fields']),Jsonb(grant['roles'])))
+        return tables
+
+    def commit(self,claim,*,decision='allow'):
+        with self.store.connect() as conn:
+            return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
+
+    def test_ingest_verifier_pins_bytes_and_reconciles_exclusions(self):
+        from unittest.mock import patch
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import refresh_request as executable_request
+        from pipeline.v4.stage_validation import validate
+        root=self.root/'executable'; root.mkdir()
+        dsn,target=database(self.lab,root); store=PostgresStore(dsn,target)
+        with store.connect() as conn: fingerprint=engine_fingerprint(conn)
+        generate_fixture(root)
+        import csv
+        request_value=executable_request(root,engine_fingerprint=fingerprint)
+        directory=next(item for item in request_value['inputs'] if item['role']=='onspd.directory')
+        source=root/directory['acquisition']['path']
+        with source.open(newline='') as stream:
+            reader=csv.DictReader(stream); fieldnames=reader.fieldnames; values=list(reader)
+        excluded={**values[0],'pcds':'BT1 1AA','ctry26cd':'N92000002'}
+        with source.open('a',newline='') as stream: csv.DictWriter(stream,fieldnames=fieldnames).writerow(excluded)
+        request=root/'request.json'; request.write_text(json.dumps(executable_request(root,engine_fingerprint=fingerprint)))
+        lock=service.resolve_lock(request,environment='lab',root=root)
+        path=root/'resolved.json'; service.write_lock(lock,path)
+        with store.connect() as conn: register_grants(conn,lock)
+        result=run_lock(dsn,target,path,checkout='a'*40,through='I',workers=2)
+        actual=next(row for row in result['nodes'] if row['role']=='I:onspd.directory')
+        node=next(row for row in service.plan_lock(path,environment='lab',root=root)['nodes'] if row['role']==actual['role'])
+        tables={role:(row['table_schema'],row['table_name']) for role,row in actual['outputs'].items()}
+        from copy import deepcopy
+        narrow=deepcopy(lock); narrow['scope']['territories']=['GB-ENG']
+        with store.connect() as conn:
+            with self.assertRaises(V4Error) as caught: validate(conn,node,narrow,tables,{},root=root)
+            self.assertEqual(caught.exception.code,'grant_scope_mismatch')
+        with store.connect() as conn:
+            with self.assertRaises(V4Error) as caught:
+                with conn.transaction(force_rollback=True):
+                    table=sql.Identifier(*tables['quarantine'])
+                    conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+                    conn.execute(sql.SQL('DELETE FROM {}').format(table))
+                    validate(conn,node,lock,tables,{},root=root)
+            self.assertEqual(caught.exception.code,'provenance_broken')
+        item=next(item for item in lock['inputs'] if item['role']=='onspd.directory')
+        original=root/item['acquisition']['path']; raw=original.read_bytes()
+        def change_after_audit(*unused): original.write_bytes(raw.replace(b'pcds',b'pcdS',1))
+        try:
+            with store.connect() as conn:
+                with patch('pipeline.v4.stage_validation.manifest.audit_member',side_effect=change_after_audit):
+                    with self.assertRaises(V4Error) as caught: validate(conn,node,lock,tables,{},root=root)
+                self.assertEqual(caught.exception.code,'input_digest_mismatch')
+        finally: original.write_bytes(raw)
+        # A D checkpoint with directory references but no evidence rows must
+        # fail first admission, rather than relying on a downstream failure.
+        with patch('pipeline.v4.engines.directory.Evidence.flush',return_value=None):
+            with self.assertRaises(V4Error) as caught: run_lock(dsn,target,path,checkout='a'*40,workers=2)
+        self.assertEqual(caught.exception.code,'provenance_broken')
+        with store.connect() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM v4_meta.materialization m JOIN v4_meta.node n USING(node_key) WHERE n.manifest->>'stage'='D'").fetchone()[0],0)
+        # JSONB can contain floats that are forbidden by canonical JSON. This
+        # is stored damage, not a new user document error.
+        table=sql.Identifier(*tables['source'])
+        with store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET fields=%s WHERE row_number=1").format(table),(Jsonb({"bad":1.5}),))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
+        with store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
+
+    def test_nested_cached_usrn_array_is_quarantined_as_physical_damage(self):
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request as executable_request
+        root=self.root/'executable'; root.mkdir()
+        dsn,target=database(self.lab,root); store=PostgresStore(dsn,target)
+        with store.connect() as conn: fingerprint=engine_fingerprint(conn)
+        generate_fixture(root)
+        request=root/'request.json'; request.write_text(json.dumps(executable_request(root,engine_fingerprint=fingerprint)))
+        lock=service.resolve_lock(request,environment='lab',root=root)
+        path=root/'resolved.json'; service.write_lock(lock,path)
+        with store.connect() as conn: register_grants(conn,lock)
+        result=run_lock(dsn,target,path,checkout='a'*40,workers=2)
+        actual=next(row for row in result['nodes'] if row['role']=='R')
+        node=next(row for row in service.plan_lock(path,environment='lab',root=root)['nodes'] if row['role']=='R')
+        output=actual['outputs']['ranked']; table=sql.Identifier(output['table_schema'],output['table_name'])
+        with store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET usrns=%s WHERE postcode_norm=(SELECT min(postcode_norm) FROM {})").format(table,table),(Jsonb([[]]),))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
+        with store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
+
+    def test_engine_fingerprint_and_fresh_verified_reuse(self):
+        with self.store.connect() as conn:
+            fingerprint=engine_fingerprint(conn)
+            self.assertEqual(fingerprint['postgres_version_num']//10000,18)
+            self.assertEqual(set(fingerprint),{'postgres_version_num','postgis_full_version','server_encoding','lc_collate','lc_ctype'})
+        claim=self.store.acquire(self.run,self.node,owner='one')
+        result=self.commit(claim)
+        self.assertEqual(result['decision'],'materialized')
+        with self.store.connect() as conn:
+            cached=self.store.verified(conn,self.node,self.lock)
+            self.assertEqual(cached['semantic_sha256'],result['semantic_sha256'])
+            with self.assertRaises(Exception):
+                conn.execute(sql.SQL('DELETE FROM {}').format(sql.Identifier(*self.store.private_tables(claim,'P')['policy'])))
+            conn.rollback()
+
+    def test_exclusive_lease_heartbeat_expiry_and_stale_commit(self):
+        claim=self.store.acquire(self.run,self.node,owner='one',lease_timeout_ms=100)
+        with self.assertRaises(V4Error): self.store.acquire(self.run,self.node,owner='two')
+        with self.store.connect() as conn:
+            with self.assertRaises(V4Error) as caught:
+                self.store.commit_materialization(conn,{**self.node,'node_key':'f'*64},claim,{},self.lock)
+            self.assertEqual(caught.exception.code,'lease_conflict')
+        renewed=self.store.heartbeat(claim,lease_timeout_ms=150)
+        self.assertEqual(renewed['fence'],claim['fence'])
+        time.sleep(.2)
+        newer=self.store.acquire(self.run,self.node,owner='two')
+        self.assertGreater(newer['fence'],claim['fence'])
+        with self.assertRaises(V4Error) as caught: self.commit(claim)
+        self.assertEqual(caught.exception.exit_code,6)
+        self.assertEqual(self.commit(newer)['decision'],'materialized')
+
+    def test_failed_materialization_is_atomic_and_retryable(self):
+        claim=self.store.acquire(self.run,self.node,owner='one')
+        table=self.store.private_tables(claim,'P')['policy']
+        with self.assertRaises(RuntimeError):
+            with self.store.connect() as conn:
+                self.materialize_policy(conn,claim)
+                raise RuntimeError('simulated worker loss')
+        self.store.fail_attempt(claim,'fixture_failure')
+        with self.store.connect() as conn:
+            self.assertIsNone(conn.execute('SELECT to_regclass(%s)',('.'.join(table),)).fetchone()[0])
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],0)
+        retry=self.store.acquire(self.run,self.node,owner='two')
+        self.assertEqual(self.commit(retry)['decision'],'materialized')
+
+    def test_corruption_quarantines_and_equal_rebuild_repairs_without_rewriting(self):
+        first=self.commit(self.store.acquire(self.run,self.node,owner='one'))
+        old=first['outputs']['policy']
+        table=sql.Identifier(old['table_schema'],old['table_name'])
+        with self.store.connect() as conn:
+            conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
+            conn.execute(sql.SQL("UPDATE {} SET decision='deny'").format(table))
+            conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
+        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        self.assertEqual(caught.exception.code,'cache_integrity_mismatch')
+        repaired=self.commit(self.store.acquire(self.run,self.node,owner='repair'))
+        self.assertEqual(repaired['decision'],'recovered')
+        self.assertEqual(repaired['semantic_sha256'],first['semantic_sha256'])
+        self.assertNotEqual(repaired['outputs']['policy']['table_name'],old['table_name'])
+        self.assertEqual(self.store.cached(self.node,self.lock)['materialization_id'],repaired['materialization_id'])
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0],1)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],2)
+            self.assertEqual(conn.execute(sql.SQL('SELECT decision FROM {}').format(table)).fetchone()[0],'deny')
+
+    def test_replay_preserves_node_and_different_result_records_incident(self):
+        first=self.commit(self.store.acquire(self.run,self.node,owner='one'))
+        second=self.commit(self.store.acquire(self.run,self.node,owner='two'))
+        self.assertEqual(second['decision'],'replayed')
+        self.assertEqual(first['semantic_sha256'],second['semantic_sha256'])
+        with self.store.connect() as conn: self.store.record_run_node(conn,self.run,first)
+        from pipeline.v4.executor import inspect_run
+        inspected=inspect_run(self.dsn,self.target,self.root/'lock.json',self.run)
+        self.assertEqual(inspected['nodes'][0]['materialization_id'],first['materialization_id'])
+        self.assertEqual(inspected['nodes'][0]['outputs'],first['outputs'])
+        self.assertTrue(inspected['nodes'][0]['superseded'])
+        from unittest.mock import patch
+        # Inject a differing output-set receipt to exercise the durable incident
+        # path independently of the policy stage's exact declaration check.
+        with patch('pipeline.v4.store.physical.summarize',return_value=('0'*64,first['lineage_sha256'],'f'*64)):
+            changed=self.commit(self.store.acquire(self.run,self.node,owner='three'))
+        self.assertEqual(changed['decision'],'determinism_incident')
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT semantic_hash FROM v4_meta.node').fetchone()[0],first['semantic_sha256'])
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],3)
+            self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission').fetchone()[0],'quarantined')
+            original_incident=conn.execute('SELECT incident_id FROM v4_meta.node_admission').fetchone()[0]
+        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        self.assertEqual(caught.exception.code,'determinism_incident')
+        with self.assertRaises(V4Error) as caught: self.store.acquire(self.run,self.node,owner='ordinary_policy_retry')
+        self.assertEqual(caught.exception.code,'determinism_incident')
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT incident_id FROM v4_meta.node_admission').fetchone()[0],original_incident)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0],1)
+
+if __name__=='__main__': unittest.main()

@@ -1,6 +1,6 @@
 # V4 GitHub delivery plan
 
-The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) is the execution ledger. This document records the initial decomposition of [handover revision 1](handover/r1/00-delivery.md) and the [review findings](review.md). C0 and M0 are integrated. The [M1 implementation boundary](m1/README.md) describes the next delivered foundation; GitHub issues retain current execution status and exact validation revisions. The remaining rows are milestone targets, not claims of completed functionality.
+The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) is the execution ledger. This document records the initial decomposition of [handover revision 1](handover/r1/00-delivery.md) and the [review findings](review.md). C0, M0, M1 and the [M2 golden slice](m2/README.md) are delivered. The [M1 implementation boundary](m1/README.md) describes the underlying foundation; GitHub issues retain current execution status and exact validation revisions. The remaining rows are milestone targets, not claims of completed functionality.
 
 ## Backlog
 
@@ -10,7 +10,7 @@ The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) 
 | M0 | [Preserve and reproduce V3](https://github.com/jamiethompson/postcod.es/issues/15) | Ada | Quinn | First execution milestone; preserve local work and baseline failures |
 | M1a | [Policy, identity and cache planning](https://github.com/jamiethompson/postcod.es/issues/16) | Ada | Morgan, Quinn | C0 and M0 |
 | M1b | [Registry, migrations and CLI](https://github.com/jamiethompson/postcod.es/issues/17) | Grace | Quinn, Morgan | C0 and M0; final wiring to M1a interfaces |
-| M2 | [PostgreSQL golden vertical slice](https://github.com/jamiethompson/postcod.es/issues/18) | Ada | Quinn | M1a and M1b |
+| M2 | [PostgreSQL golden vertical slice](https://github.com/jamiethompson/postcod.es/issues/18) | Alex / Ada / Grace | Quinn, Morgan | M1a and M1b |
 | M3 | [Native adapters and territories](https://github.com/jamiethompson/postcod.es/issues/19) | Grace | Quinn, Pip | Stable M1 interfaces; integrate with M2 |
 | M4 | [Parity and engine experiment](https://github.com/jamiethompson/postcod.es/issues/20) | Ada | Morgan, Quinn | M0, M2, relevant M3 adapters |
 | M5 | [Matching and private spatial QA](https://github.com/jamiethompson/postcod.es/issues/21) | Grace | Quinn, Morgan | C0, M2–M4; keep rule changes separate from control |

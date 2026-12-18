@@ -41,7 +41,7 @@ class CliTests(unittest.TestCase):
             result=self.invoke(args)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn('usage: pipeline v4',result.stdout)
-        for name in ('ingest','build','verify','coverage','diff','explain','publish','rollback','status'):
+        for name in ('verify','coverage','diff','explain','publish','rollback','status'):
             doc=self.document(self.invoke(['v4',name,'--secret','PASSWORD-CANARY']),2)
             self.assertEqual(doc['error']['code'],'command_unsupported')
             self.assertNotIn('PASSWORD-CANARY',json.dumps(doc))
