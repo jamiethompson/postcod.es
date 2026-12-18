@@ -1,8 +1,23 @@
 """Closed provenance identities; graph/permission closure is verified by M2."""
 
+from functools import cache
+from types import MappingProxyType
+
 from . import canonical as c
 from .errors import require
-from .relations import relation_bundle, relation_schema
+from .relations import relation_bundle
+
+
+@cache
+def _lineage_contract():
+    """Prepare immutable validation data once for this installed bundle/process."""
+    bundle = relation_bundle()
+    names = tuple(field["name"] for field in bundle["relations"]["lineage"]["fields"]
+                  if field["name"] != "record_id")
+    enums = MappingProxyType({name: frozenset(bundle["enums"][name]) for name in
+                             ("lineage_kind", "subject_kind", "internal_reason",
+                              "influence_purpose", "influence_decision")})
+    return names, enums
 
 
 def _digests(values, *, nonempty=False):
@@ -41,9 +56,9 @@ def evidence_id(claim):
 def lineage_record_id(record):
     """Hash the exact flattened row except its own record_id; no implicit fields."""
     record = c.normalized(record)
-    names = [field["name"] for field in relation_schema("lineage")["fields"] if field["name"] != "record_id"]
+    names, enums = _lineage_contract()
     c.fields(record, " ".join(names))
-    enums = relation_bundle()["enums"]
+    c.text(record["kind"]); c.text(record["subject_kind"])
     require(record["kind"] in enums["lineage_kind"] and record["subject_kind"] in enums["subject_kind"])
     if record["subject_kind"] == "postcode":
         from .identity import POSTCODE
@@ -55,6 +70,7 @@ def lineage_record_id(record):
     _source(record["input_id"], record["source_record"])
     require(isinstance(record["facts"], dict) and isinstance(record["reason_codes"], list))
     for reason in record["reason_codes"]:
+        c.text(reason)
         require(reason in enums["internal_reason"])
     c.ordered(record["reason_codes"], lambda value: value.encode())
     for field in ("parent_role", "purpose", "method", "decision"):
