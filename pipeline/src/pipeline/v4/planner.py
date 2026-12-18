@@ -41,7 +41,7 @@ def cache_decision(key, envelope, records, *, upstream_missing):
     return "reuse_pending_checks", ["semantic_identity_match", "rights_rechecked"], ["physical_content", "logical_lineage"]
 
 
-def build_plan(value, *, environment, engine="postgres", cache_records=None):
+def build_plan(value, *, environment, engine="postgres", cache_records=None, grants_current=False):
     require(engine == "postgres", "unsupported_engine", "Only the PostgreSQL reference planning intent is defined.", "Use postgres; no second-engine parity has been established.")
     inputs = value["inputs"]
     require({item["envelope"]["product"] for item in inputs} == set(PRODUCTS),
@@ -62,10 +62,13 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None):
                     "dependencies": sorted(dependencies, key=lambda dep: dep["role"].encode()), "calibration_digest": None}
         key = identity_digest(envelope)
         if stage == "P":
-            decision, reasons, pending = "recheck", ["current_rights_rechecked", "never_cached"], []
+            decision, reasons, pending = "recheck", ["current_rights_rechecked" if grants_current else "locked_grant_time_checked", "never_cached"], []
         else:
             missing = any(index[parent["role"]]["decision"] == "miss" for parent in dependencies if parent["kind"] == "node")
             decision, reasons, pending = cache_decision(key, envelope, cache_records, upstream_missing=missing)
+        if not grants_current:
+            reasons = [reason for reason in reasons if reason != "rights_rechecked"] + ["grant_registry_not_checked"]
+            pending = pending + ["current_grant_state"]
         node = {"stage": stage, "role": role, "node_key": key, "envelope": envelope,
                 "decision": decision, "reason_codes": sorted(reasons), "physical_checks": pending}
         nodes.append(node); index[role] = node; influences[role] = set(input_roles)
@@ -97,5 +100,6 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None):
         add(stage, stage, deps, closure, config, purposes)
     return {"schema": "v4.plan/1", "lock_digest": value["lock_digest"], "environment": environment,
             "engine": engine, "status": "planned", "nodes": nodes, "execution_supported": False,
+            "current_grant_state": "checked" if grants_current else "pending",
             "input_physical_checks": ["member_bytes", "csv_schema", "row_values_at_import"],
             "reason_codes": ["foundation_only", "physical_validation_pending"]}

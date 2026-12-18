@@ -144,6 +144,7 @@ def validate_input(item, *, resolved):
     envelope = deepcopy(item["envelope"])
     require(isinstance(envelope, dict))
     c.fields(envelope, "schema " + FIELDS["input"])
+    c.text(envelope["product"]); c.text(envelope["role"])
     require(envelope["product"] in rights.PRODUCTS, detail="Unknown or unsupported input product/role.")
     require(item["role"] == envelope["product"] + "." + envelope["role"], detail="The global input role must bind product and native member role.")
     c.fields(item["acquisition"], "path retrieved_utc origin expected_header")
@@ -259,6 +260,23 @@ def validate_shared(value, *, environment, resolved):
         require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),
                 "required_part_missing", "The base profile is missing a required product role.", "Provide the complete approved base input roster.")
     return grants
+
+
+def validate_current_grants(value, *, environment, records):
+    if records is None:
+        return
+    require(isinstance(records, dict))
+    for item in value["inputs"]:
+        identifier = item["grant_id"]
+        require(identifier in records, "grant_review_required", "A referenced grant has no current registry revision.", "Register an authoritative reviewed grant revision before admission.", 3)
+        current = records[identifier]
+        rights.validate_grant(current)
+        require(current["id"] == identifier)
+        rights.evaluate(current, profile=value["profile"], environment=environment, scope=value["scope"],
+                        envelope=item["envelope"], role=item["role"], selected_fields=item["acquisition"]["expected_header"])
+        locked = next(grant for grant in value["grants"] if grant["id"] == identifier)
+        require(current == locked, "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
+                "Review the changed grant and resolve a new immutable lock; never silently rewrite the old lock.", 3)
 
 
 def semantic_lock(value):
