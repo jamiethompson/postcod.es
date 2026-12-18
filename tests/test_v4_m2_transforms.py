@@ -36,6 +36,11 @@ class FixtureAdapterTests(unittest.TestCase):
     def test_invalid_dates_identifiers_and_schema(self):
         with self.assertRaises(V4Error):parse('nsul',{'UPRN':'01','PCDS':'LN1 1AA'})
         with self.assertRaises(V4Error):parse('nsul',{'UPRN':'1','PCDS':'LN1 1AA','extra':'secret'})
+        directory=dict(zip('pcds ctry26cd dointr doterm east1m north1m osgrdind lat long'.split(),
+                       ['LN1 1AA','E92000001','202001','','','','9','','']))
+        for introduced,terminated in [('202013',''),('202101','202001')]:
+            directory.update(dointr=introduced,doterm=terminated)
+            with self.subTest(introduced=introduced),self.assertRaises(V4Error):parse('onspd',directory)
 
     def test_stale_exclusion_is_not_current_temporal_conflict(self):
         from pipeline.v4.engines.ranking import decide
@@ -44,6 +49,13 @@ class FixtureAdapterTests(unittest.TestCase):
         self.assertEqual(decide(summary,1)['street_state'],'suggested')
         summary['reason_codes']=['temporal_uncertain']
         self.assertEqual(decide(summary,1)['street_state'],'ambiguous')
+
+    def test_route_labels_and_initial_saint_token(self):
+        from pipeline.v4.engines.names import plausible,name_key
+        for label in ('M1','A390','A 390','A1(M)','A1 (M)','B 1249','123','Unnamed Road'):
+            with self.subTest(label=label):self.assertFalse(plausible(label))
+        self.assertTrue(plausible("St Peter's Road"))
+        self.assertEqual(name_key("St Peter’s Road"),"ST PETER'S ROAD")
 
 
 @unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'),'requires isolated PostgreSQL/PostGIS')
@@ -113,6 +125,9 @@ class PostgresTransformTests(unittest.TestCase):
         self.assertEqual(decisions['LN11AG']['street_state'],'not_applicable')
         self.assertEqual(decisions['IM11AA']['street_state'],'unavailable')
         self.assertEqual([(row['segment_id'],str(row['distance_m']),row['included']) for row in data['S']['spatial']],[('s1','20.000',True),('s2','5.000',False)])
+        terminated=next(row for row in data['E']['postcode_evidence'] if row['postcode_norm']=='LN11AG')
+        self.assertEqual(terminated['named_property_total'],0)
+        self.assertFalse(any(row['postcode_norm']=='LN11AG' for row in data['E']['support']))
         from pipeline.v4.engines.projection import lineage_rows
         closure=lineage_rows(self.conn,lock,{stage:outputs[stage] for stage in ['D','U','N','O','E','S','R']})
         self.assertGreater(len(closure),100)
@@ -177,3 +192,26 @@ class PostgresTransformTests(unittest.TestCase):
         with self.assertRaises(V4Error) as caught:self.run_fixture(mutate)
         self.assertEqual(caught.exception.code,'geometry_invalid')
         self.assertNotIn('private-invalid',str(caught.exception))
+
+    def test_excluded_territory_reconciles_without_retaining_values(self):
+        def mutate(root):
+            with (root/'inputs/directory.csv').open('a') as stream:stream.write('BT1 1AA,N92000002,202001,,,,9,,\n')
+        data,_,_,_=self.run_fixture(mutate)
+        rejected=data['I:onspd.directory']['quarantine']
+        self.assertEqual(sum(row['count'] for row in rejected),1)
+        self.assertEqual(len(data['I:onspd.directory']['source']),12)
+        self.assertNotIn('BT1',json.dumps(rejected))
+        self.assertNotIn('N920',json.dumps(rejected))
+        self.assertEqual(len(data['L']['directory']),12)
+
+    def test_physical_row_order_changes_lineage_not_answers(self):
+        first,_,_,_=self.run_fixture()
+        def mutate(root):
+            for path in (root/'inputs').glob('*.csv'):
+                lines=path.read_bytes().splitlines(keepends=True)
+                path.write_bytes(lines[0]+b''.join(reversed(lines[1:])))
+        second,_,_,_=self.run_fixture(mutate)
+        for relation in ('directory','street'):
+            self.assertEqual(sorted(first['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))),
+                             sorted(second['L'][relation],key=lambda row:(row['postcode_norm'],row.get('rank',0))))
+        self.assertNotEqual(first['L']['lineage'],second['L']['lineage'])

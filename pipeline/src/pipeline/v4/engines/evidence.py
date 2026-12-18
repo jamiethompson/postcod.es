@@ -27,19 +27,19 @@ def materialize(conn, *, node, lock, root, tables, parents):
       WITH name_counts AS (SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) count
         FROM {} GROUP BY usrn), votes AS (
         SELECT p.postcode_norm,p.uprn,l.usrn FROM {} p JOIN {} l USING(uprn) JOIN name_counts n USING(usrn)
-        WHERE p.eligible AND l.eligible AND n.count=1), totals AS (
+        WHERE p.eligible AND l.eligible AND n.count=1 AND EXISTS(SELECT 1 FROM {} d WHERE d.postcode_norm=p.postcode_norm AND d.status='active')), totals AS (
         SELECT postcode_norm,count(DISTINCT uprn) total FROM {} GROUP BY postcode_norm),
       named AS(SELECT postcode_norm,count(DISTINCT uprn) named FROM votes GROUP BY postcode_norm)
       SELECT d.*,coalesce(t.total,0) property_total,coalesce(n.named,0) named_total
       FROM {} d LEFT JOIN totals t USING(postcode_norm) LEFT JOIN named n USING(postcode_norm)
       ORDER BY d.postcode_norm COLLATE "C"
-    """).format(names,assignments,links,assignments,directory))
+    """).format(names,assignments,links,directory,assignments,directory))
     supports = query(conn, sql.SQL("""
       WITH names AS (SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) count FROM {} GROUP BY usrn)
       SELECT p.postcode_norm,l.usrn,count(DISTINCT p.uprn) property_count,
         jsonb_agg(DISTINCT p.uprn ORDER BY p.uprn) uprns
       FROM {} p JOIN {} l USING(uprn) JOIN names n USING(usrn) JOIN {} d USING(postcode_norm)
-      WHERE p.eligible AND l.eligible AND n.count=1 GROUP BY p.postcode_norm,l.usrn
+      WHERE p.eligible AND l.eligible AND n.count=1 AND d.status='active' GROUP BY p.postcode_norm,l.usrn
       ORDER BY p.postcode_norm COLLATE "C",l.usrn
     """).format(names,assignments,links,directory))
     summary_by_pc = {row["postcode_norm"]: row for row in summaries}
@@ -47,6 +47,8 @@ def materialize(conn, *, node, lock, root, tables, parents):
         pc = summary["postcode_norm"]
         edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
         reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
+        if summary["status"] != "active":
+            reasons.add("temporal_mismatch")
         pc_rows = [row for row in joined if row["postcode_norm"] == pc]
         for row in pc_rows:
             edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
