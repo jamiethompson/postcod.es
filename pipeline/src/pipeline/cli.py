@@ -7,18 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from pipeline.build.workflows import (
-    BuildError,
-    create_build_bundle,
-    publish_build,
-    run_build,
-    verify_build,
-)
 from pipeline.config import default_dsn, migrations_dir
-from pipeline.db.connection import connect
-from pipeline.db.migrations import apply_migrations
-from pipeline.ingest.workflows import IngestError, ingest_source
-from pipeline.manifest import ManifestError, load_bundle_manifest, load_source_manifest
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -26,6 +15,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--dsn", default=default_dsn(), help="PostgreSQL DSN")
 
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("v4", help="Isolated V4 lab infrastructure (use pipeline v4 --help)")
 
     db_parser = subparsers.add_parser("db", help="Database operations")
     db_subparsers = db_parser.add_subparsers(dest="db_command", required=True)
@@ -60,8 +51,31 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Dispatch V4 before V3 parser construction: V4 must never inherit default_dsn.
+    actual = list(sys.argv[1:] if argv is None else argv)
+    if actual and actual[0] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[1:])
+    if len(actual) >= 3 and actual[0] == "--dsn" and actual[2] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[3:], dsn=actual[1])
+    if len(actual) >= 2 and actual[0].startswith("--dsn=") and actual[1] == "v4":
+        from pipeline.v4.cli import main as v4_main
+        return v4_main(actual[2:], dsn=actual[0].split("=", 1)[1])
     parser = _parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(actual)
+
+    from pipeline.build.workflows import (
+        BuildError,
+        create_build_bundle,
+        publish_build,
+        run_build,
+        verify_build,
+    )
+    from pipeline.db.connection import connect
+    from pipeline.db.migrations import apply_migrations
+    from pipeline.ingest.workflows import IngestError, ingest_source
+    from pipeline.manifest import ManifestError, load_bundle_manifest, load_source_manifest
 
     try:
         if args.command == "db" and args.db_command == "migrate":
