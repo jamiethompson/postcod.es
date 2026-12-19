@@ -31,5 +31,11 @@ source contracts and bounded source-specific readers. The
 version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
 
+The [native Open Names intake boundary](../spec/pipeline_v4/m3/open-names-intake.md)
+checks explicit postal domains separately from supplier country context on fresh
+admission and cached reuse. Island and special domains remain unsupported by this
+GB-only source contract; ordinary GB cross-border context requires both scope and
+grant permission. This leaves V3 behavior and C0 contracts unchanged.
+
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
 - For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.

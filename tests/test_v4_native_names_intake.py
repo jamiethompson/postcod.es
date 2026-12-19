@@ -198,12 +198,96 @@ class NativeNamesIntakeTests(unittest.TestCase):
         with self.assertRaises(V4Error) as caught:
             list(rows)
         self.assertEqual(caught.exception.code, 'input_changed_during_read')
-        typed = {'excluded': False, 'country_context': 'WLS'}
+        typed = {'excluded': False, 'country_context': 'WLS', 'postcode_norm': None, 'postcode_district': None}
         with self.assertRaises(V4Error) as caught:
             native_names_intake.validate_scope(typed, self.request['scope'], self.request['grants'][0])
         self.assertEqual(caught.exception.code, 'grant_scope_mismatch')
         allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
         native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
+
+    def test_non_gb_postal_domains_refuse_fresh_intake_and_cached_reuse_without_retention(self):
+        from pipeline.v4.engines.common import create_tables
+        from psycopg.types.json import Jsonb
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        tables = {'source': ('v4_work', 'names_source'), 'quarantine': ('v4_work', 'names_quarantine')}
+        # Even broader permissions cannot make unsupported source combinations valid.
+        scope = deepcopy(self.request['scope'])
+        grant = deepcopy(self.request['grants'][0])
+        scope['territories'] = grant['territories'] = ['GB-ENG', 'GG', 'IM', 'JE', 'SPECIAL']
+        for district in ('GY1', 'JE1', 'IM1', 'GIR'):
+            for full_postcode in (False, True):
+                row = record(POSTCODE_DISTRICT=district, NAME1='out-of-domain-private-name')
+                if full_postcode:
+                    inward = '0AA' if district == 'GIR' else '1AA'
+                    row.update(ID=district + inward, NAME1=district + ' ' + inward, TYPE='other',
+                               LOCAL_TYPE='Postcode', POSTCODE_DISTRICT='')
+                path.write_bytes(tile_bytes([record(), row]))
+                item = self.names_items(self.resolve())[0]
+                with self.subTest(district=district, full_postcode=full_postcode):
+                    # Includes Kevin's exact JE11AA / JE1 1AA / England case
+                    # under GB-ENG-only permissions, before broader grant checks.
+                    with self.assertRaises(V4Error) as caught:
+                        native_names_intake.validate_scope(native_names.parse_row(row),
+                            {'territories': ['GB-ENG']}, {'territories': ['GB-ENG']})
+                    self.assertEqual(caught.exception.code, 'unsupported_source_territory')
+                    with self.assertRaises(V4Error) as caught:
+                        with self.store.connect() as conn:
+                            create_tables(conn, tables)
+                            native_names_intake.materialize(conn, self.root, item, tables, scope=scope, grant=grant)
+                    self.assertEqual(caught.exception.code, 'unsupported_source_territory')
+                    self.assertNotIn(district, str(caught.exception))
+                    self.assertNotIn('private-name', str(caught.exception))
+                    with self.store.connect() as conn:
+                        for table in tables.values():
+                            self.assertIsNone(conn.execute('SELECT to_regclass(%s)', ('.'.join(table),)).fetchone()[0])
+                        # Simulate a cache admitted by the old country-only check.
+                        # Validation must refuse it even when its source bytes agree.
+                        create_tables(conn, tables)
+                        for source_record in native_names_intake.read_member(self.root, item):
+                            source = native_names_intake.source_row(item, source_record)
+                            conn.execute('INSERT INTO v4_work.names_source VALUES (%s,%s,%s,%s,%s)',
+                                         (source['input_id'], source['row_number'], None, None, Jsonb(source['fields'])))
+                        with self.assertRaises(V4Error) as caught:
+                            native_names_intake.validate(conn, self.root, item, tables, scope=scope, grant=grant)
+                        self.assertEqual(caught.exception.code, 'unsupported_source_territory')
+                        self.assertEqual(conn.execute("SELECT count(*) FROM pg_cursors WHERE name LIKE 'v4_native_names_%'").fetchone()[0], 0)
+                        # The simulated legacy payload is test-only and is never committed.
+                        conn.rollback()
+
+    def test_gb_cross_border_context_requires_both_scope_and_grant_on_intake_and_reuse(self):
+        from pipeline.v4.engines.common import create_tables
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        tables = {'source': ('v4_work', 'names_source'), 'quarantine': ('v4_work', 'names_quarantine')}
+        # CF does not override an England within-or-nearest context. Exercise
+        # each postcode-bearing field independently, including denied grants.
+        for row in (record(POSTCODE_DISTRICT='CF1'),
+                    record(ID='CF10AA', NAME1='CF1 0AA', TYPE='other', LOCAL_TYPE='Postcode', POSTCODE_DISTRICT='')):
+            path.write_bytes(tile_bytes([row]))
+            item = self.names_items(self.resolve())[0]
+            scope, grant = deepcopy(self.request['scope']), deepcopy(self.request['grants'][0])
+            scope['territories'] = grant['territories'] = ['GB-ENG']
+            with self.store.connect() as conn:
+                create_tables(conn, tables)
+                native_names_intake.materialize(conn, self.root, item, tables, scope=scope, grant=grant)
+                native_names_intake.validate(conn, self.root, item, tables, scope=scope, grant=grant)
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_work.names_source').fetchone()[0], 1)
+            for denied_field in ('scope', 'grant'):
+                denied_scope, denied_grant = deepcopy(scope), deepcopy(grant)
+                {'scope': denied_scope, 'grant': denied_grant}[denied_field]['territories'] = ['GB-WLS']
+                for operation in (native_names_intake.materialize, native_names_intake.validate):
+                    with self.subTest(local_type=row['LOCAL_TYPE'], denied_field=denied_field, operation=operation.__name__):
+                        with self.assertRaises(V4Error) as caught:
+                            with self.store.connect() as conn:
+                                # Reuse a matching retained cache; COPY must also
+                                # refuse before writing any denied source payload.
+                                operation(conn, self.root, item, tables, scope=denied_scope, grant=denied_grant)
+                        self.assertEqual(caught.exception.code, 'grant_scope_mismatch')
+            with self.store.connect() as conn:
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_work.names_source').fetchone()[0], 1)
+                for table in tables.values():
+                    conn.execute(sql.SQL('DROP TABLE {}').format(sql.Identifier(*table)))
 
     def test_exact_publication_and_missing_header_refuse_before_tile_content(self):
         for field in ('source_release', 'source_epoch', 'parser_release'):
