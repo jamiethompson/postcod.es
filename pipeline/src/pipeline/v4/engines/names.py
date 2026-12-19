@@ -2,7 +2,7 @@
 import re
 import unicodedata
 from psycopg import sql, Error
-from ..manifest import is_native_geopackage
+from ..manifest import is_native_geopackage, is_native_names
 from ..errors import require, V4Error
 from .common import Evidence, insert, query, sources
 
@@ -25,6 +25,16 @@ def plausible(value):
     return bool(key) and re.fullmatch(r"(?:[ABM]\s*[0-9]+(?:\s*\(M\))?|[0-9]+|UNNAMED(?: ROAD)?)", key, re.ASCII) is None
 
 
+def select_native_name(typed, languages):
+    """Select only explicitly paired source slots; missing language stays unknown."""
+    slots = [{"slot": "primary", "display_name": typed["display_name"], "language": typed["name_language"]}]
+    if typed["alternative_name"] is not None:
+        slots.append({"slot": "alternative", "display_name": typed["alternative_name"],
+                      "language": typed["alternative_language"]})
+    selected = next((slot for language in languages for slot in slots if slot["language"] == language), slots[0])
+    return {"slots": slots, "selected_slot": selected["slot"], "language_preferences": languages}, selected
+
+
 def materialize(conn, *, node, lock, root, tables, parents):
     evidence = Evidence(conn, lock, parents)
     collected = sources(conn, parents)
@@ -33,30 +43,44 @@ def materialize(conn, *, node, lock, root, tables, parents):
     by_product = {}
     products = {item["input_id"]: item["envelope"]["product"] for item in lock["inputs"]}
     native_spatial_inputs = {item["input_id"] for item in lock["inputs"] if is_native_geopackage(item)}
+    native_name_inputs = {item["input_id"] for item in lock["inputs"] if is_native_names(item)}
+    languages = lock["config"]["N"]["parameters"]["languages"]
     for row in collected:
         by_product.setdefault(products[row["input_id"]], []).append((row["fields"]["typed"], evidence.source(row)))
     def records(product):
         from psycopg.types.json import Jsonb
-        return Jsonb([{**typed, "evidence_id": identifier} for typed, identifier in by_product.get(product, [])])
+        values = []
+        for typed, identifier in by_product.get(product, []):
+            value = {**typed, "evidence_id": identifier, "native_name": False, "name_selection": None}
+            if product == "os_open_names" and evidence.known[identifier]["input_id"] in native_name_inputs:
+                selection, selected = select_native_name(typed, languages)
+                value.update(display_name=selected["display_name"], language=selected["language"],
+                             native_name=True, name_selection=selection)
+            values.append(value)
+        return Jsonb(values)
     joined = query(conn, """
       WITH usrns AS (SELECT * FROM jsonb_to_recordset(%s) AS x(usrn bigint,evidence_id text)),
       links AS (SELECT * FROM jsonb_to_recordset(%s) AS x(usrn bigint,whole_road_toid text,evidence_id text)),
-      names AS (SELECT * FROM jsonb_to_recordset(%s) AS x(whole_road_toid text,local_type text,display_name text,evidence_id text))
-      SELECT u.usrn,n.display_name,l.whole_road_toid,array_agg(DISTINCT u.evidence_id) usrn_parents,
+      names AS (SELECT * FROM jsonb_to_recordset(%s) AS x(whole_road_toid text,local_type text,display_name text,evidence_id text,language text,native_name boolean,name_selection jsonb))
+      SELECT u.usrn,n.display_name,n.language,n.native_name,n.name_selection,l.whole_road_toid,array_agg(DISTINCT u.evidence_id) usrn_parents,
         array_agg(DISTINCT l.evidence_id) link_parents,array_agg(DISTINCT n.evidence_id) name_parents
       FROM usrns u JOIN links l USING(usrn) JOIN names n USING(whole_road_toid)
       WHERE n.local_type='Named Road'
-      GROUP BY u.usrn,n.display_name,l.whole_road_toid ORDER BY u.usrn,n.display_name COLLATE "C",l.whole_road_toid COLLATE "C"
+      GROUP BY u.usrn,n.display_name,n.language,n.native_name,n.name_selection,l.whole_road_toid ORDER BY u.usrn,n.display_name COLLATE "C",l.whole_road_toid COLLATE "C"
     """, [records("os_open_usrn"), records("lids_10"), records("os_open_names")])
     aliases = lock["config"]["N"]["parameters"]["aliases"]
     for row in joined:
         key = name_key(row["display_name"], aliases)
+        facts = {"usrn": row["usrn"], "name_key": key, "whole_road_toid": row["whole_road_toid"]}
+        if row["native_name"]:
+            facts["name_selection"] = row["name_selection"]
         identifier = evidence.derived("whole_road_name/1", [(role, parent) for role, field in
              (("street_identifier", "usrn_parents"), ("whole_road_link", "link_parents"), ("whole_road_name", "name_parents")) for parent in row[field]],
-             {"usrn": row["usrn"], "name_key": key, "whole_road_toid": row["whole_road_toid"]})
-        insert(conn, tables, "street_name", [{"usrn": row["usrn"], "name_key": key, "language": "en", "evidence_id": identifier,
-              "display_name": row["display_name"], "name_type": "Named Road", "status": "current", "path": "whole_road_lids10",
-              "valid_from": None, "valid_until": None, "quality": {"contemporary_fixture": True, "eligible_name": plausible(row["display_name"])}}])
+             facts)
+        insert(conn, tables, "street_name", [{"usrn": row["usrn"], "name_key": key, "language": row["language"] if row["native_name"] else "en", "evidence_id": identifier,
+              "display_name": row["display_name"], "name_type": "Named Road", "status": None if row["native_name"] else "current", "path": "whole_road_lids10",
+              "valid_from": None, "valid_until": None, "quality": {**({} if row["native_name"] else {"contemporary_fixture": True}),
+              "eligible_name": plausible(row["display_name"])}}])
     namespace=query(conn,"SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'")
     require(len(namespace)==1,"extension_missing","The required PostGIS extension is unavailable.","Restore the designated PostGIS lab database.")
     functions={name:sql.Identifier(namespace[0]["nspname"],name) for name in

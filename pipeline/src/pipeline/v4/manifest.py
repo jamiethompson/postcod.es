@@ -356,7 +356,12 @@ def validate_config(config):
                 c.digest(value)
             elif field in ("enabled", "prefill_enabled"):
                 require(value is False, "unsupported_policy", "Optional observations and prefill are not implemented.", "Keep both disabled.", 3)
-            elif field in ("aliases", "languages"):
+            elif field == "languages":
+                require(isinstance(value, list) and bool(value)
+                        and all(tag in ("en", "cy", "gd", "und") for tag in value)
+                        and len(value) == len(set(value)),
+                        detail="N languages must be ordered unique supported display preferences.")
+            elif field == "aliases":
                 text_set(value)
             elif field == "radius_m":
                 require(isinstance(value, str) and re.fullmatch(r"(?:0|[1-9][0-9]*)\.[0-9]{3}", value, re.ASCII) is not None)

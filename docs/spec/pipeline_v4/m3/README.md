@@ -90,3 +90,7 @@ evidence. Native adapters and fixture performance evidence confer no new source
 permission, national-run authorization, optional-source activation, release
 sealing or publication. The [M2 acceptance](../m2/acceptance.md) remains the
 completed synthetic execution baseline.
+
+The [native name projection checkpoint](native-name-projection.md) selects explicit
+primary/alternative source aliases using ordered display-language preferences.
+It retains unknown native temporal validity; full native execution remains gated.

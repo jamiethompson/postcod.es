@@ -38,8 +38,11 @@ typed; decoding a route number never certifies a street name.
 
 The [language values](https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/code-lists/languagevalue)
 and [feature types](https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/code-lists/namedplacetypevalue)
-are checked without translating unknowns into English. Blank optional names,
-language tags, districts and rectangles remain missing. Full postcodes and
+are checked without translating unknowns into English. Published language tokens
+`eng`, `cym`, `gla` become internal `en`, `cy`, `gd` once in this importer; a
+supplied name with blank language becomes `und`. An absent alternative name
+retains null alternative language. Original cells remain unchanged in evidence.
+Blank optional names, districts and rectangles remain missing. Full postcodes and
 districts beginning BT are excluded before a native payload is yielded; generator
 locals discard that payload. Country is explicit GB context, never inferred from
 an outward district. Its supplier meaning is within-or-nearest, so it does not
