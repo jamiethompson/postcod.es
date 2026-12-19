@@ -23,6 +23,11 @@ def read_rows(conn,table):
 def validate(conn,node,lock,tables,ancestors,*,root):
     if node['stage']=='I':
         item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
+        if manifest.is_native_names(item):
+            from .native_names_intake import validate as validate_native_names
+            grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])
+            validate_native_names(conn,root,item,tables,scope=lock['scope'],grant=grant)
+            return
         if manifest.is_native_ons(item):
             from .native_ons_intake import validate as validate_native_ons
             grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])

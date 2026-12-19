@@ -1,0 +1,263 @@
+"""Complete invented Open Names roster through authorized, restartable intake."""
+from copy import deepcopy
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from psycopg import sql
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'pipeline/src'))
+sys.path.insert(0, str(ROOT / 'scripts/v4_registry'))
+import harness
+from pipeline.v4 import canonical as c, manifest, service, native_names_intake
+from pipeline.v4.adapters import native_names
+from pipeline.v4.errors import V4Error
+from pipeline.v4.executor import run_lock
+from pipeline.v4.fixtures.golden import generate_fixture
+from pipeline.v4.fixtures.request import refresh_request
+from pipeline.v4.store import PostgresStore, engine_fingerprint
+from test_v4_native_names import header_bytes, record, tile_bytes
+from v4_m2_store_fixture import database, register_grants
+
+
+def native_names_request(root, fingerprint):
+    generate_fixture(root)
+    request = refresh_request(root, engine_fingerprint=fingerprint)
+    request['as_of'] = '2026-12-19'
+    inputs = []
+    header_path = 'inputs/os_open_names/Doc/OS_Open_Names_Header.csv'
+    shared_header = root / header_path
+    shared_header.parent.mkdir(parents=True)
+    shared_header.write_bytes(header_bytes())
+    parser = manifest.native_names_parser_descriptor(hashlib.sha256(header_bytes()).hexdigest())
+    mapping = manifest.native_names_mapping()
+    for original in request['inputs']:
+        original['envelope']['coverage']['source_epoch'] = '2026-12-01'
+        if original['envelope']['product'] != 'os_open_names':
+            inputs.append(original)
+            continue
+        (root / original['acquisition']['path']).unlink()
+        for member in native_names.MEMBERS:
+            item = deepcopy(original)
+            role = Path(member).stem.lower()
+            item['role'] = 'os_open_names.' + role
+            item['envelope'].update(member=member, role=role, source_release='2026-10', crs='EPSG:27700',
+                                    coverage={'start': None, 'end': None, 'source_epoch': '2026-10-01'},
+                                    bytes=None, records=None, member_sha256=None)
+            item['acquisition'].update(path='inputs/os_open_names/' + member, expected_header=list(native_names.HEADER),
+                                       header_path=header_path)
+            item['parser'], item['mapping'] = deepcopy(parser), deepcopy(mapping)
+            item['selection']['fields'] = sorted(native_names.HEADER)
+            for name in ('parser', 'mapping', 'selection'):
+                item['envelope'][name + '_digest'] = c.canonical_digest(item[name])
+            rows = [record()]
+            if member == native_names.MEMBERS[0]:
+                rows = [record(NAME1='O’Brien Road,\nfirst logical record'),
+                        record(POSTCODE_DISTRICT='BT1', NAME1='excluded-private-name',
+                               ID='excluded-private-id'), record(NAME1='Final Road')]
+            path = root / item['acquisition']['path']
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(tile_bytes(rows))
+            inputs.append(item)
+    request['inputs'] = sorted(inputs, key=lambda item: item['role'])
+    grant = request['grants'][0]
+    grant['roles'] = sorted(item['role'] for item in inputs)
+    grant['fields'] = sorted({field for item in inputs for field in item['selection']['fields']})
+    grant['source_releases'] = sorted({item['envelope']['source_release'] for item in inputs})
+    return request
+
+
+@unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'), 'requires owned PostgreSQL/PostGIS')
+class NativeNamesIntakeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cluster = harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN']))
+        cls.lab = cls.cluster.__enter__()
+        cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='m3-names-'); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.dsn, self.target = database(self.lab, self.root)
+        self.store = PostgresStore(self.dsn, self.target)
+        with self.store.connect() as conn:
+            fingerprint = engine_fingerprint(conn)
+        self.fingerprint = fingerprint
+        self.request = native_names_request(self.root, fingerprint)
+        self.request_path = self.root / 'request.json'
+
+    def resolve(self, request=None):
+        self.request_path.write_text(json.dumps(request or self.request))
+        return service.resolve_lock(self.request_path, environment='lab', root=self.root)
+
+    @staticmethod
+    def names_items(value):
+        return [item for item in value['inputs'] if manifest.is_native_names(item)]
+
+    def test_missing_duplicate_unexpected_and_mixed_tiles_refuse_before_source_reads(self):
+        for mutation in ('missing', 'duplicate', 'unexpected', 'mixed'):
+            request = deepcopy(self.request)
+            names = self.names_items(request)
+            if mutation == 'missing':
+                request['inputs'].remove(names[-1])
+            elif mutation == 'duplicate':
+                names[-1]['envelope']['member'] = names[0]['envelope']['member']
+            elif mutation == 'unexpected':
+                names[-1]['envelope']['member'] = 'Data/ZZ99.csv'
+            else:
+                original = refresh_request(self.root, engine_fingerprint=self.fingerprint)
+                replacement = next(item for item in original['inputs'] if item['envelope']['product'] == 'os_open_names')
+                request['inputs'].remove(names[-1]); request['inputs'].append(replacement)
+            request['grants'][0]['roles'] = sorted(item['role'] for item in request['inputs'])
+            with self.subTest(mutation=mutation), patch.object(manifest, 'audit_member', side_effect=AssertionError('must not read')):
+                with self.assertRaises(V4Error) as caught:
+                    self.resolve(request)
+                self.assertEqual(caught.exception.code, 'source_roster_mismatch')
+
+    def test_only_one_identical_shared_header_reference_is_allowed_and_physical_aliases_fail(self):
+        names = self.names_items(self.request)
+        manifest.check_roster(self.root, 'inputs', self.request['inputs'])
+        for mutation in ('path', 'digest'):
+            request = deepcopy(self.request)
+            changed = self.names_items(request)[-1]
+            if mutation == 'path':
+                changed['acquisition']['header_path'] = 'inputs/another/Doc/OS_Open_Names_Header.csv'
+            else:
+                changed['parser'] = manifest.native_names_parser_descriptor('a'*64)
+                changed['envelope']['parser_digest'] = c.canonical_digest(changed['parser'])
+            with self.subTest(mutation=mutation), patch.object(manifest, 'audit_member', side_effect=AssertionError('must not read')):
+                with self.assertRaises(V4Error) as caught:
+                    self.resolve(request)
+                self.assertEqual(caught.exception.code, 'source_roster_mismatch')
+        header = self.root / names[0]['acquisition']['header_path']
+        extra = header.with_name('extra.csv')
+        extra.write_bytes(header.read_bytes())
+        with self.assertRaises(V4Error) as caught:
+            manifest.check_roster(self.root, 'inputs', self.request['inputs'])
+        self.assertEqual(caught.exception.code, 'unexpected_part'); extra.unlink()
+        tile = self.root / names[-1]['acquisition']['path']
+        tile.unlink(); os.link(header, tile)
+        with self.assertRaises(V4Error) as caught:
+            manifest.check_roster(self.root, 'inputs', self.request['inputs'])
+        self.assertEqual(caught.exception.code, 'duplicate_file_identity')
+        changed = deepcopy(self.request['inputs']); self.names_items({'inputs': changed})[-1]['acquisition']['path'] = names[0]['acquisition']['header_path']
+        with self.assertRaises(V4Error) as caught:
+            manifest.check_roster(self.root, 'inputs', changed)
+        self.assertEqual(caught.exception.code, 'duplicate_file_identity')
+
+    def test_original_header_bytes_and_both_resource_fingerprints_invalidate_every_tile(self):
+        before = self.resolve()
+        header = self.root / self.names_items(before)[0]['acquisition']['header_path']
+        header.write_bytes(header_bytes().replace(b'\r\n', b'\n'))
+        with self.assertRaises(V4Error) as caught:
+            list(native_names_intake.read_member(self.root, self.names_items(before)[0]))
+        self.assertEqual(caught.exception.code, 'input_digest_mismatch')
+        revised = deepcopy(self.request)
+        for item in self.names_items(revised):
+            item['parser'] = manifest.native_names_parser_descriptor(hashlib.sha256(header.read_bytes()).hexdigest())
+            item['envelope']['parser_digest'] = c.canonical_digest(item['parser'])
+        after = self.resolve(revised)
+        self.assertEqual(len(self.names_items(before)), 819)
+        self.assertTrue(all(a['input_id'] != b['input_id'] and a['envelope']['member_sha256'] == b['envelope']['member_sha256']
+                            for a, b in zip(self.names_items(before), self.names_items(after))))
+        from pipeline.v4.planner import build_plan
+        old_nodes = {node['role']: node['node_key'] for node in build_plan(before, environment='lab')['nodes']}
+        new_nodes = {node['role']: node['node_key'] for node in build_plan(after, environment='lab')['nodes']}
+        self.assertTrue(all(old_nodes['I:' + item['role']] != new_nodes['I:' + item['role']] for item in self.names_items(before)))
+        parser = self.names_items(after)[0]['parser']
+        self.assertEqual(parser['release'], {'publication_month': '2026-10'})
+        self.assertEqual({row['name'] for row in parser['resources']}, {
+            'contracts/native_open_names_members.json', 'contracts/native_open_names_local_types.json'})
+        for resource in parser['resources']:
+            self.assertEqual(resource['sha256'], hashlib.sha256((ROOT / 'pipeline/src/pipeline/v4' / resource['name']).read_bytes()).hexdigest())
+            changed = deepcopy(self.names_items(after)[0])
+            next(row for row in changed['parser']['resources'] if row['name'] == resource['name'])['sha256'] = 'a'*64
+            changed['envelope']['parser_digest'] = c.canonical_digest(changed['parser'])
+            with self.subTest(resource=resource['name']), self.assertRaises(V4Error):
+                manifest.validate_input(changed, resolved=True)
+
+    def test_empty_tile_header_change_during_read_and_country_context_are_checked(self):
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        original = path.read_bytes(); path.write_bytes(b'')
+        with self.assertRaises(V4Error) as caught:
+            list(native_names_intake.read_member(self.root, item))
+        self.assertEqual(caught.exception.code, 'required_part_empty'); path.write_bytes(original)
+        rows = native_names_intake.read_member(self.root, item)
+        self.assertEqual(next(rows)[0], 1)
+        header = self.root / item['acquisition']['header_path']
+        header.write_bytes(header.read_bytes().replace(b'\r\n', b'\n'))
+        with self.assertRaises(V4Error) as caught:
+            list(rows)
+        self.assertEqual(caught.exception.code, 'input_changed_during_read')
+        typed = {'excluded': False, 'country_context': 'WLS'}
+        with self.assertRaises(V4Error) as caught:
+            native_names_intake.validate_scope(typed, self.request['scope'], self.request['grants'][0])
+        self.assertEqual(caught.exception.code, 'grant_scope_mismatch')
+        allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
+        native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
+
+    def test_complete_roster_late_failure_resumes_and_reuses_without_leaking_excluded_payload(self):
+        started = time.monotonic()
+        lock = self.resolve()
+        lock_path = self.root / 'lock.json'; service.write_lock(lock, lock_path)
+        with self.store.connect() as conn:
+            register_grants(conn, lock)
+        target = self.names_items(lock)[-1]
+        path = self.root / target['acquisition']['path']; original = path.read_bytes()
+        original_reader = native_names_intake.read_member
+        reads = 0
+        def changed_before_quarantine(root, item, **kwargs):
+            nonlocal reads
+            if item['role'] == target['role']:
+                reads += 1
+                if reads == 3:
+                    path.write_bytes(original.replace(b'25000', b'25001'))
+            yield from original_reader(root, item, **kwargs)
+        with patch.object(native_names_intake, 'read_member', side_effect=changed_before_quarantine):
+            with self.assertRaises(V4Error) as caught:
+                run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=1)
+        self.assertEqual(caught.exception.code, 'input_digest_mismatch'); self.assertEqual(reads, 3)
+        first_seconds = time.monotonic() - started
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute("""SELECT count(*) FROM v4_meta.materialization m JOIN v4_meta.node n USING(node_key)
+                WHERE n.manifest->>'stage'='I' AND n.manifest->'dependencies'->0->>'role'=%s""", (target['role'],)).fetchone()[0], 0)
+            run_id = str(conn.execute('SELECT run_id FROM v4_meta.run').fetchone()[0])
+        path.write_bytes(original)
+        resumed = run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=2, resume=run_id)
+        names_nodes = [row for row in resumed['nodes'] if row['role'].startswith('I:os_open_names.')]
+        self.assertEqual(len(names_nodes), 819)
+        self.assertEqual(sum(row['decision'] == 'verified_reuse' for row in names_nodes), 818)
+        with self.store.connect() as conn:
+            for node in names_nodes:
+                self.assertEqual(node['outputs']['quarantine']['row_count'], 1 if node['role'] == 'I:os_open_names.hp40' else 0)
+                self.assertEqual(node['outputs']['source']['row_count'], 2 if node['role'] == 'I:os_open_names.hp40' else 1)
+            node = next(row for row in names_nodes if row['role'] == 'I:os_open_names.hp40')
+            source, quarantine = node['outputs']['source'], node['outputs']['quarantine']
+            rows = conn.execute(sql.SQL('SELECT row_number,fields FROM {} ORDER BY row_number').format(
+                sql.Identifier(source['table_schema'], source['table_name']))).fetchall()
+            self.assertEqual([row[0] for row in rows], [1, 3])
+            self.assertEqual(rows[0][1]['native']['NAME1'], 'O’Brien Road,\nfirst logical record')
+            exclusions = conn.execute(sql.SQL('SELECT * FROM {}').format(
+                sql.Identifier(quarantine['table_schema'], quarantine['table_name']))).fetchall()
+            self.assertEqual(exclusions, [(self.names_items(lock)[0]['input_id'], 'row:2', 'territory_excluded', 'excluded', 1, None)])
+            self.assertNotIn('excluded-private', json.dumps(rows + exclusions)); self.assertNotIn('BT1', json.dumps(rows + exclusions))
+        print(f'\nFull 819-tile intake: first failed attempt {first_seconds:.3f}s; resume {time.monotonic() - started - first_seconds:.3f}s')
+        with patch.object(native_names_intake, 'read_member', side_effect=AssertionError('must refuse before reads')):
+            with self.assertRaises(V4Error) as caught:
+                run_lock(self.dsn, self.target, lock_path, checkout='a'*40)
+        self.assertEqual(caught.exception.code, 'execution_unsupported')
+        denied = deepcopy(lock['grants'][0]); denied.update(decision='deny', revision='2')
+        with self.store.connect() as conn:
+            register_grants(conn, {'grants': [denied]})
+        with patch.object(native_names_intake, 'read_member', side_effect=AssertionError('must refuse before reads')):
+            with self.assertRaises(V4Error):
+                run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=2)
