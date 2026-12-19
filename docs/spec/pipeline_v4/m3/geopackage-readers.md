@@ -1,5 +1,12 @@
 # Native Open USRN and Open Roads GeoPackage readers
 
+Every decoded point must fall within the inclusive supported [OS national-grid
+delivery extent](https://github.com/OrdnanceSurvey/OS-British-National-Grids):
+easting 0–700000 m and northing 0–1300000 m. The check uses decoded geometry
+bounds even when no wrapper envelope is present. It rejects impossible delivery
+values without treating numerical bounds as country/land containment or the
+mathematical projection's full domain.
+
 Owner: Grace. Delivery: [issue #45](https://github.com/jamiethompson/postcod.es/issues/45).
 Contracts: [source audit](source-audit.md),
 [Open USRN package metadata](source-audit-evidence/OpenUSRN-current-gpkg-schema.json),

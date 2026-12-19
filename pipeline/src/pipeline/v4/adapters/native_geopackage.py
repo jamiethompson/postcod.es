@@ -199,6 +199,10 @@ def _validate_batch(connection, batch, functions, layer):
         require(envelope is None or (envelope[0] <= result["min_x"] <= result["max_x"] <= envelope[1]
                 and envelope[2] <= result["min_y"] <= result["max_y"] <= envelope[3]), "geometry_invalid",
                 "A GeoPackage envelope does not contain its geometry.", "Restore consistent envelope and geometry bytes.")
+        require(0 <= result["min_x"] <= result["max_x"] <= 700000
+                and 0 <= result["min_y"] <= result["max_y"] <= 1300000,
+                "coordinate_invalid", "A native geometry exceeds the supported GB delivery extent.",
+                "Restore coordinates within the published national-grid extent.")
         typed["geometry_ewkb"] = result["ewkb"]
     return batch
 
