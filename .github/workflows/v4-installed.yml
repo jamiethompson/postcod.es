@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$V4_EVIDENCE"
-          brew install postgresql@18 geos proj json-c libxml2 pkgconf
+          brew install postgresql@18 geos proj json-c libxml2 pkgconf gettext
           brew info --json=v2 --installed > "$V4_EVIDENCE/homebrew.json"
           echo "V4_TEST_POSTGRES_BIN=$(brew --prefix postgresql@18)/bin" >> "$GITHUB_ENV"
       - name: Build the pinned PostGIS geometry extension
@@ -62,7 +62,8 @@ jobs:
           shasum -a 256 postgis-3.6.2.tar.gz > "$V4_EVIDENCE/postgis-source.sha256"
           tar -xzf postgis-3.6.2.tar.gz
           cd postgis-3.6.2
-          ./configure \
+          CPPFLAGS="-I$(brew --prefix gettext)/include" \
+          LDFLAGS="-L$(brew --prefix gettext)/lib" ./configure \
             --with-pgconfig="$V4_TEST_POSTGRES_BIN/pg_config" \
             --with-geosconfig="$(brew --prefix geos)/bin/geos-config" \
             --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config" \
@@ -71,7 +72,7 @@ jobs:
             --without-raster --without-topology --without-protobuf --without-sfcgal --without-tiger \
             --without-address-standardizer --with-gettext=no \
             2>&1 | tee "$V4_EVIDENCE/postgis-configure.txt"
-          make -j2 > "$V4_EVIDENCE/postgis-build.txt" 2>&1
+          make > "$V4_EVIDENCE/postgis-build.txt" 2>&1
           make install > "$V4_EVIDENCE/postgis-install.txt" 2>&1
           echo "elapsed_seconds=$(( $(date +%s) - V4_BUILD_STARTED ))" > "$V4_EVIDENCE/postgis-timing.txt"
       - name: Install reviewed wheel and hash-locked dependencies

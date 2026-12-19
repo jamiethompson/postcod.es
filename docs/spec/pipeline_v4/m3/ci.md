@@ -12,6 +12,10 @@ Homebrew installs PostgreSQL 18 and the geometry build dependencies. CI builds *
 
 CI checks the supported PostgreSQL 18/PostGIS 3.6 families and captures the exact PostgreSQL/PostGIS/GEOS/PROJ fingerprint, native build logs/timing, Homebrew installed-package metadata, macOS runner image, Python and dependency versions. **The hosted macOS image and Homebrew native dependency closure are rolling, not byte-pinned.** This is a reproducible command, PostGIS source and Python dependency path, not a claim that every future host or candidate identity equals the M2 machine. Native environment changes remain explicit in the receipt and executable transform identities. Unsupported versions fail; they are never silently substituted.
 
+Homebrew PostgreSQL server headers require the keg-only gettext headers even when PostGIS loader translations are disabled. The configure command therefore supplies gettext's explicit include and library paths. The first actual native build exposed this missing path; the same failure was reproduced in an isolated local source build before correcting the workflow.
+
+The upstream source build uses serial `make`: its restore-tool SQL generation recurses into optional extensions and a local parallel build raced two writes to `topology.sql`. This is a toolchain build choice, independent of the pipeline's one/two-worker acceptance coverage.
+
 References checked for this configuration: [GitHub standard runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Python release manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json), [setup-python](https://github.com/actions/setup-python), [PostgreSQL formula](https://formulae.brew.sh/formula/postgresql@18), [current PostGIS formula](https://formulae.brew.sh/formula/postgis), [PostGIS source-build options](https://postgis.net/docs/postgis_installation.html), and the downloaded 3.6.2 archive's own `configure --help`. Its 16,287,110-byte archive matches the historical official Homebrew 3.6.2 formula digest.
 
 ## Acceptance and retained evidence
