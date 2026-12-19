@@ -1,0 +1,29 @@
+{
+  "concurrency_note": "The machine also ran local acceptance tests and the other owned native measurement processes. These are single diagnostic samples, not isolated throughput or latency budgets.",
+  "evidence": [
+    {
+      "file": "lids-10000.json",
+      "sha256": "e999bdf1de9d2a43af505802cac37093ec7a909e37727d75ee0073e2b7e4976e"
+    },
+    {
+      "file": "lids-100000.json",
+      "sha256": "50fbd8881b7353f92067e4c7e5ac5e96bba066fdafaff193d6809121ac606e02"
+    },
+    {
+      "file": "roads-10000.json",
+      "sha256": "ea0e8f871bfaf0ae272cc89afb0effea3a17f3e1c3597d9db6300e854ee51ac8"
+    },
+    {
+      "file": "roads-100000.json",
+      "sha256": "c56db916a6917e35ac295028697493e0bb06899274e554cc936a07ab9b739bb0"
+    }
+  ],
+  "hardware": {
+    "cpu": "Apple M4",
+    "logical_cpus": 10,
+    "memory_bytes": 17179869184,
+    "model": "Mac16,1"
+  },
+  "platform": "macOS-26.1-arm64-arm-64bit-Mach-O",
+  "schema": "v4.native-intake-measurement-environment/1"
+}
