@@ -65,7 +65,7 @@ jobs:
             --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config" \
             --with-projdir="$(brew --prefix proj)" \
             --with-jsondir="$(brew --prefix json-c)" \
-            --without-raster --without-topology --without-protobuf \
+            --without-raster --without-topology --without-protobuf --without-sfcgal --without-tiger \
             --without-address-standardizer --with-gettext=no \
             2>&1 | tee "$V4_EVIDENCE/postgis-configure.txt"
           make -j2 > "$V4_EVIDENCE/postgis-build.txt" 2>&1
