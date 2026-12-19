@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -148,3 +149,25 @@ class NativeLidsIntakeTests(unittest.TestCase):
             register_grants(conn, {'grants': [record_value]})
         with patch('pipeline.v4.native_lids_intake.read_member', side_effect=AssertionError('must not read')):
             with self.assertRaises(V4Error): self.run_intake()
+
+    @unittest.skipUnless(os.environ.get('V4_INSTALLED_CLI'), 'requires fresh installed CLI acceptance')
+    def test_installed_cli_ingests_reuses_and_refuses_native_full_build(self):
+        env = {key: value for key, value in os.environ.items() if not key.startswith(('PYTHON', 'PG', 'PIPELINE_'))}
+        env['PIPELINE_DSN'] = self.dsn
+        for command, workers, expected_code in (('ingest', 1, 0), ('ingest', 2, 0), ('build', 1, 2)):
+            result = subprocess.run([os.environ['V4_INSTALLED_CLI'], 'v4', command,
+                '--environment', 'lab', '--root', str(self.root), '--lock', str(self.lock_path),
+                '--checkout', 'a' * 40, '--workers', str(workers)], cwd=self.root, env=env,
+                text=True, capture_output=True)
+            with self.subTest(command=command, workers=workers):
+                self.assertEqual(result.returncode, expected_code, result.stdout + result.stderr)
+                output = json.loads(result.stdout)
+                if expected_code:
+                    self.assertEqual(output['error']['code'], 'execution_unsupported')
+                else:
+                    self.assertEqual(output['result']['status'], 'complete')
+                    native = [row for row in output['result']['nodes'] if row['role'].startswith(('I:lids_10.', 'I:lids_11.'))]
+                    self.assertEqual(len(native), 2)
+                    self.assertTrue(all(row['outputs']['source']['row_count'] == 2 for row in native))
+                    if workers == 2:
+                        self.assertTrue(all(row['decision'] == 'verified_reuse' for row in native))
