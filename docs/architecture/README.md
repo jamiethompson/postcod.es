@@ -30,6 +30,18 @@ source contracts and bounded source-specific readers. The
 [LIDS reader](../spec/pipeline_v4/m3/lids-reader.md) preserves relationship and
 version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
+The [native directory projection](../spec/pipeline_v4/m3/native-directory-projection.md)
+keeps supplier-only fields in evidence while projecting the existing directory
+contract. Its Python parent collection groups histories once by postcode and
+writes directory rows in batches of at most 500; duplicate, retired and future
+histories remain traceable. The linked checkpoint records operation counts and
+reordered-read digest checks. Full native execution remains gated.
+The [native property-pair projection](../spec/pipeline_v4/m3/native-property-projection.md)
+keeps unassigned properties as explicit evidence without inventing postcodes or
+votes, and retains duplicate-record parents behind deduplicated pairs.
+The [native road projection](../spec/pipeline_v4/m3/native-road-projection.md)
+passes admitted EWKB into the existing road relation without a second decode;
+full native matching remains gated by naming and temporal integration.
 The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
 uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
 transactional admission while retaining native SQLite cells losslessly.

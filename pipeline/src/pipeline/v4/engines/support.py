@@ -9,8 +9,14 @@ def materialize(conn, *, node, lock, root, tables, parents):
     for row in sources(conn, parents, {"nsul", "lids_11"}):
         typed = row["fields"]["typed"]
         relation = "property_postcode" if "postcode_norm" in typed else "property_street"
-        raw_pairs[relation].append({**typed, "eligible": True, "reason_codes": [],
-                                    "evidence_ids": [evidence.source(row)]})
+        source = evidence.source(row)
+        if relation == "property_postcode" and typed["postcode_norm"] is None:
+            evidence.derived("property_unassigned/1", [("assignment", source)],
+                {"uprn": typed["uprn"], "postcode_missing_reason": typed["postcode_missing_reason"]})
+            continue
+        pair_fields = ("uprn", "postcode_norm") if relation == "property_postcode" else ("uprn", "usrn")
+        raw_pairs[relation].append({**{field: typed[field] for field in pair_fields},
+                                    "eligible": True, "reason_codes": [], "evidence_ids": [source]})
     # One field preparation and executemany call per relation, rather than a
     # descriptor decode and SQL call for each raw or deduplicated pair.
     for relation, values in raw_pairs.items():

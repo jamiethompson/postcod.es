@@ -13,6 +13,14 @@ December relationship format and connects invented native-format fixtures to
 the existing restartable intake. Native matching and national execution remain
 gated. [Intake receipt verification](streaming.md) now uses bounded source and
 quarantine cursors; independent measurements preserve both receipt digests.
+The [native directory projection](native-directory-projection.md) starts the
+domain integration tracked by #50; complete native builds remain refused.
+The [native property-pair projection](native-property-projection.md) preserves
+unassigned NSUL evidence and deduplicates pairs with all original parents.
+The [native road projection](native-road-projection.md) retains validated EWKB
+without decoding it again and preserves unnamed segments and supplier evidence.
+The [independent domain review](native-domain-independent-review.md) checks
+conflicts, denominator inputs, provenance, geometry trust and the retained gate.
 The [native per-member measurements](native-intake-performance.md) cover CSV and
 spatial audit, COPY, verification and rollback/retry at 10,000 and 100,000 rows.
 
