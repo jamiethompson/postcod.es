@@ -39,13 +39,38 @@ jobs:
         with:
           python-version: '3.15.0'
           architecture: arm64
-      - name: Install PostgreSQL tools and PostGIS
+      - name: Install PostgreSQL tools and PostGIS build dependencies
         shell: bash
         run: |
           mkdir -p "$V4_EVIDENCE"
-          brew install postgresql@18 postgis
+          brew install postgresql@18 geos proj json-c libxml2 pkgconf
           brew info --json=v2 --installed > "$V4_EVIDENCE/homebrew.json"
           echo "V4_TEST_POSTGRES_BIN=$(brew --prefix postgresql@18)/bin" >> "$GITHUB_ENV"
+      - name: Build the pinned PostGIS geometry extension
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          V4_BUILD_STARTED=$(date +%s)
+          curl --fail --location --retry 3 \
+            https://download.osgeo.org/postgis/source/postgis-3.6.2.tar.gz \
+            --output postgis-3.6.2.tar.gz
+          printf '%s  %s\n' d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4 postgis-3.6.2.tar.gz \
+            | shasum -a 256 --check
+          shasum -a 256 postgis-3.6.2.tar.gz > "$V4_EVIDENCE/postgis-source.sha256"
+          tar -xzf postgis-3.6.2.tar.gz
+          cd postgis-3.6.2
+          ./configure \
+            --with-pgconfig="$V4_TEST_POSTGRES_BIN/pg_config" \
+            --with-geosconfig="$(brew --prefix geos)/bin/geos-config" \
+            --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config" \
+            --with-projdir="$(brew --prefix proj)" \
+            --with-jsondir="$(brew --prefix json-c)" \
+            --without-raster --without-topology --without-protobuf \
+            --without-address-standardizer --with-gettext=no \
+            2>&1 | tee "$V4_EVIDENCE/postgis-configure.txt"
+          make -j2 > "$V4_EVIDENCE/postgis-build.txt" 2>&1
+          make install > "$V4_EVIDENCE/postgis-install.txt" 2>&1
+          echo "elapsed_seconds=$(( $(date +%s) - V4_BUILD_STARTED ))" > "$V4_EVIDENCE/postgis-timing.txt"
       - name: Install reviewed wheel and hash-locked dependencies
         shell: bash
         run: |
