@@ -146,6 +146,19 @@ def grant_scope(record: dict) -> dict:
     return {key:record[key] for key in ('fixture_only','products','source_releases','roles','fields','territories','environments')}
 
 
+def locked_current_grants(conn, identifiers) -> dict:
+    """Hold referenced current pointers stable through the caller's transaction."""
+    identifiers = set(identifiers)
+    rows = conn.execute('SELECT grant_id FROM v4_meta.grant_current WHERE grant_id=ANY(%s) ORDER BY grant_id COLLATE "C" FOR SHARE',
+                        (sorted(identifiers),)).fetchall()
+    # A missing pointer can be registered before the next READ COMMITTED read.
+    # Only pointers returned above are protected for this transaction.
+    if {row[0] for row in rows} != identifiers:
+        fail('grant_review_required', 'A referenced grant has no current registry revision.',
+             'Register an authoritative reviewed grant revision before admission.', 3)
+    return current_grants(conn)
+
+
 def current_grants(conn) -> dict:
     from . import canonical as c
     from .policy import validate_grant

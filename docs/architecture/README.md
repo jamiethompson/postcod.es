@@ -30,6 +30,9 @@ source contracts and bounded source-specific readers. The
 [LIDS reader](../spec/pipeline_v4/m3/lids-reader.md) preserves relationship and
 version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
+The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
+uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
+transactional admission while retaining native SQLite cells losslessly.
 
 The [native Open Names intake boundary](../spec/pipeline_v4/m3/open-names-intake.md)
 checks explicit postal domains separately from supplier country context on fresh

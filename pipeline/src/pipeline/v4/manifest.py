@@ -23,7 +23,7 @@ FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties
                     "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
                     "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
                     "os_open_roads": "fixture_roads.py"}
-STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "native_names_intake.py", "engines/ingest.py"),
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "native_names_intake.py", "native_geopackage_intake.py", "engines/ingest.py"),
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
@@ -46,7 +46,7 @@ def semantic_module_digest(identifier):
     prefix = "pipeline/src/pipeline/v4/"
     supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
                  "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py",
-                 "adapters/native_lids.py", "adapters/native_ons.py", "adapters/native_names.py"}
+                 "adapters/native_lids.py", "adapters/native_ons.py", "adapters/native_names.py", "adapters/native_geopackage.py"}
     supported.update(name for modules in STAGE_MODULES.values() for name in modules)
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
@@ -99,6 +99,29 @@ def is_native_lids(item):
 def is_native_ons(item):
     return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-ons-parser/1"
 
+
+def is_native_geopackage(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-geopackage-parser/1"
+
+
+def native_geopackage_parser_descriptor(product):
+    from .adapters.native_geopackage import expected_release
+    from .native_geopackage_intake import SQLITE_ENCODING
+    release = expected_release(product)
+    modules = {"canonical.py", "adapters/native_geopackage.py", "native_geopackage_intake.py"}
+    return {"schema": "v4.native-geopackage-parser/1", "implementation": "geopackage-audited-lines/1",
+            "product": product, "release": release, "native_encoding": SQLITE_ENCODING,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)]}
+
+
+def native_geopackage_mapping(product):
+    from .adapters.native_geopackage import COLUMNS, expected_member
+    _, layer = expected_member(product)
+    key = COLUMNS[layer][0][0]
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "sqlite_cell", "nullable": name != key}
+        for name, _ in sorted(COLUMNS[layer])]}
 
 
 def is_native_names(item):
@@ -223,6 +246,15 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
         product = item["envelope"]["product"]
+        if is_native_geopackage(item):
+            require(through == "I", "execution_unsupported", "Native GeoPackage currently supports intake only.",
+                    "Use v4 ingest for invented native-format fixtures; matching is not implemented.")
+            # The exact mapping, release, fixture authority and grant scope are
+            # checked by validate_shared before any source access.
+            require(value["as_of"] >= item["envelope"]["coverage"]["source_epoch"],
+                    "temporal_alignment_unsupported", "The GeoPackage publication follows the requested as-of date.",
+                    "Preserve the audited publication vintage.")
+            continue
         if is_native_names(item):
             grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
@@ -381,6 +413,24 @@ def validate_input(item, *, resolved):
     c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else " header_path" if is_native_names(item) else ""))
     acquisition = item["acquisition"]
     c.relative_member(acquisition["path"]); c.instant(acquisition["retrieved_utc"])
+    if is_native_geopackage(item):
+        from .adapters.native_geopackage import COLUMNS, expected_member, expected_release
+        product = envelope["product"]
+        member, layer = expected_member(product)
+        publication = expected_release(product)["publication_month"]
+        require((envelope["member"], envelope["layer"]) == (member, layer), "source_roster_mismatch",
+                "The GeoPackage member or selected feature layer is unsupported.", "Select the audited member and layer.")
+        require(acquisition["expected_header"] == [name for name, _ in COLUMNS[layer]]
+                and envelope["crs"] == "EPSG:27700", "crs_mismatch",
+                "Native GeoPackage requires its exact columns and EPSG:27700.", "Preserve the audited source schema and CRS.")
+        require(envelope["source_release"] == publication and envelope["coverage"] == {
+                    "start": None, "end": None, "source_epoch": publication + "-01"},
+                "temporal_alignment_unsupported", "Native GeoPackage requires its exact publication metadata.",
+                "Preserve publication and underlying source vintages separately.")
+        require(item["mapping"] == native_geopackage_mapping(product) and item["selection"] == {
+                    "schema": "v4.selection/1", "fields": sorted(acquisition["expected_header"]), "partitions": [], "languages": []},
+                "unsupported_adapter", "Native GeoPackage requires the full audited mapping and selection.",
+                "Select every native column using the lossless SQLite cell mapping.")
     if is_native_lids(item):
         from .adapters.native_lids import HEADER
         c.relative_member(acquisition["versions_path"])
@@ -431,7 +481,9 @@ def validate_input(item, *, resolved):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
     parser = item["parser"]
-    if is_native_names(item):
+    if is_native_geopackage(item):
+        expected_parser = native_geopackage_parser_descriptor(envelope["product"])
+    elif is_native_names(item):
         expected_parser = native_names_parser_descriptor(parser.get("header_sha256"))
     elif is_native_ons(item):
         expected_parser = native_ons_parser_descriptor(envelope["product"])
@@ -447,14 +499,19 @@ def validate_input(item, *, resolved):
     for column in item["mapping"]["columns"]:
         c.fields(column, "source target type nullable")
         c.text(column["source"]); c.text(column["target"])
-        require(column["type"] in ("text", "int64", "boolean") and type(column["nullable"]) is bool)
+        supported_types = ("sqlite_cell",) if is_native_geopackage(item) else ("text", "int64", "boolean")
+        require(column["type"] in supported_types and type(column["nullable"]) is bool)
         sources.append(column["source"]); targets.append(column["target"])
     require(set(sources) == set(item["selection"]["fields"]) and len(sources) == len(set(sources)) and len(targets) == len(set(targets)))
     c.ordered(item["mapping"]["columns"], lambda column: column["target"].encode())
     for name, descriptor in (("selection", item["selection"]), ("parser", item["parser"]), ("mapping", item["mapping"])):
         require(envelope[name + "_digest"] == c.canonical_digest(descriptor), detail="A retained semantic descriptor does not match its digest.")
-    require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
-            detail="M1 local resolution supports only declared UTF-8 CSV members; native adapters are deferred.")
+    if is_native_geopackage(item):
+        require(envelope["format"] == "gpkg" and envelope["encoding"] is None,
+                detail="Native GeoPackage requires its binary format and null text encoding.")
+    else:
+        require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
+                detail="This parser requires a declared UTF-8 CSV member without a feature layer.")
     require(envelope["crs"] is None or envelope["crs"] in ("EPSG:27700", "EPSG:4326"),
             "crs_mismatch", "The source declares an unsupported CRS.", "Use a reviewed supported CRS declaration; never infer coordinates.")
     if not resolved:
@@ -501,9 +558,14 @@ def check_roster(root, namespace, inputs):
     require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
 
 
-def audit_member(root, item):
+def audit_member(root, item, *, connection=None):
     path = safe_path(root, item["acquisition"]["path"])
-    if is_native_names(item) or is_native_ons(item) or is_native_lids(item):
+    if is_native_geopackage(item):
+        from .native_geopackage_intake import read_member
+        actual = {}
+        for _record in read_member(root, item, connection=connection, receipt=actual):
+            pass
+    elif is_native_names(item) or is_native_ons(item) or is_native_lids(item):
         if is_native_names(item):
             from .native_names_intake import read_member
         elif is_native_ons(item):
@@ -548,6 +610,15 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         identities.add(identity)
         require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
         require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
+        if is_native_geopackage(item):
+            grant = grants[item["grant_id"]]
+            require(environment == "lab" and value["profile"] == "fixture" and value["scope"]["kind"] == "fixture"
+                    and envelope["publisher"] == "fixture" and grant["fixture_only"], "target_scope_forbidden",
+                    "Native GeoPackage intake currently requires invented fixtures and lab authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require({"GB-ENG", "GB-SCT", "GB-WLS"} <= set(grant["territories"]), "grant_scope_mismatch",
+                    "Native GeoPackage rows lack country evidence and require full GB source permission.",
+                    "Review a grant covering the complete supported GB delivery; do not infer country from geometry.", 3)
         grant_inputs[item["grant_id"]].append(item)
     if check_rights:
         for identifier, inputs in grant_inputs.items():
@@ -576,6 +647,12 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
             else:
                 require(len(members) == len(set(members)), "source_roster_mismatch",
                         "An ONSPD area member is declared more than once.", "Bind each selected original area member once.")
+    for product in ("os_open_usrn", "os_open_roads"):
+        selected = [item for item in value["inputs"] if item["envelope"]["product"] == product]
+        if any(is_native_geopackage(item) for item in selected):
+            require(len(selected) == 1, "source_roster_mismatch",
+                    "A native GeoPackage product requires exactly its single audited member and layer.",
+                    "Do not mix or duplicate native and synthetic spatial deliveries.")
     require(set(grants) == {item["grant_id"] for item in value["inputs"]}, detail="Unused grant declarations are not part of a resolved input lock.")
     if value["profile"] == "gb_open":
         require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),
