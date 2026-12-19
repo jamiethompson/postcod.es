@@ -8,8 +8,12 @@ from .common import Evidence, insert, sources, query
 def materialize(conn, *, node, lock, root, tables, parents):
     evidence=Evidence(conn,lock,parents)
     records=[]
+    directory_fields={field['name'] for field in relation_schema('directory_base')['fields']}
+    directory_fields-={'status','evidence_ids'}
     for row in sources(conn,parents,{"onspd"}):
-        typed={key:value for key,value in row["fields"]["typed"].items() if key!="excluded"}
+        # Supplier-only facts remain in the immutable source evidence. They are
+        # not directory columns or grounds for a conflict in projected facts.
+        typed={key:value for key,value in row["fields"]["typed"].items() if key in directory_fields}
         records.append({**typed,"evidence_id":evidence.source(row)})
     cutoff=lock["as_of"].replace("-","")[:6]
     # Histories with identical semantic dates are one observation with multiple

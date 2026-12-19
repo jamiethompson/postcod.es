@@ -30,6 +30,9 @@ source contracts and bounded source-specific readers. The
 [LIDS reader](../spec/pipeline_v4/m3/lids-reader.md) preserves relationship and
 version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
+The [native directory projection](../spec/pipeline_v4/m3/native-directory-projection.md)
+keeps supplier-only fields in evidence while projecting the existing directory
+contract. It is a component checkpoint; full native execution remains gated.
 The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
 uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
 transactional admission while retaining native SQLite cells losslessly.

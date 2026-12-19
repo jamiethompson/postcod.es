@@ -13,6 +13,8 @@ December relationship format and connects invented native-format fixtures to
 the existing restartable intake. Native matching and national execution remain
 gated. [Intake receipt verification](streaming.md) now uses bounded source and
 quarantine cursors; independent measurements preserve both receipt digests.
+The [native directory projection](native-directory-projection.md) starts the
+domain integration tracked by #50; complete native builds remain refused.
 
 The [ONS readers](ons-readers.md) now have a [restartable fixture intake](ons-intake.md).
 [Open Names](open-names-reader.md) and [GeoPackage readers](geopackage-readers.md)
