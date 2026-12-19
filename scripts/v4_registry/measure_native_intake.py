@@ -16,6 +16,9 @@ import sys
 import tempfile
 import time
 import tracemalloc
+from unittest.mock import patch
+
+import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'pipeline/src'), str(ROOT / 'tests')]
@@ -92,8 +95,18 @@ def main():
                     before_lsn, before_bytes = database_state()
                     tracemalloc.start()
                     started = time.perf_counter()
+                    fetches = {}
+                    fetch_limits = set()
+                    original_fetch = psycopg.ServerCursor._fetch_gen
+                    def counted_fetch(cursor, count):
+                        # Instrument the real cursor's generator: each invocation
+                        # sends one PostgreSQL FETCH, including empty EOF reads.
+                        fetches[cursor.name] = fetches.get(cursor.name, 0) + 1
+                        fetch_limits.add(count)
+                        return original_fetch(cursor, count)
                     try:
-                        result = operation()
+                        with patch.object(psycopg.ServerCursor, '_fetch_gen', counted_fetch):
+                            result = operation()
                     finally:
                         seconds = time.perf_counter() - started
                         _, peak = tracemalloc.get_traced_memory()
@@ -105,7 +118,10 @@ def main():
                     if platform.system() != 'Darwin': rss *= 1024
                     row = {'phase': name, 'seconds': seconds, 'rows_per_second': args.rows / seconds,
                         'python_peak_bytes': peak, 'process_peak_rss_bytes': rss, 'wal_bytes': wal_bytes,
-                        'database_before_bytes': before_bytes, 'database_after_bytes': after_bytes}
+                        'database_before_bytes': before_bytes, 'database_after_bytes': after_bytes,
+                        'server_cursor_fetches': sum(fetches.values()),
+                        'fetches_by_cursor': dict(sorted(fetches.items())),
+                        'fetch_row_limits': sorted(fetch_limits)}
                     report['phases'].append(row)
                     print(json.dumps(row), flush=True)
                     return result
