@@ -70,7 +70,7 @@ The files play different roles. No single source supplies every answer.
 | UPRN (Unique Property Reference Number) | An identifier for a property. It is not a street or postcode identifier. |
 | Open USRN (Unique Street Reference Number) | Street identifiers and associated street information. A USRN does not itself supply the display name we need. |
 | Linked Identifiers, or LIDS | Role 11 connects properties to streets; role 10 connects whole-road identifiers to streets. The direction and role of each link matter. |
-| Open Names | Names and source-backed alternatives. A whole road, a road section, a postcode and a postcode district are different kinds of feature. |
+| Open Names | Names and source-backed alternatives for features such as whole roads, road sections and full postcodes. A road can carry a postcode district such as `LN1`; that field does not identify the streets serving a full postcode such as `LN1 1AA`. |
 | Open Roads | Road segments and their geometry. A segment identifier is not a whole-road identifier, USRN or postcode assignment. |
 
 For an invented example, suppose a property belongs to postcode `AA1 1AA`.
