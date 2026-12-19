@@ -48,7 +48,7 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
     run_uuid(run_id)
     with store.connect() as conn:
         fingerprint=engine_fingerprint(conn)
-        manifest.validate_execution(lock,environment=selected.environment,engine_fingerprint=fingerprint)
+        manifest.validate_execution(lock,environment=selected.environment,engine_fingerprint=fingerprint,through=through)
         store.authorize(conn,lock)
         # Hash original bytes on EVERY execution, including a wholly cached run.
         for item in lock['inputs']: manifest.audit_member(selected.root,deepcopy(item))

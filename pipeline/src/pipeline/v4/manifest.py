@@ -23,7 +23,7 @@ FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties
                     "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
                     "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
                     "os_open_roads": "fixture_roads.py"}
-STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "engines/ingest.py"),
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "engines/ingest.py"),
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
@@ -45,7 +45,8 @@ def semantic_module_digest(identifier):
     """Semantic module IDs stay stable across checkout and wheel installation."""
     prefix = "pipeline/src/pipeline/v4/"
     supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
-                 "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py"}
+                 "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py",
+                 "adapters/native_lids.py"}
     supported.update(name for modules in STAGE_MODULES.values() for name in modules)
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
@@ -89,6 +90,27 @@ def fixture_parser_descriptor(product):
     return {"schema": "v4.fixture-parser/1", "implementation": "typed-fixture-csv/1", "product": product,
             "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
                      for name in sorted(modules)]}
+
+
+def is_native_lids(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-lids-parser/1"
+
+
+def native_lids_parser_descriptor(product, versions_sha256):
+    from .adapters.native_lids import expected_versions
+    expected_versions(product)
+    c.digest(versions_sha256)
+    modules = {"canonical.py", "adapters/native_lids.py"}
+    return {"schema": "v4.native-lids-parser/1", "implementation": "lids-december-2026-csv/1",
+            "product": product, "versions_sha256": versions_sha256,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)]}
+
+
+def native_lids_mapping():
+    from .adapters.native_lids import HEADER
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "text", "nullable": False} for name in sorted(HEADER)]}
 
 
 def engine_dependency(fingerprint):
@@ -137,7 +159,7 @@ def is_executable(value):
     return all(value["transforms"][stage]["implementation"] == f"v4.postgres-fixture.{stage}/1" for stage in STAGES)
 
 
-def validate_execution(value, *, environment, engine_fingerprint):
+def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     """Run before touching source bytes or acquiring an execution lease."""
     require(is_executable(value), "execution_unsupported", "This lock contains planning intent only.",
             "Resolve a new explicit executable fixture lock; never rewrite an existing lock.")
@@ -156,6 +178,25 @@ def validate_execution(value, *, environment, engine_fingerprint):
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
         product = item["envelope"]["product"]
+        if is_native_lids(item):
+            from .adapters.native_lids import HEADER
+            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
+            require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
+                    "target_scope_forbidden", "Native LIDS execution currently requires invented fixture authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require(through == "I", "execution_unsupported",
+                    "Native LIDS currently supports intake only; matching currentness is not implemented.",
+                    "Use v4 ingest for invented native-format fixtures; do not build a native candidate yet.")
+            require(item["mapping"] == native_lids_mapping() and item["selection"] == {
+                        "schema": "v4.selection/1", "fields": sorted(HEADER), "partitions": [], "languages": []},
+                    "unsupported_adapter", "Native LIDS requires the full audited mapping and selection.",
+                    "Select all eight native LIDS columns.")
+            coverage = item["envelope"]["coverage"]
+            require(coverage == {"start": None, "end": None, "source_epoch": "2026-12-01"}
+                    and value["as_of"] >= "2026-12-01", "temporal_alignment_unsupported",
+                    "Native LIDS must retain its audited December source epoch.",
+                    "Declare the actual source vintage; it does not establish current membership.")
+            continue
         require(item["parser"] == fixture_parser_descriptor(item["envelope"]["product"]),
                 "semantic_dependency_mismatch", "Executable input lacks its typed adapter descriptor.",
                 "Resolve an executable fixture request.")
@@ -263,9 +304,15 @@ def validate_input(item, *, resolved):
     c.text(envelope["product"]); c.text(envelope["role"])
     require(envelope["product"] in rights.PRODUCTS, detail="Unknown or unsupported input product/role.")
     require(item["role"] == envelope["product"] + "." + envelope["role"], detail="The global input role must bind product and native member role.")
-    c.fields(item["acquisition"], "path retrieved_utc origin expected_header")
+    c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else ""))
     acquisition = item["acquisition"]
     c.relative_member(acquisition["path"]); c.instant(acquisition["retrieved_utc"])
+    if is_native_lids(item):
+        from .adapters.native_lids import HEADER
+        c.relative_member(acquisition["versions_path"])
+        require(acquisition["path"] != acquisition["versions_path"], detail="CSV and versions must be distinct members.")
+        require(acquisition["expected_header"] == list(HEADER) and envelope["crs"] is None,
+                detail="Native LIDS requires the audited header and no spatial CRS.")
     c.text(acquisition["origin"])
     try:
         origin = urlsplit(acquisition["origin"])
@@ -284,8 +331,11 @@ def validate_input(item, *, resolved):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
     parser = item["parser"]
-    expected_parser = (fixture_parser_descriptor(envelope["product"])
-                       if isinstance(parser, dict) and parser.get("schema") == "v4.fixture-parser/1" else parser_descriptor())
+    if is_native_lids(item):
+        expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
+    else:
+        expected_parser = (fixture_parser_descriptor(envelope["product"])
+                           if isinstance(parser, dict) and parser.get("schema") == "v4.fixture-parser/1" else parser_descriptor())
     require(parser == expected_parser, detail="Unsupported or changed parser descriptor.")
     c.fields(item["mapping"], "schema columns")
     require(item["mapping"]["schema"] == "v4.mapping/1" and isinstance(item["mapping"]["columns"], list) and bool(item["mapping"]["columns"]))
@@ -316,8 +366,11 @@ def validate_input(item, *, resolved):
 def check_roster(root, namespace, inputs):
     c.relative_member(namespace)
     root = root.resolve()
-    expected = {item["acquisition"]["path"] for item in inputs}
-    require(len(expected) == len(inputs), "duplicate_file_identity", "Multiple input roles reference the same storage member.", "Bind each native member once.")
+    paths = [path for item in inputs for path in
+             ([item["acquisition"]["path"], item["acquisition"]["versions_path"]] if is_native_lids(item)
+              else [item["acquisition"]["path"]])]
+    expected = set(paths)
+    require(len(expected) == len(paths), "duplicate_file_identity", "Multiple input roles reference the same storage member.", "Bind each native member once.")
     require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
             "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
     directory = (root / namespace).resolve()
@@ -341,7 +394,13 @@ def check_roster(root, namespace, inputs):
 
 def audit_member(root, item):
     path = safe_path(root, item["acquisition"]["path"])
-    actual = csv_parser.audit(path, item["acquisition"]["expected_header"])
+    if is_native_lids(item):
+        from .native_lids_intake import read_member
+        actual = {}
+        for _record in read_member(root, item, receipt=actual):
+            pass
+    else:
+        actual = csv_parser.audit(path, item["acquisition"]["expected_header"])
     for name, value in actual.items():
         require(item["envelope"][name] is None or item["envelope"][name] == value,
                 "input_digest_mismatch", "Member bytes, count or checksum differ from the declaration.", "Restore the declared source; do not replace a declared digest on mismatch.")

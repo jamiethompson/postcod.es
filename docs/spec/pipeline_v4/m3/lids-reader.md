@@ -3,9 +3,9 @@
 Tracks [issue #38](https://github.com/jamiethompson/postcod.es/issues/38), with
 the [independent source-contract review](acceptance.md#independent-lids-contract-review--19-december-2026)
 as its prerequisite. The first implementation is a bounded source reader in
-`pipeline/src/pipeline/v4/adapters/native_lids.py`. Registry admission, native
-execution descriptors and cross-source matching integration remain separate work;
-this reader alone does not complete issue #38 or M3.
+`pipeline/src/pipeline/v4/adapters/native_lids.py`. The existing registry now
+accepts invented native-format LIDS fixtures through `v4 ingest`; native matching
+and national-source execution remain gated. This slice does not complete M3.
 
 ## Supported contract
 
@@ -49,7 +49,38 @@ their original spelling remains unchanged and no timezone is inferred.
 `Version information is correct` is the only supported confidence value for
 these two roles. It expresses source-version agreement, not matching certainty.
 
-## Intake and determinism boundary
+## Registry intake and determinism boundary
+
+The `v4.native-lids-parser/1` descriptor binds the audited reader code and the
+exact SHA-256 of the original versions JSON. Its digest is part of the existing
+input envelope, so even a whitespace-only sidecar change requires a new input
+identity. The acquisition metadata adds `versions_path`; the CSV and sidecar
+both belong to the exact input-directory roster, with missing/extra members,
+path escapes and duplicate physical-file identities rejected. No new registry,
+lease mechanism or parallel import command is introduced.
+
+Execution currently requires lab, fixture scope, a fixture publisher and an
+explicit fixture-only grant. The resolver and executor retain current rights
+checks before source reading; admission and reuse recheck authoritative grants.
+This does not enable a GB national input under a partial-territory fixture grant.
+The original sidecar is checked before the CSV, and CSV parsing and hashing use
+bounded reads. Empty required relationship members fail admission. The source
+epoch is December 2026 independently of the build date, and cannot establish
+current property membership in other source vintages.
+
+Rows are streamed into executor-owned temporary work using PostgreSQL COPY.
+Any late parsing, file-change, checksum or count failure aborts the transaction,
+so earlier yielded rows cannot become an admitted materialization. Original
+member/input identity and logical row number remain distinct. Intake verification
+uses an ordered server cursor and reparses the original member, comparing every
+native and typed field with the stored row. Current grant checks, immutable
+receipts, worker fences and restart/reuse behavior are the existing registry's.
+
+Plans containing native LIDS explicitly report `native_intake_only` and do not
+claim a supported full build. `v4 build` rejects them before intake; `v4 ingest`
+accepts this bounded fixture scope. The other M2 invented members still complete
+the required base-product roster. Cross-source duplicate-vote and currentness
+matching is deliberately not inferred from successful intake.
 
 The caller must still bind immutable CSV and metadata bytes to input identity,
 verify the exact member roster and current grants, and reconcile record counts
@@ -60,11 +91,12 @@ can contain provisional and historical properties, and the latest NSUL and LIDS
 releases have different source vintages.
 
 The reader keeps one bounded row at a time and preserves source order. Identical
-bytes and metadata yield identical records. This does not yet prove bounded
-memory for registry materialization, reuse verification or downstream matching.
-M2 fixture dispatch and golden identities remain unchanged by the standalone
-reader. Integration will require new pinned semantic descriptors rather than
-silently changing an old lock's meaning.
+bytes and metadata yield identical records. COPY and native source comparison
+are bounded, but the shared relation-receipt encoder still buffers all rows;
+end-to-end memory and performance acceptance therefore remains pending. M2
+matching semantics remain unchanged. The new intake code changes the pinned
+I-transform fingerprint, so new reviewed executable locks are required rather
+than silently changing an old lock's meaning.
 
 ## Verification
 
@@ -75,3 +107,9 @@ correlation direction, exact headers, malformed CSV/UTF-8, metadata rejection
 before source reads and lazy bounded reads. Independent tests and execution
 receipts are recorded in the delivery PR; parser-only evidence is not installed
 native-intake acceptance.
+
+The initial database tests additionally prove one/two-worker verified reuse,
+versions-only input invalidation, missing sidecars, denial before source reading,
+late same-size CSV mutation with COPY rollback, and resume using completed
+members. These use owned disposable PostgreSQL/PostGIS databases. Full installed
+acceptance and representative performance measurements remain required.

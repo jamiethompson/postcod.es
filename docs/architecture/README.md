@@ -26,9 +26,10 @@ The [M1 contracts and infrastructure](../spec/pipeline_v4/m1/README.md) add loca
 ## Scope Note
 
 The [M3 native-input work](../spec/pipeline_v4/m3/README.md) begins with audited
-source contracts and bounded source-specific readers. The standalone
+source contracts and bounded source-specific readers. The
 [LIDS reader](../spec/pipeline_v4/m3/lids-reader.md) preserves relationship and
-version evidence; native registry admission and matching remain in progress.
+version evidence and uses the existing registry for invented native-format
+intake; national execution and native matching remain in progress.
 
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
 - For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.

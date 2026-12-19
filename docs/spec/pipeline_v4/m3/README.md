@@ -9,7 +9,9 @@ each affected adapter and its native-format fixtures. The separate
 can proceed while source evidence is gathered.
 
 The first [LIDS reader](lids-reader.md) implements the independently audited
-December relationship format. It is not yet wired into native registry intake.
+December relationship format and connects invented native-format fixtures to
+the existing restartable intake. Native matching and national execution remain
+gated; the shared receipt encoder still needs bounded-memory verification.
 
 The user authorized autonomous execution on 19 December 2026. Alex leads
 contracts, allocation, review and integration. The initial allocation is Pip on
