@@ -108,3 +108,23 @@ These invented inputs retain four rows per spatial member in feature-key order
 semantic hashes. The late-failure fixture has 65 rows so it crosses two complete
 32-row COPY batches before EOF failure. No national performance claim follows
 from these fixture timings.
+
+### Lead review and installed spatial commands
+
+Alex reviewed implementation `17b5ccf8f54591a0f4759f5a4356c8452fbc24b9`
+in the combined runtime `1ef658a` and added
+`tests/test_v4_geopackage_intake_review.py`. Six tests plus five subtests passed
+in 3.81 seconds with the same local Python/PostgreSQL environment above.
+The review tests use the previously independent metadata/WKB fixture encoder.
+They prove an actual malformed geometry after 32 copied rows rolls back the
+whole attempt; changing metadata outside the selected layer invalidates the
+whole-file digest before decoding; signed-64-bit extreme feature keys and
+original SQLite cells survive PostgreSQL; extra/missing cached rows close the
+cursor and allow revalidation; and changed encoding/mapping declarations fail
+before source-roster access.
+
+The sixth case runs a freshly installed CLI outside the checkout through spatial
+lock creation, one-worker ingestion and two-worker reuse. All intake node keys,
+semantic, lineage and physical receipts remain identical. The installed runtime
+was built from `1ef658a`; this review adds tests and documentation only. This is
+lead review, not a completed additional Quinn review or national-data acceptance.
