@@ -1,4 +1,6 @@
 """Directory history membership, status and explicit coordinates in PostgreSQL."""
+from collections import defaultdict
+
 from psycopg.types.json import Jsonb
 from ..errors import require
 from ..relations import relation_schema
@@ -8,13 +10,19 @@ from .common import Evidence, insert, sources, query
 def materialize(conn, *, node, lock, root, tables, parents):
     evidence=Evidence(conn,lock,parents)
     records=[]
-    directory_fields={field['name'] for field in relation_schema('directory_base')['fields']}
+    parents_by_postcode=defaultdict(list)
+    template={field["name"]:None for field in relation_schema("directory_base")["fields"]}
+    directory_fields=set(template)
     directory_fields-={'status','evidence_ids'}
     for row in sources(conn,parents,{"onspd"}):
         # Supplier-only facts remain in the immutable source evidence. They are
         # not directory columns or grounds for a conflict in projected facts.
         typed={key:value for key,value in row["fields"]["typed"].items() if key in directory_fields}
-        records.append({**typed,"evidence_id":evidence.source(row)})
+        identifier=evidence.source(row)
+        records.append({**typed,"evidence_id":identifier})
+        # Group before as-of selection so retired and future histories remain
+        # lawful parents alongside duplicate observations.
+        parents_by_postcode[typed["postcode_norm"]].append(("directory",identifier))
     cutoff=lock["as_of"].replace("-","")[:6]
     # Histories with identical semantic dates are one observation with multiple
     # lawful source parents. Different intersecting intervals are a hard failure.
@@ -36,13 +44,19 @@ def materialize(conn, *, node, lock, root, tables, parents):
         row->>'terminated_ym' DESC NULLS LAST,row->>'introduced_ym' DESC NULLS LAST,row::text COLLATE "C") rank FROM r)
       SELECT row,status FROM ranked WHERE rank=1 ORDER BY postcode_norm COLLATE "C"
       """,[cutoff,Jsonb(records),cutoff])
+    batch=[]
     for selected_row in selected:
         chosen=selected_row["row"]
         pc=chosen["postcode_norm"]
-        claim=evidence.derived("directory_history/1",[("directory",row["evidence_id"]) for row in records if row["postcode_norm"]==pc],
+        claim=evidence.derived("directory_history/1",parents_by_postcode[pc],
             {"postcode_norm":pc,"status":selected_row["status"],"as_of":lock["as_of"]})
-        value={field["name"]:None for field in relation_schema("directory_base")["fields"]}
+        value=template.copy()
         value.update({key:value for key,value in chosen.items() if key!="evidence_id"})
         value.update(status=selected_row["status"],evidence_ids=[claim])
-        insert(conn,tables,"directory_base",[value])
+        batch.append(value)
+        if len(batch)==500:
+            insert(conn,tables,"directory_base",batch)
+            batch=[]
+    if batch:
+        insert(conn,tables,"directory_base",batch)
     evidence.flush(conn,tables)

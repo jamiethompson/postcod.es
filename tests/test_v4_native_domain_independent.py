@@ -87,6 +87,84 @@ class NativeDomainIndependentTests(unittest.TestCase):
                 run_lock(self.dsn, self.target, self.lock_path, checkout='a' * 40, through=through)
             self.assertEqual(caught.exception.code, expected)
 
+    def test_directory_parent_visits_and_batches_scale_for_100_distinct_keys(self):
+        self.assert_directory_scaling(100)
+
+    def test_directory_parent_visits_and_batches_scale_for_1000_distinct_keys(self):
+        self.assert_directory_scaling(1000)
+
+    def assert_directory_scaling(self, count):
+        # Count comparisons on unchanged admitted postcode values: the inherited
+        # per-output full scan performs 4*n*n comparisons on this fixture.
+        class CountedPostcode(str):
+            comparisons = 0
+            __hash__ = str.__hash__
+
+            def __eq__(self, other):
+                type(self).comparisons += 1
+                return str.__eq__(self, other)
+
+        alphabet = 'ABDEFGHJLNPQRSTUWXYZ'
+        width = len(alphabet)
+        native = []
+        for index in range(count):
+            postcode = f'AB1 {index // (width * width)}{alphabet[(index // width) % width]}{alphabet[index % width]}'
+            current = dict(record('onspd', postcode), doterm='203001')
+            native.extend([dict(current, dointr='200001', doterm='200101'),
+                           current, dict(current, usrtypind='1'),
+                           dict(current, dointr='209901', doterm='')])
+        for item in self.request['inputs']:
+            if item['envelope']['product'] == 'onspd':
+                (self.root / item['acquisition']['path']).write_bytes(csv_bytes(native))
+        lock, parents = self.admit()
+        original_sources = directory.sources
+        original_derived = directory.Evidence.derived
+        original_insert = directory.insert
+        results = []
+        for reverse in (False, True):
+            visits = {'source': 0, 'parent': 0}
+            batches = []
+            CountedPostcode.comparisons = 0
+
+            def counted_sources(*args):
+                source_rows = original_sources(*args)
+                for row in reversed(source_rows) if reverse else source_rows:
+                    visits['source'] += 1
+                    typed = row['fields']['typed']
+                    typed['postcode_norm'] = CountedPostcode(typed['postcode_norm'])
+                    yield row
+
+            def counted_derived(evidence, method, claim_parents, facts):
+                visits['parent'] += len(claim_parents)
+                return original_derived(evidence, method, claim_parents, facts)
+
+            def counted_insert(conn, tables, relation, values):
+                if relation == 'directory_base':
+                    batches.append(len(values))
+                return original_insert(conn, tables, relation, values)
+
+            with patch.object(directory, 'sources', side_effect=counted_sources), \
+                 patch.object(directory.Evidence, 'derived', counted_derived), \
+                 patch.object(directory, 'insert', side_effect=counted_insert), \
+                 patch.object(directory, 'relation_schema', wraps=directory.relation_schema) as schema:
+                result = self.project(lock, parents, 'D', f'scale_{count}_{reverse}')
+            self.assertEqual(visits, {'source': 4 * count, 'parent': 4 * count})
+            self.assertLessEqual(CountedPostcode.comparisons, 5 * count)
+            self.assertEqual(batches, [100] if count == 100 else [500, 500])
+            self.assertEqual(schema.call_count, 1)
+            self.assertEqual(len(result['directory_base']), count)
+            self.assertTrue(all(row['status'] == 'active' for row in result['directory_base']))
+            self.assertEqual(len(result['parent']), 4 * count)
+            claims = [row for row in result['evidence'] if row['method'] == 'directory_history/1']
+            self.assertEqual(len(claims), count)
+            self.assertTrue(all(len(row['parents']) == 4 for row in claims))
+            # Serialize declared decimal columns as text, sort physical
+            # rows, and compare directory and complete lineage digests.
+            results.append({role: canonical.canonical_digest(sorted(
+                json.dumps(row, sort_keys=True, default=str) for row in values))
+                for role, values in result.items()})
+        self.assertEqual(results[0], results[1])
+
     def test_native_coordinate_conflict_is_not_hidden_by_supplier_field_projection(self):
         for item in self.request['inputs']:
             if item['envelope']['product'] == 'onspd':
