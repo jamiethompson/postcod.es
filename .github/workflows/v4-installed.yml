@@ -64,6 +64,7 @@ jobs:
           cd postgis-3.6.2
           CPPFLAGS="-I$(brew --prefix gettext)/include" \
           LDFLAGS="-L$(brew --prefix gettext)/lib" ./configure \
+            --prefix="$RUNNER_TEMP/postgis-tools" \
             --with-pgconfig="$V4_TEST_POSTGRES_BIN/pg_config" \
             --with-geosconfig="$(brew --prefix geos)/bin/geos-config" \
             --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config" \

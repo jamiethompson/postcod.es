@@ -16,6 +16,8 @@ Homebrew PostgreSQL server headers require the keg-only gettext headers even whe
 
 The upstream source build uses serial `make`: its restore-tool SQL generation recurses into optional extensions and a local parallel build raced two writes to `topology.sql`. This is a toolchain build choice, independent of the pipeline's one/two-worker acceptance coverage.
 
+The PostGIS CLI/tool prefix is inside the runner's temporary directory. PostgreSQL extension libraries, control and SQL files still use the explicitly selected `pg_config` directories, as required by the server; the default unrelated system tools prefix is not used.
+
 References checked for this configuration: [GitHub standard runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Python release manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json), [setup-python](https://github.com/actions/setup-python), [PostgreSQL formula](https://formulae.brew.sh/formula/postgresql@18), [current PostGIS formula](https://formulae.brew.sh/formula/postgis), [PostGIS source-build options](https://postgis.net/docs/postgis_installation.html), and the downloaded 3.6.2 archive's own `configure --help`. Its 16,287,110-byte archive matches the historical official Homebrew 3.6.2 formula digest.
 
 ## Acceptance and retained evidence
