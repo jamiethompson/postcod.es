@@ -327,7 +327,18 @@ class NativeNamesIntakeTests(unittest.TestCase):
                 if reads == 3:
                     path.write_bytes(original.replace(b'25000', b'25001'))
             yield from original_reader(root, item, **kwargs)
-        with patch.object(native_names_intake, 'read_member', side_effect=changed_before_quarantine):
+        admitted = 0
+        original_record = PostgresStore.record_run_node
+        def record_progress(store, conn, run_id, result):
+            nonlocal admitted
+            original_record(store, conn, run_id, result)
+            if result['role'].startswith('I:os_open_names.'):
+                admitted += 1
+                if admitted % 100 == 0:
+                    print(f'Names cold intake: {admitted}/819 tiles recorded after {time.monotonic() - started:.3f}s', flush=True)
+        print('Names acceptance: full 819-tile cold run, one worker; final tile will fail during second COPY.', flush=True)
+        with patch.object(native_names_intake, 'read_member', side_effect=changed_before_quarantine), \
+                patch.object(PostgresStore, 'record_run_node', record_progress):
             with self.assertRaises(V4Error) as caught:
                 run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=1)
         self.assertEqual(caught.exception.code, 'input_digest_mismatch'); self.assertEqual(reads, 3)
@@ -336,7 +347,15 @@ class NativeNamesIntakeTests(unittest.TestCase):
             self.assertEqual(conn.execute("""SELECT count(*) FROM v4_meta.materialization m JOIN v4_meta.node n USING(node_key)
                 WHERE n.manifest->>'stage'='I' AND n.manifest->'dependencies'->0->>'role'=%s""", (target['role'],)).fetchone()[0], 0)
             run_id = str(conn.execute('SELECT run_id FROM v4_meta.run').fetchone()[0])
+            previous = {role: (key, semantic, lineage, physical) for role, key, semantic, lineage, physical in
+                        conn.execute('''SELECT e.node_role,e.node_key,m.semantic_hash,m.lineage_hash,m.physical_hash
+                            FROM v4_meta.run_node e JOIN v4_meta.materialization m USING(materialization_id)
+                            WHERE e.run_id=%s AND e.node_role LIKE 'I:os_open_names.%%' ''', (run_id,)).fetchall()}
+        self.assertEqual(len(previous), 818)
+        print(f'Names acceptance: cold failure confirmed after {first_seconds:.3f}s; 818 tiles admitted, final tile rolled back.', flush=True)
         path.write_bytes(original)
+        resume_started = time.monotonic()
+        print('Names acceptance: starting complete two-worker resume and verification of every admitted tile.', flush=True)
         if os.environ.get('V4_INSTALLED_CLI'):
             env = {key: value for key, value in os.environ.items() if not key.startswith(('PYTHON', 'PG', 'PIPELINE_'))}
             env['PIPELINE_DSN'] = self.dsn
@@ -347,11 +366,15 @@ class NativeNamesIntakeTests(unittest.TestCase):
             resumed = json.loads(result.stdout)['result']
         else:
             resumed = run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=2, resume=run_id)
+        resume_seconds = time.monotonic() - resume_started
         names_nodes = [row for row in resumed['nodes'] if row['role'].startswith('I:os_open_names.')]
         self.assertEqual(len(names_nodes), 819)
         self.assertEqual(sum(row['decision'] == 'verified_reuse' for row in names_nodes), 818)
         with self.store.connect() as conn:
             for node in names_nodes:
+                if node['role'] in previous:
+                    self.assertEqual(tuple(node[key] for key in ('node_key', 'semantic_sha256', 'lineage_sha256', 'physical_sha256')),
+                                     previous[node['role']])
                 self.assertEqual(node['outputs']['quarantine']['row_count'], 1 if node['role'] == 'I:os_open_names.hp40' else 0)
                 self.assertEqual(node['outputs']['source']['row_count'], 2 if node['role'] == 'I:os_open_names.hp40' else 1)
             node = next(row for row in names_nodes if row['role'] == 'I:os_open_names.hp40')
@@ -364,7 +387,15 @@ class NativeNamesIntakeTests(unittest.TestCase):
                 sql.Identifier(quarantine['table_schema'], quarantine['table_name']))).fetchall()
             self.assertEqual(exclusions, [(self.names_items(lock)[0]['input_id'], 'row:2', 'territory_excluded', 'excluded', 1, None)])
             self.assertNotIn('excluded-private', json.dumps(rows + exclusions)); self.assertNotIn('BT1', json.dumps(rows + exclusions))
-        print(f'\nFull 819-tile intake: first failed attempt {first_seconds:.3f}s; resume {time.monotonic() - started - first_seconds:.3f}s')
+        print(json.dumps({'schema': 'v4.names-intake-test/1', 'native_tiles': len(names_nodes),
+                          'cold_seconds': round(first_seconds, 3), 'resume_seconds': round(resume_seconds, 3),
+                          'reused_native_tiles': len(previous), 'restored_native_tiles': 1,
+                          'retained_records': sum(row['outputs']['source']['row_count'] for row in names_nodes),
+                          'excluded_records': sum(row['outputs']['quarantine']['row_count'] for row in names_nodes),
+                          'receipt_digest': c.canonical_digest([{key: row[key] for key in (
+                              'role', 'node_key', 'semantic_sha256', 'lineage_sha256', 'physical_sha256')}
+                              for row in sorted(names_nodes, key=lambda row: row['role'])]),
+                          'installed_resume': bool(os.environ.get('V4_INSTALLED_CLI'))}), flush=True)
         with patch.object(native_names_intake, 'read_member', side_effect=AssertionError('must refuse before reads')):
             with self.assertRaises(V4Error) as caught:
                 run_lock(self.dsn, self.target, lock_path, checkout='a'*40)
