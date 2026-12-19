@@ -1,8 +1,10 @@
 """Full provenance closure and compact ordered consumer projections."""
+from collections import defaultdict
+
 from ..canonical import canonical_digest, fixed_decimal
 from ..errors import require
 from ..lineage import evidence_id, lineage_record_id
-from .common import insert, rows
+from .common import append_output, flush_outputs, insert, rows
 
 
 def lineage_rows(conn, lock, parents):
@@ -66,6 +68,10 @@ def materialize(conn, *, node, lock, root, tables, parents):
     decisions={row["postcode_norm"]:row for row in rows(conn,parents["R"]["postcode_decision"])}
     summaries={row["postcode_norm"]:row for row in rows(conn,parents["E"]["postcode_evidence"])}
     ranked=rows(conn,parents["R"]["ranked"])
+    batches = {}
+    ranked_by_pc = defaultdict(list)
+    for row in ranked:
+        ranked_by_pc[row["postcode_norm"]].append(row)
     evidence={row["subject_id"]:row for row in lineage if row["kind"]=="evidence"}
     input_products={item["input_id"]:item["envelope"]["product"] for item in lock["inputs"]}
     def source_products(identifiers):
@@ -79,23 +85,24 @@ def materialize(conn, *, node, lock, root, tables, parents):
     for directory in rows(conn,parents["D"]["directory_base"]):
         pc=directory["postcode_norm"]
         decision=decisions[pc]
-        candidates=sorted([row for row in ranked if row["postcode_norm"]==pc],key=lambda row:row["rank"])
+        candidates=sorted(ranked_by_pc[pc],key=lambda row:row["rank"])
         compact=[]
         for row in candidates:
             usrn=row["usrns"][0] if len(row["usrns"])==1 else None
             compact.append({"rank":row["rank"],"name":row["display_name"],"usrn":str(usrn) if usrn is not None else None,
                             "confidence":row["confidence"],"support_share":fixed_decimal(str(row["support_share"]),4)})
-            insert(conn,tables,"street",[{"postcode_norm":pc,"postcode":directory["postcode"],"rank":row["rank"],"candidate_id":row["candidate_id"],
+            append_output(conn,tables,batches,"street",{"postcode_norm":pc,"postcode":directory["postcode"],"rank":row["rank"],"candidate_id":row["candidate_id"],
                 "street_name":row["display_name"],"usrn":usrn,**{field:row[field] for field in
-                ("confidence","frequency_score","support_share","property_count","independent_site_count","evidence_class","reason_codes")}}])
+                ("confidence","frequency_score","support_share","property_count","independent_site_count","evidence_class","reason_codes")}})
         identifiers=directory.pop("evidence_ids")+summaries[pc]["evidence_ids"]+[identifier for row in candidates for identifier in row["evidence_ids"]]
         consulted = set(source_products(identifiers))
         if directory["status"] == "active" and summaries[pc]["street_mode"] == "property":
             # An empty lookup also depends on the complete permitted relations
             # that were consulted. No matching record is not proof of no source.
             consulted.update(set(input_products.values()) & {"nsul", "lids_11", "os_open_usrn", "lids_10", "os_open_names"})
-        insert(conn,tables,"directory",[{**directory,**{field:decision[field] for field in
-            ("street_enrichment_available","multi_street","street_state","decision","reason_codes")},"streets_json":compact,"sources":sorted(consulted)}])
+        append_output(conn,tables,batches,"directory",{**directory,**{field:decision[field] for field in
+            ("street_enrichment_available","multi_street","street_state","decision","reason_codes")},"streets_json":compact,"sources":sorted(consulted)})
+    flush_outputs(conn,tables,batches)
     notices=[]
     for grant in lock["grants"]:
         digest=canonical_digest(grant)

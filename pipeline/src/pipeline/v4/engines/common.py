@@ -52,6 +52,21 @@ def insert(conn, tables, relation, values):
             sql.SQL(",").join(map(sql.Identifier, names)), sql.SQL(",").join(sql.Placeholder() for _ in names)), data)
 
 
+def append_output(conn, tables, batches, relation, value):
+    """Flush at most 500 output rows per relation without retaining a run."""
+    batch = batches.setdefault(relation, [])
+    batch.append(value)
+    if len(batch) == 500:
+        insert(conn, tables, relation, batch)
+        batch.clear()
+
+
+def flush_outputs(conn, tables, batches):
+    for relation, batch in batches.items():
+        insert(conn, tables, relation, batch)
+        batch.clear()
+
+
 def sources(conn, parents, products=None):
     result = []
     for role, outputs in sorted(parents.items()):

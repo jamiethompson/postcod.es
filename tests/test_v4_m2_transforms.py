@@ -148,6 +148,61 @@ class PostgresTransformTests(unittest.TestCase):
         from pipeline.v4.engines.common import rows
         return {stage:{name:rows(self.conn,ref) for name,ref in result.items()} for stage,result in outputs.items()},lock,outputs,root
 
+    def test_matching_grouping_preserves_every_sql_output_and_lineage(self):
+        from contextlib import ExitStack
+        from unittest.mock import patch
+        from pipeline.v4.engines import evidence, ranking, projection
+        from test_v4_matching_scale import reference
+        for additional_properties in (0, 100, 1000):
+            def mutate(root):
+                with (root/'inputs/part02.csv').open('a') as assignments, (root/'inputs/lids_11.csv').open('a') as links:
+                    for offset in range(additional_properties):
+                        uprn = 10000 + offset
+                        assignments.write(f'{uprn},LN1 1AA\n')
+                        # Include unresolved and conflicting uses in the skewed
+                        # group; ordinary golden rows also cover empty outputs.
+                        if offset % 3:
+                            links.write(f'{uprn},101\n')
+                        if offset % 3 == 2:
+                            links.write(f'{uprn},102\n')
+            calls = []
+            connection = self.conn
+            class CountedCursor:
+                def __init__(self, cursor): self.cursor = cursor
+                def __enter__(self): self.cursor.__enter__(); return self
+                def __exit__(self, *args): return self.cursor.__exit__(*args)
+                def __getattr__(self, key): return getattr(self.cursor, key)
+                def executemany(self, statement, values):
+                    calls.append((statement.as_string(connection), len(values)))
+                    return self.cursor.executemany(statement, values)
+            class CountedConnection:
+                def __getattr__(self, key): return getattr(connection, key)
+                def cursor(self, *args, **kwargs): return CountedCursor(connection.cursor(*args, **kwargs))
+            with patch.object(self, 'conn', CountedConnection()):
+                after, _, output_tables, _ = self.run_fixture(mutate)
+            touched_tables = {f'INSERT INTO "{schema}"."{name}"' for stage, relations in
+                (('E', ('postcode_evidence', 'support', 'influence')),
+                 ('R', ('ranked', 'influence', 'postcode_decision')),
+                 ('L', ('street', 'directory')))
+                for relation in relations for schema, name in [output_tables[stage][relation]]}
+            counted = [(statement, count) for statement, count in calls if statement.split(' (', 1)[0] in touched_tables]
+            self.assertTrue(counted)
+            self.assertTrue(all(count <= 500 for _, count in counted))
+            print('persisted matching batches', additional_properties, 'executemany calls', len(counted), 'max rows', max(count for _, count in counted))
+            with ExitStack() as stack:
+                for name, module in (("evidence", evidence), ("ranking", ranking), ("projection", projection)):
+                    stack.enter_context(patch.object(module, "materialize", reference(name).materialize))
+                before, _, _, _ = self.run_fixture(mutate)
+            # Sort complete persisted rows; fixed decimals become text just as
+            # in the relation contract. Physical insertion order is irrelevant.
+            def digest(row):
+                return canonical_digest(json.loads(json.dumps(row, default=str)))
+            for stage in before:
+                for relation in before[stage]:
+                    self.assertEqual(sorted(map(digest, before[stage][relation])),
+                                     sorted(map(digest, after[stage][relation])),
+                                     (additional_properties, stage, relation))
+
     def test_golden_sql_counts_shares_decisions_and_spatial(self):
         data,lock,outputs,root=self.run_fixture()
         self.assertEqual(len(data['U']['property_postcode']),26);self.assertEqual(len(data['U']['property_street']),25)

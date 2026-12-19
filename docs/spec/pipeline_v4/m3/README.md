@@ -96,3 +96,8 @@ completed synthetic execution baseline.
 The [native name projection checkpoint](native-name-projection.md) selects explicit
 primary/alternative source aliases using ordered display-language preferences.
 It retains unknown native temporal validity; full native execution remains gated.
+
+The [guarded matching-loop scale correction](matching-scale.md) removes repeated
+E/R/lookup scans and batches touched output writes. Complete before/after lineage
+comparisons cover many keys and skew; whole-relation memory and national SQL
+limits remain explicit blockers.
