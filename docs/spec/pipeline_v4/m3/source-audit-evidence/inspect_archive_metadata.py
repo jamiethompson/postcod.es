@@ -1,5 +1,5 @@
 """One-off source audit helper; only run after the documented inspection decision."""
-import csv, hashlib, io, json, sqlite3, tempfile, urllib.request, zipfile, os
+import argparse, csv, hashlib, io, json, sqlite3, tempfile, urllib.request, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 BASE = Path(__file__).resolve().parent
@@ -53,7 +53,7 @@ def schema(p):
     c.close()
     return out
 
-def audit(product, item):
+def audit(product, item, output_dir):
     reader = Remote(item['url'], item['size'])
     report = {'retrieved_date': datetime.now(timezone.utc).date().isoformat(), 'listing': item, 'inspection': 'HTTP byte ranges of central directory and selected schema/metadata; not archive integrity verification'}
     with zipfile.ZipFile(reader) as z:
@@ -97,15 +97,22 @@ def audit(product, item):
                 continue
             report['inspected_members'].append(r)
     report['range_reads'] = reader.reads
-    target = BASE / (product + '-' + Path(item['fileName']).stem + '-schema.json')
-    target.write_text(json.dumps(report, indent=2) + '\n')
+    target = output_dir / (product + '-' + Path(item['fileName']).stem + '-schema.json')
+    with target.open('x', encoding='utf-8') as out:
+        out.write(json.dumps(report, indent=2) + '\n')
     print(product, item['fileName'], 'members', len(report['members']), 'inspected', [(x['name'], x.get('schema_error', 'ok')) for x in report['inspected_members']], 'range_bytes', sum((x['end'] - x['start'] + 1 for x in reader.reads)), flush=True)
     return report
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', type=Path, required=True,
+                        help='New directory for replay reports; existing paths are refused')
+    args = parser.parse_args()
+    # Reserve a fresh destination before any network request. Captures stay immutable.
+    args.output_dir.mkdir(parents=True, exist_ok=False)
     for product in ('LIDS', 'OpenNames'):
         items = json.loads((BASE / (product + '-downloads.json')).read_text())
         selected = [i for i in items if i['area'] == 'GB' and (i['format'] == 'CSV' if product in ('LIDS', 'OpenNames') else i['format'] == 'GeoPackage')]
         if product == 'LIDS':
             selected = [i for i in selected if i['fileName'].endswith(('Street-USRN-10.zip', 'Street-USRN-11.zip'))]
         for item in selected:
-            audit(product, item)
+            audit(product, item, args.output_dir)

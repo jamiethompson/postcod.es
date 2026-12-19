@@ -137,8 +137,8 @@
     },
     {
       "file": "README.md",
-      "size_bytes": 5410,
-      "sha256": "e6965ecf1e46c1f1c610cbce7a1eff9ab3e2c3b4486d25484c0430985d8ed57a",
+      "size_bytes": 6039,
+      "sha256": "07979c1f1fd90859fe8b4caf24af79bdb4d71f00a163902a1ed5538184f9d313",
       "capture_file_created_at_utc": "2026-12-19T14:03:26.494768+00:00"
     },
     {
@@ -197,14 +197,14 @@
     },
     {
       "file": "inspect_archive_metadata.py",
-      "size_bytes": 5780,
-      "sha256": "48a3c06d98e91879d4a083675969a6c3307501bf6f95283b62435735435c4892",
+      "size_bytes": 6260,
+      "sha256": "b361773d90b2500b05622cbca2442e7981be93ffdc876bacb49613271582568d",
       "capture_file_created_at_utc": "2026-12-19T14:03:26.476801+00:00"
     },
     {
       "file": "inspect_geopackage_metadata.py",
-      "size_bytes": 3728,
-      "sha256": "8f8abed6b1d5dbb857b136191e7a69832b23dc191153ac60e5cdf5f383e86af7",
+      "size_bytes": 4099,
+      "sha256": "395711dccbb56ce84001f84eb79e8b8471547ddda91be1a42dd4cc87586d3a16",
       "capture_file_created_at_utc": "2026-12-19T14:03:26.478787+00:00"
     },
     {
@@ -213,5 +213,6 @@
       "sha256": "793a9f7e19a18a603525fe6f6320b4b6fd65fbb7e2d7088d5cba3ca69980d6f6",
       "capture_file_created_at_utc": "2026-12-19T13:57:20.186005+00:00"
     }
-  ]
+  ],
+  "review_correction": "Quinn review of b727371825e6409cca7f21f2315a579e8f4cc626: both replay helpers now require a fresh explicit output directory and never overwrite captures; replay instructions updated. Only those three helper/README digest entries were refreshed; original capture-file creation timestamps and all 32 JSON evidence captures are unchanged. Replay itself must never rewrite this manifest."
 }

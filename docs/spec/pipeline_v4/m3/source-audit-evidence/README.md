@@ -70,8 +70,16 @@ retains only archive/header/metadata output. Execute explicitly after reviewing
 current terms and the requested release:
 
 ```sh
-python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_archive_metadata.py
+python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_archive_metadata.py --output-dir audit-replay/csv
 ```
+
+Both helpers require an explicit fresh `--output-dir`, refuse an existing path
+before making any network request, and create report files exclusively. Choose a
+new directory for every attempt, including after an interrupted run. Listing
+inputs are still read from this pinned capture directory; replay reports go only
+to the separate destination. Neither helper modifies these captures or
+`capture-manifest.json`. Keep replay output outside Git and compare it explicitly;
+retrieval dates and timings can legitimately differ.
 
 Do not silently replace pinned evidence when a mutable URL now resolves to a
 later release. Compare the current official listing first. The range helper
@@ -87,8 +95,8 @@ feature tables. A Windows-1252 metadata licence file is decoded separately from
 the GeoPackage's encoding; no source CSV encoding is inferred from it.
 
 ```sh
-python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_geopackage_metadata.py OpenUSRN
-python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_geopackage_metadata.py OpenRoads
+python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_geopackage_metadata.py OpenUSRN --output-dir audit-replay/open-usrn
+python3 docs/spec/pipeline_v4/m3/source-audit-evidence/inspect_geopackage_metadata.py OpenRoads --output-dir audit-replay/open-roads
 ```
 
 This is a one-off evidence collector, not a general ingestion framework or
