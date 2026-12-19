@@ -1,0 +1,69 @@
+# M3 native inputs
+
+M3 is in progress from integrated M2 revision
+`a0d5182cbc23a66775b598676ac683d7bbf32335`.
+[Issue #19](https://github.com/jamiethompson/postcod.es/issues/19) tracks delivery;
+[source audit #36](https://github.com/jamiethompson/postcod.es/issues/36) gates
+each affected adapter and its native-format fixtures. The separate
+[CI prerequisite #37](https://github.com/jamiethompson/postcod.es/issues/37)
+can proceed while source evidence is gathered.
+
+The user authorized autonomous execution on 19 December 2026. Alex leads
+contracts, allocation, review and integration. The initial allocation is Pip on
+source evidence, Quinn on independent verification and Ada on installed CLI CI.
+Grace and Morgan rotate into implementation and critical review when dependencies
+and bounded file ownership are established. GitHub records the current owner,
+branch, exact tested revision, findings and remaining gates for each change.
+
+## Source evidence before implementation
+
+For ONSPD, NSUL, Open USRN, Linked Identifiers roles 10/11, Open Names and Open
+Roads, compare the actual releases used for the February work with the current
+publisher delivery. Pin distribution format, guide and release identifiers;
+inspect delivered member rosters, headers, encoding, null conventions,
+identifier roles and GeoPackage metadata under the applicable permissions.
+Hosted-service fields do not establish downloadable-file schemas.
+
+Record changed, evidenced unchanged and unverified items separately. Historical
+availability, current access and inspection permission are separate questions.
+Do not manufacture current schemas from V3 mappings, handover examples or
+synthetic M2 inputs. A missing source-specific fact blocks the affected adapter,
+while independent work continues. Native-format fixtures use invented records
+within the verified schema; restricted original records and national archives
+do not belong in Git.
+
+## Implementation and acceptance boundary
+
+Use small source-specific readers and reuse the existing PostgreSQL execution,
+lease and immutable materialization mechanisms where their contracts apply.
+Preserve original member identities and logical record positions or feature keys.
+Complete rosters, field semantics and territory/grant decisions precede retained
+source values. Deterministic duplicate handling must preserve contributing
+provenance without inflating property support. Do not silently accept aliases,
+relationship direction, geometry or CRS that the supported contract has not
+established.
+
+Prefer streaming reads, bounded buffers, bulk database writes and set-based SQL.
+Measure representative permitted native-format fixture sizes before selecting
+performance budgets. Record environment, sizes, stage elapsed time, throughput,
+peak memory, disk/WAL usage and clean/reuse/recovery behavior. Synthetic scaling
+is distinct from a national benchmark. Repeated hashing and verification remain
+required where they protect integrity; remove redundant work only with evidence
+that the same checks are preserved.
+
+Each bounded PR includes behavior, source contract, tests and documentation.
+Independent tests derive expectations from the source evidence and specification.
+Reviewers reproduce findings and verify fixes at exact commits. The lead checks
+the integrated installed package and actual CI result before closing its issue.
+No skipped or historical check is reported as acceptance of later executable
+bytes. Agent reviews share one GitHub account and do not constitute approval by
+a different GitHub user.
+
+## Scope
+
+The entire application remains preproduction; V3 has never been in production.
+Preserve original inputs, work in progress, the pinned V3 comparison and M0
+evidence. Native adapters and fixture performance evidence confer no new source
+permission, national-run authorization, optional-source activation, release
+sealing or publication. The [M2 acceptance](../m2/acceptance.md) remains the
+completed synthetic execution baseline.

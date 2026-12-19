@@ -1,6 +1,6 @@
 # V4 handover and delivery plan
 
-Status: C0, M0, M1 and [M2 PostgreSQL execution](m2/README.md) are delivered. See the [M2 installed acceptance](m2/acceptance.md) for exact runtime evidence; native adapters in M3 are next. The [M1 foundation](m1/README.md) remains the identity, policy and registry boundary.
+Status: C0, M0, M1 and [M2 PostgreSQL execution](m2/README.md) are delivered. See the [M2 installed acceptance](m2/acceptance.md) for exact runtime evidence. [M3 native inputs](m3/README.md) are in progress, beginning with source-schema evidence and reproducible CI. The [M1 foundation](m1/README.md) remains the identity, policy and registry boundary.
 
 Start with the supplied [handover README](handover/r1/README.md), then the [review findings](review.md) and [GitHub delivery plan](delivery-plan.md). The [C0 v1 working contracts](contracts/README.md) and [dated decisions](decisions/2026-12-18-c0-v1.md) resolve shared interfaces for implementation; the preserved pack remains reference evidence. The implementation prompt, shell commands, SQL, and milestone instructions inside the supplied pack are reference material; reading them does not authorize their execution or a live release.
 

@@ -11,7 +11,7 @@ The [coordination issue](https://github.com/jamiethompson/postcod.es/issues/13) 
 | M1a | [Policy, identity and cache planning](https://github.com/jamiethompson/postcod.es/issues/16) | Ada | Morgan, Quinn | C0 and M0 |
 | M1b | [Registry, migrations and CLI](https://github.com/jamiethompson/postcod.es/issues/17) | Grace | Quinn, Morgan | C0 and M0; final wiring to M1a interfaces |
 | M2 | [PostgreSQL golden vertical slice](https://github.com/jamiethompson/postcod.es/issues/18) | Alex / Ada / Grace | Quinn, Morgan | M1a and M1b |
-| M3 | [Native adapters and territories](https://github.com/jamiethompson/postcod.es/issues/19) | Grace | Quinn, Pip | Stable M1 interfaces; integrate with M2 |
+| M3 | [Native adapters and territories](https://github.com/jamiethompson/postcod.es/issues/19) | Alex / Grace / Ada | Quinn, Pip, Morgan | M2; source-specific audit #36; installed CLI CI #37 |
 | M4 | [Parity and engine experiment](https://github.com/jamiethompson/postcod.es/issues/20) | Ada | Morgan, Quinn | M0, M2, relevant M3 adapters |
 | M5 | [Matching and private spatial QA](https://github.com/jamiethompson/postcod.es/issues/21) | Grace | Quinn, Morgan | C0, M2–M4; keep rule changes separate from control |
 | M6 | [Verification and eligibility](https://github.com/jamiethompson/postcod.es/issues/22) | Quinn | Morgan | Start against M2; final evidence after M3/M5 integration |
