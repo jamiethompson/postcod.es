@@ -156,6 +156,36 @@ prove cross-source currentness. Installed execution and complete receipt-memory
 bounds remain separate acceptance gates.
 
 
+### Standalone ONSPD and NSUL readers
+
+Quinn independently reviewed runtime
+`54a281f8c6b0c53204115bdbb0521ccadb4f0778`. Seven adversarial checks in
+`tests/test_v4_m3_ons_independent.py` use the pinned captured headers as a schema
+oracle and invented records. Together with the implementation suite, **18 tests
+and 111 subtests pass in 0.03 seconds**, with no failures or skips, under the
+pinned CPython 3.15.0 environment. No runtime defect was found within this
+standalone decoder scope.
+
+The cases check captured header bytes and historical-field rejection; restricted
+members and altered underlying NSUL vintages fail before reading the header. A
+valid/excluded/valid sequence preserves logical positions while the excluded
+record yields no native payload, including in the suspended generator's locals.
+A valid prefix is lazy; an invalid UTF-8, embedded-newline or oversized tail is
+refused with at most 8193 additional bytes consumed.
+
+Blank NSUL postcode retains its UPRN, country and missing-data reason. Coordinates
+remain opaque native cells and cannot silently become typed points. Duplicate
+positions, records from distinct members and conflicting assignments survive as
+evidence without an inferred current winner or support count. ONSPD sentinel
+pairs and same-month lifetimes retain their explicit meanings; inconsistent
+coordinates and reversed or malformed dates fail.
+
+These are source-module tests, not installed native CLI or registry-admission
+acceptance. Source grants, complete selected-member reconciliation, source-byte
+mutation, durable restart, cross-source currentness and performance remain
+integration gates. No live data or restricted source rows were used in tests.
+
+
 ## Independent LIDS contract review — 19 December 2026
 
 **Verdict:** the observed December 2026 role 10 and role 11 delivery provides
