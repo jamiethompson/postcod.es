@@ -173,6 +173,51 @@ prove cross-source currentness. Installed execution and complete receipt-memory
 bounds remain separate acceptance gates.
 
 
+### Standalone ONSPD and NSUL readers
+
+Quinn independently reviewed runtime
+`54a281f8c6b0c53204115bdbb0521ccadb4f0778`. Seven adversarial checks in
+`tests/test_v4_m3_ons_independent.py` use the pinned captured headers as a schema
+oracle and invented records. Together with the implementation suite, **18 tests
+and 111 subtests pass in 0.03 seconds**, with no failures or skips, under the
+pinned CPython 3.15.0 environment. The initial cases found no defect; the
+coordinate-range follow-up below records a subsequent finding and correction.
+
+The cases check captured header bytes and historical-field rejection; restricted
+members and altered underlying NSUL vintages fail before reading the header. A
+valid/excluded/valid sequence preserves logical positions while the excluded
+record yields no native payload, including in the suspended generator's locals.
+A valid prefix is lazy; an invalid UTF-8, embedded-newline or oversized tail is
+refused with at most 8193 additional bytes consumed.
+
+Blank NSUL postcode retains its UPRN, country and missing-data reason. Coordinates
+remain opaque native cells and cannot silently become typed points. Duplicate
+positions, records from distinct members and conflicting assignments survive as
+evidence without an inferred current winner or support count. ONSPD sentinel
+pairs and same-month lifetimes retain their explicit meanings; inconsistent
+coordinates and reversed or malformed dates fail.
+
+A follow-up review reproduced P2 acceptance of consumed ONSPD easting/northing
+values outside the supported national grid, including signed-64-bit maximum
+values. The audited ONSPD guide identifies metre grid references with six-/seven-
+digit fields. The [OS national-grid overview](https://ordnancesurvey.r-universe.dev/osbng/doc/osbng_overview.html)
+gives extent `(0, 0)` to `(700000, 1300000)` metres. This supports a delivery bound,
+not a claim that every point in the rectangle is valid land or country evidence.
+
+The focused independent test first failed all four positive out-of-range cases
+while its four inclusive corner cases passed. Runtime correction
+`dddae65ce920eefbf5f9ae585653a493dd012400` now rejects those consumed out-of-range
+points with `coordinate_invalid`, while quality-9 coordinates remain explicitly
+unavailable. The complete ONS selection now passes **19 tests and 119 subtests in
+0.03 seconds**, with zero failures/skips. No coordinate conversion or territory
+inference was introduced.
+
+These are source-module tests, not installed native CLI or registry-admission
+acceptance. Source grants, complete selected-member reconciliation, source-byte
+mutation, durable restart, cross-source currentness and performance remain
+integration gates. No live data or restricted source rows were used in tests.
+
+
 ### Bounded intake receipt verification
 
 Quinn independently reviewed streaming implementation

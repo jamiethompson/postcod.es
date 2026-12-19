@@ -23,7 +23,7 @@ FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties
                     "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
                     "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
                     "os_open_roads": "fixture_roads.py"}
-STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "engines/ingest.py"),
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "engines/ingest.py"),
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
@@ -46,7 +46,7 @@ def semantic_module_digest(identifier):
     prefix = "pipeline/src/pipeline/v4/"
     supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
                  "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py",
-                 "adapters/native_lids.py"}
+                 "adapters/native_lids.py", "adapters/native_ons.py"}
     supported.update(name for modules in STAGE_MODULES.values() for name in modules)
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
@@ -94,6 +94,28 @@ def fixture_parser_descriptor(product):
 
 def is_native_lids(item):
     return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-lids-parser/1"
+
+
+def is_native_ons(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-ons-parser/1"
+
+
+def native_ons_parser_descriptor(product):
+    from .adapters.native_ons import expected_release
+    release = expected_release(product)
+    modules = {"identity.py", "adapters/native_ons.py"}
+    return {"schema": "v4.native-ons-parser/1", "implementation": "ons-audited-csv/1",
+            "product": product, "release": release,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)]}
+
+
+def native_ons_mapping(product):
+    from .adapters.native_ons import ONSPD_HEADER, NSUL_HEADER, expected_release
+    expected_release(product)
+    header = ONSPD_HEADER if product == "onspd" else NSUL_HEADER
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "text", "nullable": False} for name in sorted(header)]}
 
 
 def native_lids_parser_descriptor(product, versions_sha256):
@@ -178,6 +200,21 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
         product = item["envelope"]["product"]
+        if is_native_ons(item):
+            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
+            require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
+                    "target_scope_forbidden", "Native ONS execution currently requires invented fixture authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require(through == "I", "execution_unsupported", "Native ONS currently supports intake only.",
+                    "Use v4 ingest for invented native-format fixtures; later matching is not implemented.")
+            require(item["mapping"] == native_ons_mapping(product) and item["selection"] == {
+                        "schema": "v4.selection/1", "fields": sorted(item["acquisition"]["expected_header"]),
+                        "partitions": [], "languages": []}, "unsupported_adapter",
+                    "Native ONS requires the full audited mapping and selection.", "Select every audited native column.")
+            require(value["as_of"] >= item["envelope"]["coverage"]["source_epoch"],
+                    "temporal_alignment_unsupported", "The ONS publication follows the requested as-of date.",
+                    "Preserve the exact publication and underlying source vintages.")
+            continue
         if is_native_lids(item):
             from .adapters.native_lids import HEADER
             grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
@@ -313,6 +350,20 @@ def validate_input(item, *, resolved):
         require(acquisition["path"] != acquisition["versions_path"], detail="CSV and versions must be distinct members.")
         require(acquisition["expected_header"] == list(HEADER) and envelope["crs"] is None,
                 detail="Native LIDS requires the audited header and no spatial CRS.")
+    if is_native_ons(item):
+        from .adapters.native_ons import ONSPD_HEADER, NSUL_HEADER, ONSPD_MEMBERS, NSUL_MEMBERS, expected_release
+        product = envelope["product"]
+        release = expected_release(product)
+        header, members, crs = ((ONSPD_HEADER, ONSPD_MEMBERS, "EPSG:27700") if product == "onspd"
+                                else (NSUL_HEADER, NSUL_MEMBERS, None))
+        require(acquisition["expected_header"] == list(header) and envelope["crs"] == crs,
+                detail="Native ONS requires its audited header and explicit consumed-coordinate CRS.")
+        require(envelope["member"] in members, "source_roster_mismatch",
+                "The ONS member is not an audited permitted data member.", "Use the declared native member names.")
+        require(envelope["source_release"] == release["publication_month"] and envelope["coverage"] == {
+                    "start": None, "end": None, "source_epoch": release["publication_month"] + "-01"},
+                "temporal_alignment_unsupported", "Native ONS requires its exact publication metadata.",
+                "Preserve publication and underlying source vintages separately.")
     c.text(acquisition["origin"])
     try:
         origin = urlsplit(acquisition["origin"])
@@ -331,7 +382,9 @@ def validate_input(item, *, resolved):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
     parser = item["parser"]
-    if is_native_lids(item):
+    if is_native_ons(item):
+        expected_parser = native_ons_parser_descriptor(envelope["product"])
+    elif is_native_lids(item):
         expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
     else:
         expected_parser = (fixture_parser_descriptor(envelope["product"])
@@ -394,8 +447,11 @@ def check_roster(root, namespace, inputs):
 
 def audit_member(root, item):
     path = safe_path(root, item["acquisition"]["path"])
-    if is_native_lids(item):
-        from .native_lids_intake import read_member
+    if is_native_ons(item) or is_native_lids(item):
+        if is_native_ons(item):
+            from .native_ons_intake import read_member
+        else:
+            from .native_lids_intake import read_member
         actual = {}
         for _record in read_member(root, item, receipt=actual):
             pass
@@ -436,6 +492,19 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         if check_rights:
             rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
                             envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+    for product in ("onspd", "nsul"):
+        selected = [item for item in value["inputs"] if item["envelope"]["product"] == product]
+        native = [item for item in selected if is_native_ons(item)]
+        if native:
+            require(len(native) == len(selected), "source_roster_mismatch",
+                    "Native and synthetic ONS schemas cannot be mixed for one product.", "Declare one audited native roster.")
+            members = [item["envelope"]["member"] for item in native]
+            if product == "nsul":
+                from .adapters.native_ons import validate_nsul_members
+                validate_nsul_members(members)
+            else:
+                require(len(members) == len(set(members)), "source_roster_mismatch",
+                        "An ONSPD area member is declared more than once.", "Bind each selected original area member once.")
     require(set(grants) == {item["grant_id"] for item in value["inputs"]}, detail="Unused grant declarations are not part of a resolved input lock.")
     if value["profile"] == "gb_open":
         require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),
