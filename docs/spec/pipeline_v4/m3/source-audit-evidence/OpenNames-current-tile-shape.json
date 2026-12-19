@@ -1,0 +1,53 @@
+{
+  "url": "https://api.os.uk/downloads/v1/products/OpenNames/downloads?area=GB&format=CSV&redirect",
+  "members": [
+    {
+      "name": "Data/HP40.csv",
+      "zip_modified": [
+        2026,
+        10,
+        15,
+        21,
+        8,
+        10
+      ],
+      "first_record_columns": 34,
+      "starts_with_header_ID": false,
+      "utf8_sample_decoded": true,
+      "bom": true,
+      "line_ending": "CRLF"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 103312059,
+      "end": 103312080,
+      "sha256": "c7992841fcbe217fd4306dedbe50fa2ed664aa75329852545ebc9de5d23878af"
+    },
+    {
+      "start": 103312039,
+      "end": 103312058,
+      "sha256": "f4ed3114d0b0b2cbe3e5daba7d01edc121e2d2e9e8d4fc7ceeb3e5a7abcd492e"
+    },
+    {
+      "start": 103263446,
+      "end": 103312058,
+      "sha256": "0c89c6f341407a93ab1bf5c9b1c80a5371c75f77f5632e365938d21b03d86b85"
+    },
+    {
+      "start": 35,
+      "end": 64,
+      "sha256": "32999500b927b88c7966bbe02ef4a58244c3568a11818465115a309456db8fc4"
+    },
+    {
+      "start": 65,
+      "end": 77,
+      "sha256": "5ec3051905c09e100831498020cf3346bbc9f2207306e0932f2b02e08b1d539e"
+    },
+    {
+      "start": 78,
+      "end": 4173,
+      "sha256": "5268a45ceda798022d74ea37f73427376cac0f2cca20350b3f66e678a9108640"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "archive": "data/source_files/real/open_usrn_latest_gpkg.zip",
+  "archive_size_bytes": 299419054,
+  "members": [
+    {
+      "name": "osopenusrn_202602_versions.json",
+      "size": 218,
+      "compressed_size": 129,
+      "crc32": "266f1785"
+    },
+    {
+      "name": "osopenusrn_202602.gpkg",
+      "size": 1005912064,
+      "compressed_size": 299418252,
+      "crc32": "a90385f2"
+    },
+    {
+      "name": "licence.txt",
+      "size": 442,
+      "compressed_size": 295,
+      "crc32": "327c9634"
+    }
+  ]
+}

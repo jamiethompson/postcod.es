@@ -1,0 +1,136 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "b8b5df74ae24118379b41da68753ceac",
+    "size": 925295662,
+    "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads?area=GB&format=CSV&fileName=lids-2026-12_csv_BLPU-UPRN-Street-USRN-11.zip&redirect",
+    "format": "CSV",
+    "area": "GB",
+    "fileName": "lids-2026-12_csv_BLPU-UPRN-Street-USRN-11.zip"
+  },
+  "inspection": "HTTP byte ranges of central directory and selected schema/metadata; not archive integrity verification",
+  "members": [
+    {
+      "name": "BLPU_UPRN_Street_USRN_11.csv",
+      "size": 5099663628,
+      "compressed_size": 924810048,
+      "crc32": "e67fd322",
+      "compression": 8
+    },
+    {
+      "name": "BLPU_UPRN_Street_USRN_11_description.pdf",
+      "size": 497959,
+      "compressed_size": 484611,
+      "crc32": "743d72bc",
+      "compression": 8
+    },
+    {
+      "name": "BLPU_UPRN_Street_USRN_11_versions.json",
+      "size": 618,
+      "compressed_size": 194,
+      "crc32": "1304029c",
+      "compression": 8
+    },
+    {
+      "name": "licence.txt",
+      "size": 265,
+      "compressed_size": 209,
+      "crc32": "bf6f08ac",
+      "compression": 8
+    }
+  ],
+  "inspected_members": [
+    {
+      "name": "BLPU_UPRN_Street_USRN_11.csv",
+      "header_bytes_sha256": "7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "CORRELATION_ID",
+        "IDENTIFIER_1",
+        "VERSION_NUMBER_1",
+        "VERSION_DATE_1",
+        "IDENTIFIER_2",
+        "VERSION_NUMBER_2",
+        "VERSION_DATE_2",
+        "CONFIDENCE"
+      ]
+    },
+    {
+      "name": "BLPU_UPRN_Street_USRN_11_versions.json",
+      "size_bytes": 618,
+      "sha256": "4d54b0ceb68b1dbe5337728b59e3017d220f60e2e7de9dfb01e5b2b6a1795997",
+      "text": "{\r\n    \"filename\": \"BLPU_UPRN_Street_USRN_11\",\r\n    \"productCreationDate\": \"2026/12\",\r\n    \"productPublicationName\": \"Epoch 57\",\r\n    \"identifier1Source\": {\r\n        \"productName\": \"AddressBase Premium\",\r\n        \"productPublicationDate\": \"2026/12\",\r\n        \"productPublicationName\": \"Epoch 132\",\r\n        \"featureType\": \"BLPU\",\r\n        \"identifierType\": \"UPRN\"\r\n    },\r\n    \"identifier2Source\": {\r\n        \"productName\": \"AddressBase Premium\",\r\n        \"productPublicationDate\": \"2026/12\",\r\n        \"productPublicationName\": \"Epoch 132\",\r\n        \"featureType\": \"Street\",\r\n        \"identifierType\": \"USRN\"\r\n    }\r\n}",
+      "metadata_decode": "utf-8-sig"
+    },
+    {
+      "name": "licence.txt",
+      "size_bytes": 265,
+      "sha256": "0c1487d91dc7b0140bbbbb2428857ed11abff3f8b47926ee8d58d5bea1cd9042",
+      "text": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n \r\nThe copyright acknowledgements to use for the attribution statement are:\r\n \r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n\r\n",
+      "metadata_decode": "utf-8-sig"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 925295640,
+      "end": 925295661,
+      "sha256": "f9b5b75a061a872774eed231bba41447973e04b0678ee016f06646ffdbb199f0"
+    },
+    {
+      "start": 925295620,
+      "end": 925295639,
+      "sha256": "fd5e709aa1a342216b5479591974a8de2a8f9aa336f8e037cb1ad4e84bb894f1"
+    },
+    {
+      "start": 925295319,
+      "end": 925295639,
+      "sha256": "e4a8bf1557ecf369c5e95bdda00df7e981db1dd9c7f8f96e1402216e805fd95a"
+    },
+    {
+      "start": 0,
+      "end": 29,
+      "sha256": "7f8e5a3d35a21b0c3d085c2a5be3b558243ffd6055fcc99b6a1420c080d27e1b"
+    },
+    {
+      "start": 30,
+      "end": 57,
+      "sha256": "dd5e52f464160556acbf3fa3d9a213a983b88a89ad8ea232afb31e3fa5a33985"
+    },
+    {
+      "start": 78,
+      "end": 4173,
+      "sha256": "e939d979d1436a9ebd2400bb55f11f34c3ef66578d3ffae7c30f1d171f33e201"
+    },
+    {
+      "start": 925294807,
+      "end": 925294836,
+      "sha256": "ed6a386ae9c1432dd6f122289cd8662e2baba6106e84b1fe62490aad3b5a1f21"
+    },
+    {
+      "start": 925294837,
+      "end": 925294874,
+      "sha256": "ec77c0566a9f0bf7ff66ec4098c9bbf74b07365fd709368a12c1e2df15a451ce"
+    },
+    {
+      "start": 925294875,
+      "end": 925295068,
+      "sha256": "c43f78a412a02d6c2243ff031b5c46742f6d7528efa3822c4f650855905d9548"
+    },
+    {
+      "start": 925295069,
+      "end": 925295098,
+      "sha256": "67cf06cdf6f7fd4731ab1b39bcc00ee9d1ea37fa891def9bacc02516403cb68b"
+    },
+    {
+      "start": 925295099,
+      "end": 925295109,
+      "sha256": "bf040b088c4b81d3f35647e8f920b67566521a29c5a875b9a906f7c67e60a8b4"
+    },
+    {
+      "start": 925295110,
+      "end": 925295318,
+      "sha256": "1af117510596325a6ef67e2f540bae8003701d4b0e4ab57a2277f6f6e280d222"
+    }
+  ]
+}

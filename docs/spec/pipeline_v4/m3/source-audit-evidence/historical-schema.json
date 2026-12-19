@@ -1,0 +1,1250 @@
+[
+  {
+    "source": "onspd",
+    "manifest": {
+      "source_name": "onspd",
+      "source_version": "ONSPD_NOV_2025",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://www.arcgis.com/sharing/rest/content/items/3635ca7f69df4733af27caf86473ffa1/data",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "onspd_uk_csv",
+          "file_path": "data/source_files/real/onspd/Data/ONSPD_NOV_2025_UK.csv",
+          "sha256": "d4b54fc4c192495dcb33d4559f225237a46af7428edcb648b2fbb76bf4e9bfe8",
+          "size_bytes": 1448136855,
+          "format": "csv"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/onspd/Data/ONSPD_NOV_2025_UK.csv",
+        "size_bytes": 1448136855,
+        "sha256_from_M0": "d4b54fc4c192495dcb33d4559f225237a46af7428edcb648b2fbb76bf4e9bfe8",
+        "header_bytes_sha256": "9d9eef5d9d49383e45bc3660c083e6515d56d281ff19b2456617a47f0fdccfa8",
+        "header_bytes_length": 435,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "pcd7",
+          "pcd8",
+          "pcds",
+          "dointr",
+          "doterm",
+          "cty25cd",
+          "ced25cd",
+          "lad25cd",
+          "wd25cd",
+          "parncp25cd",
+          "usrtypind",
+          "east1m",
+          "north1m",
+          "gridind",
+          "hlth19cd",
+          "nhser24cd",
+          "ctry25cd",
+          "rgn25cd",
+          "ssr95cd",
+          "pcon24cd",
+          "eer20cd",
+          "educ23cd",
+          "ttwa15cd",
+          "pco19cd",
+          "itl25cd",
+          "wdstl05cd",
+          "oa01cd",
+          "wdcas03cd",
+          "npark16cd",
+          "lsoa01cd",
+          "msoa01cd",
+          "ruc01ind",
+          "oac01ind",
+          "oa11cd",
+          "lsoa11cd",
+          "msoa11cd",
+          "wz11cd",
+          "sicbl24cd",
+          "bua24cd",
+          "ruc11ind",
+          "oac11ind",
+          "lat",
+          "long",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd20ind",
+          "cal24cd",
+          "icb23cd",
+          "oa21cd",
+          "lsoa21cd",
+          "msoa21cd",
+          "ruc21ind"
+        ]
+      }
+    ]
+  },
+  {
+    "source": "nsul",
+    "manifest": {
+      "source_name": "nsul",
+      "source_version": "NSUL_JUL_2025_EPOCH_119",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://www.arcgis.com/sharing/rest/content/items/0c5c2c6202464ae280da1a79c14ccca1/data",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "nsul_nsul_jul_2025_ee",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_EE.csv",
+          "sha256": "5751a9ec254c317203003dfea4a00ba6bbbf81fea51417edb042f97843bf43e9",
+          "size_bytes": 1232171370,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_em",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_EM.csv",
+          "sha256": "438f34adbc54438f44111c7bbdbb35be8bbc2283b787327cfae8190adb0c6bb5",
+          "size_bytes": 956700215,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_ln",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_LN.csv",
+          "sha256": "0c526371248ecebbef860325062c5b9b55a63f25c3cf0f911403f2e531ea456d",
+          "size_bytes": 1639724787,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_ne",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_NE.csv",
+          "sha256": "e38300351fa95ebce52d59c11896af6496e7bf60c599a667c0598cae2f39cd62",
+          "size_bytes": 538777804,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_nw",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_NW.csv",
+          "sha256": "6f6ee1412d111844ae793de42951ae154a427426c4e9ce7ba29f34568f52ffe6",
+          "size_bytes": 1447417131,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_sc",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SC.csv",
+          "sha256": "11b326f012f4b3968373d4e9aa725b8064b9123c85ca6f5230529b0582eb8d3e",
+          "size_bytes": 1185165031,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_se",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SE.csv",
+          "sha256": "e928ef90776c3faf05ec05f9ed1dbe2d8f010fcabcb4f7f0d3fe677c602e2d65",
+          "size_bytes": 1753125936,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_sw",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SW.csv",
+          "sha256": "f7fcb0edbf24fafbc193e1a732a51e6e8c28eefcffbc5a9e74b1c56357f96a3a",
+          "size_bytes": 1185083958,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_wa",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_WA.csv",
+          "sha256": "dbdc2878aca7e61a21fbaaf9f6dc9b5b3b9294b842e2d5f564f9641fa1be39fe",
+          "size_bytes": 664426866,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_wm",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_WM.csv",
+          "sha256": "c3f0f7d515b271031f9e2568618dfb2187d4a73d75958700fb803f77751652a2",
+          "size_bytes": 1115129412,
+          "format": "csv"
+        },
+        {
+          "file_role": "nsul_nsul_jul_2025_yh",
+          "file_path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_YH.csv",
+          "sha256": "9993542006b9b85967f07899a1b0006ebc6dd1d4dc788b8f0eb033efe64d1565",
+          "size_bytes": 1146747103,
+          "format": "csv"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_EE.csv",
+        "size_bytes": 1232171370,
+        "sha256_from_M0": "5751a9ec254c317203003dfea4a00ba6bbbf81fea51417edb042f97843bf43e9",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_EM.csv",
+        "size_bytes": 956700215,
+        "sha256_from_M0": "438f34adbc54438f44111c7bbdbb35be8bbc2283b787327cfae8190adb0c6bb5",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_LN.csv",
+        "size_bytes": 1639724787,
+        "sha256_from_M0": "0c526371248ecebbef860325062c5b9b55a63f25c3cf0f911403f2e531ea456d",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_NE.csv",
+        "size_bytes": 538777804,
+        "sha256_from_M0": "e38300351fa95ebce52d59c11896af6496e7bf60c599a667c0598cae2f39cd62",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_NW.csv",
+        "size_bytes": 1447417131,
+        "sha256_from_M0": "6f6ee1412d111844ae793de42951ae154a427426c4e9ce7ba29f34568f52ffe6",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SC.csv",
+        "size_bytes": 1185165031,
+        "sha256_from_M0": "11b326f012f4b3968373d4e9aa725b8064b9123c85ca6f5230529b0582eb8d3e",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SE.csv",
+        "size_bytes": 1753125936,
+        "sha256_from_M0": "e928ef90776c3faf05ec05f9ed1dbe2d8f010fcabcb4f7f0d3fe677c602e2d65",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_SW.csv",
+        "size_bytes": 1185083958,
+        "sha256_from_M0": "f7fcb0edbf24fafbc193e1a732a51e6e8c28eefcffbc5a9e74b1c56357f96a3a",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_WA.csv",
+        "size_bytes": 664426866,
+        "sha256_from_M0": "dbdc2878aca7e61a21fbaaf9f6dc9b5b3b9294b842e2d5f564f9641fa1be39fe",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_WM.csv",
+        "size_bytes": 1115129412,
+        "sha256_from_M0": "c3f0f7d515b271031f9e2568618dfb2187d4a73d75958700fb803f77751652a2",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      },
+      {
+        "path": "data/source_files/real/nsul/Data/NSUL_JUL_2025_YH.csv",
+        "size_bytes": 1146747103,
+        "sha256_from_M0": "9993542006b9b85967f07899a1b0006ebc6dd1d4dc788b8f0eb033efe64d1565",
+        "header_bytes_sha256": "00c098c4f03db0b02294f9b2df0aebd95e7b03acc12cbd435d7131f2cba2a78b",
+        "header_bytes_length": 301,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "UPRN",
+          "GRIDGB1E",
+          "GRIDGB1N",
+          "PCDS",
+          "OA21CD",
+          "cty24cd",
+          "ced23cd",
+          "lad24cd",
+          "wd24cd",
+          "hlth19cd",
+          "ctry24cd",
+          "rgn24cd",
+          "pcon24cd",
+          "eer20cd",
+          "ttwa15cd",
+          "itl25cd",
+          "NPARK16CD",
+          "lsoa21cd",
+          "msoa21cd",
+          "WZ11CD",
+          "sicbl24cd",
+          "bua24cd",
+          "buasd11cd",
+          "ruc21ind",
+          "oac21ind",
+          "lep21cd1",
+          "lep21cd2",
+          "pfa23cd",
+          "imd19ind"
+        ]
+      }
+    ]
+  },
+  {
+    "source": "os_open_lids",
+    "manifest": {
+      "source_name": "os_open_lids",
+      "source_version": "lids_2026_02",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://api.os.uk/downloads/v1/products/LIDS/downloads?area=GB&format=CSV",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "lids_toid_usrn",
+          "file_path": "data/source_files/real/lids/Road_TOID_Street_USRN_10.csv",
+          "sha256": "54c03a54c7da5b3e8b13316b3f9357f34f562a57c7cd3d37dfbe2c4e17454462",
+          "size_bytes": 181488324,
+          "format": "csv"
+        },
+        {
+          "file_role": "lids_uprn_usrn",
+          "file_path": "data/source_files/real/lids/BLPU_UPRN_Street_USRN_11.csv",
+          "sha256": "1243cd8fce256275491050071200c88d72fc1de2380593f3356f72bba5079fec",
+          "size_bytes": 5061603216,
+          "format": "csv"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/lids/Road_TOID_Street_USRN_10.csv",
+        "size_bytes": 181488324,
+        "sha256_from_M0": "54c03a54c7da5b3e8b13316b3f9357f34f562a57c7cd3d37dfbe2c4e17454462",
+        "header_bytes_sha256": "7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415",
+        "header_bytes_length": 120,
+        "bom": true,
+        "line_ending": "CRLF",
+        "columns": [
+          "CORRELATION_ID",
+          "IDENTIFIER_1",
+          "VERSION_NUMBER_1",
+          "VERSION_DATE_1",
+          "IDENTIFIER_2",
+          "VERSION_NUMBER_2",
+          "VERSION_DATE_2",
+          "CONFIDENCE"
+        ]
+      },
+      {
+        "path": "data/source_files/real/lids/BLPU_UPRN_Street_USRN_11.csv",
+        "size_bytes": 5061603216,
+        "sha256_from_M0": "1243cd8fce256275491050071200c88d72fc1de2380593f3356f72bba5079fec",
+        "header_bytes_sha256": "7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415",
+        "header_bytes_length": 120,
+        "bom": true,
+        "line_ending": "CRLF",
+        "columns": [
+          "CORRELATION_ID",
+          "IDENTIFIER_1",
+          "VERSION_NUMBER_1",
+          "VERSION_DATE_1",
+          "IDENTIFIER_2",
+          "VERSION_NUMBER_2",
+          "VERSION_DATE_2",
+          "CONFIDENCE"
+        ]
+      }
+    ]
+  },
+  {
+    "source": "os_open_names",
+    "manifest": {
+      "source_name": "os_open_names",
+      "source_version": "opname_gb_202602",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://api.os.uk/downloads/v1/products/OpenNames/downloads?area=GB&format=CSV&redirect",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "open_names_csv",
+          "file_path": "data/source_files/real/open_names/opname_gb_combined.csv",
+          "sha256": "aefc8ad337e23f1ba7debab45243c2dc2302a4aa95ef7c86d80daaa65f535e05",
+          "size_bytes": 1802306070,
+          "format": "csv"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/open_names/opname_gb_combined.csv",
+        "size_bytes": 1802306070,
+        "sha256_from_M0": "aefc8ad337e23f1ba7debab45243c2dc2302a4aa95ef7c86d80daaa65f535e05",
+        "header_bytes_sha256": "f11134cbf892d82673aee37329a2d73cb3bd02dfeb217b869e5cfa44668ab41f",
+        "header_bytes_length": 470,
+        "bom": false,
+        "line_ending": "CRLF",
+        "columns": [
+          "ID",
+          "NAMES_URI",
+          "NAME1",
+          "NAME1_LANG",
+          "NAME2",
+          "NAME2_LANG",
+          "TYPE",
+          "LOCAL_TYPE",
+          "GEOMETRY_X",
+          "GEOMETRY_Y",
+          "MOST_DETAIL_VIEW_RES",
+          "LEAST_DETAIL_VIEW_RES",
+          "MBR_XMIN",
+          "MBR_YMIN",
+          "MBR_XMAX",
+          "MBR_YMAX",
+          "POSTCODE_DISTRICT",
+          "POSTCODE_DISTRICT_URI",
+          "POPULATED_PLACE",
+          "POPULATED_PLACE_URI",
+          "POPULATED_PLACE_TYPE",
+          "DISTRICT_BOROUGH",
+          "DISTRICT_BOROUGH_URI",
+          "DISTRICT_BOROUGH_TYPE",
+          "COUNTY_UNITARY",
+          "COUNTY_UNITARY_URI",
+          "COUNTY_UNITARY_TYPE",
+          "REGION",
+          "REGION_URI",
+          "COUNTRY",
+          "COUNTRY_URI",
+          "RELATED_SPATIAL_OBJECT",
+          "SAME_AS_DBPEDIA",
+          "SAME_AS_GEONAMES"
+        ]
+      }
+    ]
+  },
+  {
+    "source": "os_open_roads",
+    "manifest": {
+      "source_name": "os_open_roads",
+      "source_version": "oproad_gb_202510",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://api.os.uk/downloads/v1/products/OpenRoads/downloads?area=GB&format=GeoPackage&redirect",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "open_roads_road_link_gpkg",
+          "file_path": "data/source_files/real/open_roads/Data/oproad_gb.gpkg",
+          "sha256": "25cfcf41ce89d49a1714798b25db93d4100b98ff0b07ec6debd20b602c01cc22",
+          "size_bytes": 2133966848,
+          "format": "gpkg",
+          "layer_name": "road_link"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/open_roads/Data/oproad_gb.gpkg",
+        "size_bytes": 2133966848,
+        "sha256_from_M0": "25cfcf41ce89d49a1714798b25db93d4100b98ff0b07ec6debd20b602c01cc22",
+        "contents": [
+          {
+            "table_name": "motorway_junction",
+            "data_type": "features",
+            "identifier": "motorway_junction",
+            "description": "",
+            "last_change": "2025-10-29T11:09:33.139Z",
+            "min_x": 240371.15,
+            "min_y": 87858.46,
+            "max_x": 621043.67,
+            "max_y": 722244.73,
+            "srs_id": 27700
+          },
+          {
+            "table_name": "road_link",
+            "data_type": "features",
+            "identifier": "road_link",
+            "description": "",
+            "last_change": "2025-10-29T11:16:29.003Z",
+            "min_x": 9123.0,
+            "min_y": 8045.93,
+            "max_x": 655563.0,
+            "max_y": 1216649.0,
+            "srs_id": 27700
+          },
+          {
+            "table_name": "road_node",
+            "data_type": "features",
+            "identifier": "road_node",
+            "description": "",
+            "last_change": "2025-10-29T11:21:08.158Z",
+            "min_x": 9242.0,
+            "min_y": 8064.94,
+            "max_x": 655550.0,
+            "max_y": 1216649.0,
+            "srs_id": 27700
+          }
+        ],
+        "geometry_columns": [
+          {
+            "table_name": "motorway_junction",
+            "column_name": "geometry",
+            "geometry_type_name": "POINT",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          },
+          {
+            "table_name": "road_link",
+            "column_name": "geometry",
+            "geometry_type_name": "LINESTRING",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          },
+          {
+            "table_name": "road_node",
+            "column_name": "geometry",
+            "geometry_type_name": "POINT",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          }
+        ],
+        "spatial_ref_sys": [
+          {
+            "srs_name": "Undefined cartesian SRS",
+            "srs_id": -1,
+            "organization": "NONE",
+            "organization_coordsys_id": -1,
+            "definition": "undefined",
+            "description": "undefined cartesian coordinate reference system"
+          },
+          {
+            "srs_name": "Undefined geographic SRS",
+            "srs_id": 0,
+            "organization": "NONE",
+            "organization_coordsys_id": 0,
+            "definition": "undefined",
+            "description": "undefined geographic coordinate reference system"
+          },
+          {
+            "srs_name": "WGS 84 geodetic",
+            "srs_id": 4326,
+            "organization": "EPSG",
+            "organization_coordsys_id": 4326,
+            "definition": "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Latitude\",NORTH],AXIS[\"Longitude\",EAST],AUTHORITY[\"EPSG\",\"4326\"]]",
+            "description": "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid"
+          },
+          {
+            "srs_name": "OSGB 1936 / British National Grid",
+            "srs_id": 27700,
+            "organization": "EPSG",
+            "organization_coordsys_id": 27700,
+            "definition": "PROJCS[\"OSGB 1936 / British National Grid\",GEOGCS[\"OSGB 1936\",DATUM[\"OSGB_1936\",SPHEROID[\"Airy 1830\",6377563.396,299.3249646,AUTHORITY[\"EPSG\",\"7001\"]],AUTHORITY[\"EPSG\",\"6277\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4277\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",49],PARAMETER[\"central_meridian\",-2],PARAMETER[\"scale_factor\",0.9996012717],PARAMETER[\"false_easting\",400000],PARAMETER[\"false_northing\",-100000],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"27700\"]]",
+            "description": null
+          }
+        ],
+        "table_columns": {
+          "motorway_junction": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "POINT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "junction_number",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ],
+          "road_link": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "LINESTRING",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "fictitious",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 4,
+              "name": "road_classification",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 5,
+              "name": "road_function",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 6,
+              "name": "form_of_way",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 7,
+              "name": "road_classification_number",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 8,
+              "name": "name_1",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 9,
+              "name": "name_1_lang",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 10,
+              "name": "name_2",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 11,
+              "name": "name_2_lang",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 12,
+              "name": "road_structure",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 13,
+              "name": "length",
+              "type": "REAL",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 14,
+              "name": "length_uom",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 15,
+              "name": "loop",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 16,
+              "name": "primary_route",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 17,
+              "name": "trunk_road",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 18,
+              "name": "start_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 19,
+              "name": "end_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 20,
+              "name": "road_number_toid",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 21,
+              "name": "road_name_toid",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ],
+          "road_node": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "POINT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "form_of_road_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "source": "os_open_usrn",
+    "manifest": {
+      "source_name": "os_open_usrn",
+      "source_version": "osopenusrn_202602",
+      "retrieved_at_utc": "2026-02-20T22:41:35Z",
+      "source_url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads?area=GB&format=GeoPackage&redirect",
+      "processing_git_sha": "ce2b72877a34457e9e02ffcafcd26d02bac92f03",
+      "notes": "Real source ingest manifest generated locally.",
+      "files": [
+        {
+          "file_role": "open_usrn_gpkg",
+          "file_path": "data/source_files/real/open_usrn/osopenusrn_202602.gpkg",
+          "sha256": "fdd6af3efa38ad116d4c7cf436291c4094f654d6f2aaeb218c7bdd862356828e",
+          "size_bytes": 1005912064,
+          "format": "gpkg",
+          "layer_name": "openUSRN"
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "data/source_files/real/open_usrn/osopenusrn_202602.gpkg",
+        "size_bytes": 1005912064,
+        "sha256_from_M0": "fdd6af3efa38ad116d4c7cf436291c4094f654d6f2aaeb218c7bdd862356828e",
+        "contents": [
+          {
+            "table_name": "openUSRN",
+            "data_type": "features",
+            "identifier": "openUSRN",
+            "description": "",
+            "last_change": "2026-01-23T06:03:15.220Z",
+            "min_x": 9242.0,
+            "min_y": 6430.05,
+            "max_x": 655563.0,
+            "max_y": 1216370.0,
+            "srs_id": 27700
+          }
+        ],
+        "geometry_columns": [
+          {
+            "table_name": "openUSRN",
+            "column_name": "geometry",
+            "geometry_type_name": "GEOMETRY",
+            "srs_id": 27700,
+            "z": 2,
+            "m": 2
+          }
+        ],
+        "spatial_ref_sys": [
+          {
+            "srs_name": "Undefined cartesian SRS",
+            "srs_id": -1,
+            "organization": "NONE",
+            "organization_coordsys_id": -1,
+            "definition": "undefined",
+            "description": "undefined cartesian coordinate reference system"
+          },
+          {
+            "srs_name": "Undefined geographic SRS",
+            "srs_id": 0,
+            "organization": "NONE",
+            "organization_coordsys_id": 0,
+            "definition": "undefined",
+            "description": "undefined geographic coordinate reference system"
+          },
+          {
+            "srs_name": "WGS 84 geodetic",
+            "srs_id": 4326,
+            "organization": "EPSG",
+            "organization_coordsys_id": 4326,
+            "definition": "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]",
+            "description": "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid"
+          },
+          {
+            "srs_name": "OSGB 1936 / British National Grid",
+            "srs_id": 27700,
+            "organization": "EPSG",
+            "organization_coordsys_id": 27700,
+            "definition": "PROJCS[\"OSGB 1936 / British National Grid\",GEOGCS[\"OSGB 1936\",DATUM[\"OSGB_1936\",SPHEROID[\"Airy 1830\",6377563.396,299.3249646,AUTHORITY[\"EPSG\",\"7001\"]],TOWGS84[446.448,-125.157,542.06,0.15,0.247,0.842,-20.489],AUTHORITY[\"EPSG\",\"6277\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4277\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",49],PARAMETER[\"central_meridian\",-2],PARAMETER[\"scale_factor\",0.9996012717],PARAMETER[\"false_easting\",400000],PARAMETER[\"false_northing\",-100000],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"27700\"]]",
+            "description": null
+          }
+        ],
+        "table_columns": {
+          "openUSRN": [
+            {
+              "cid": 0,
+              "name": "id",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "GEOMETRY",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "usrn",
+              "type": "INTEGER",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "street_type",
+              "type": "TEXT(35)",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

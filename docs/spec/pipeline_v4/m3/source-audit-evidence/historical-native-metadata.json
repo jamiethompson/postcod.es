@@ -1,0 +1,115 @@
+{
+  "inspection": "Historical native archives metadata only, no records retained",
+  "sources": {
+    "OpenNames": {
+      "archive": "data/source_files/real/open_names_latest_csv.zip",
+      "archive_member_dates": {
+        "Data/HP40.csv": [
+          2026,
+          1,
+          28,
+          14,
+          25,
+          36
+        ],
+        "Doc/OS_Open_Names_Header.csv": [
+          2015,
+          3,
+          16,
+          10,
+          17,
+          34
+        ]
+      },
+      "metadata": [
+        {
+          "name": "Doc/OS_Open_Names_Header.csv",
+          "sha256": "fe2b5c26ba4373805349cd3bef7c3a689347416482add9feed737863d457d4c7",
+          "text": "ID,NAMES_URI,NAME1,NAME1_LANG,NAME2,NAME2_LANG,TYPE,LOCAL_TYPE,GEOMETRY_X,GEOMETRY_Y,MOST_DETAIL_VIEW_RES,LEAST_DETAIL_VIEW_RES,MBR_XMIN,MBR_YMIN,MBR_XMAX,MBR_YMAX,POSTCODE_DISTRICT,POSTCODE_DISTRICT_URI,POPULATED_PLACE,POPULATED_PLACE_URI,POPULATED_PLACE_TYPE,DISTRICT_BOROUGH,DISTRICT_BOROUGH_URI,DISTRICT_BOROUGH_TYPE,COUNTY_UNITARY,COUNTY_UNITARY_URI,COUNTY_UNITARY_TYPE,REGION,REGION_URI,COUNTRY,COUNTRY_URI,RELATED_SPATIAL_OBJECT,SAME_AS_DBPEDIA,SAME_AS_GEONAMES\r\n"
+        }
+      ]
+    },
+    "OpenUSRN": {
+      "archive": "data/source_files/real/open_usrn_latest_gpkg.zip",
+      "archive_member_dates": {
+        "osopenusrn_202602_versions.json": [
+          2026,
+          1,
+          23,
+          6,
+          7,
+          24
+        ],
+        "osopenusrn_202602.gpkg": [
+          2026,
+          1,
+          23,
+          6,
+          3,
+          14
+        ]
+      },
+      "metadata": [
+        {
+          "name": "osopenusrn_202602_versions.json",
+          "sha256": "efe9ea3c440a491b768ea6a41daf1b20e90aa558acc2446793aa2a8a8b1b027f",
+          "text": "{\r\n    \"filename\": \"osopenusrn_202602\",\r\n    \"productPublicationDate\": \"2026-02\",\r\n    \"sourceProduct1\": {\r\n        \"productName\": \"OS MasterMap Highways Network\",\r\n        \"productPublicationDate\": \"2026-02\"\r\n    }\r\n}"
+        }
+      ]
+    },
+    "OpenRoads": {
+      "archive": "data/source_files/real/open_roads_latest_gpkg.zip",
+      "archive_member_dates": {
+        "Data/oproad_gb.gpkg": [
+          2025,
+          10,
+          29,
+          11,
+          51,
+          48
+        ]
+      },
+      "metadata": []
+    },
+    "LIDS10": {
+      "archive": "data/source_files/real/lids/lids-2026-02_csv_Road-TOID-Street-USRN-10.zip",
+      "archive_member_dates": {
+        "Road_TOID_Street_USRN_10_versions.json": [
+          2026,
+          2,
+          11,
+          17,
+          52,
+          22
+        ]
+      },
+      "metadata": [
+        {
+          "name": "Road_TOID_Street_USRN_10_versions.json",
+          "sha256": "3b8bae001185e8338a4ed3e909246a93ceecb2506cc091b6f860dbabdfd639b8",
+          "text": "{\r\n    \"filename\": \"Road_TOID_Street_USRN_10\",\r\n    \"productCreationDate\": \"2026/02\",\r\n    \"productPublicationName\": \"Epoch 50\",\r\n    \"identifier1Source\": {\r\n        \"productName\": \"OS MasterMap Highways Network - Roads\",\r\n        \"productPublicationDate\": \"2026/02\",\r\n        \"featureType\": \"Road\",\r\n        \"identifierType\": \"TOID\"\r\n    },\r\n    \"identifier2Source\": {\r\n        \"productName\": \"OS MasterMap Highways Network - Roads\",\r\n        \"productPublicationDate\": \"2026/02\",\r\n        \"featureType\": \"Street\",\r\n        \"identifierType\": \"USRN\"\r\n    }\r\n}"
+        }
+      ]
+    },
+    "LIDS11": {
+      "archive": "data/source_files/real/lids/lids-2026-02_csv_BLPU-UPRN-Street-USRN-11.zip",
+      "archive_member_dates": {
+        "BLPU_UPRN_Street_USRN_11_versions.json": [
+          2026,
+          2,
+          11,
+          17,
+          52,
+          22
+        ]
+      },
+      "metadata": [
+        {
+          "name": "BLPU_UPRN_Street_USRN_11_versions.json",
+          "sha256": "8bfe627d37075820914c2c4d107f0bc0e4b8c14b47f833e3a9e08d006e47ca55",
+          "text": "{\r\n    \"filename\": \"BLPU_UPRN_Street_USRN_11\",\r\n    \"productCreationDate\": \"2026/02\",\r\n    \"productPublicationName\": \"Epoch 50\",\r\n    \"identifier1Source\": {\r\n        \"productName\": \"AddressBase Premium\",\r\n        \"productPublicationDate\": \"2026/02\",\r\n        \"productPublicationName\": \"Epoch 125\",\r\n        \"featureType\": \"BLPU\",\r\n        \"identifierType\": \"UPRN\"\r\n    },\r\n    \"identifier2Source\": {\r\n        \"productName\": \"AddressBase Premium\",\r\n        \"productPublicationDate\": \"2026/02\",\r\n        \"productPublicationName\": \"Epoch 125\",\r\n        \"featureType\": \"Street\",\r\n        \"identifierType\": \"USRN\"\r\n    }\r\n}"
+        }
+      ]
+    }
+  }
+}

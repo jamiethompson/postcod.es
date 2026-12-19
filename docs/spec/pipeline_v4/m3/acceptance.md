@@ -1,0 +1,195 @@
+# M3 independent acceptance
+
+M3 is in progress under [issue #19](https://github.com/jamiethompson/postcod.es/issues/19).
+Quinn owns independent verification; Alex owns the source-specific decision to
+proceed and integration. This document records acceptance requirements until
+executed evidence is added. It does not claim native-source compatibility,
+national coverage, source permission or a completed M3 implementation.
+
+## Source-contract gate
+
+[Issue #36](https://github.com/jamiethompson/postcod.es/issues/36) precedes each
+affected native adapter and its native-format fixtures. For all six sources,
+reviewers must distinguish:
+
+- The actual historical release used for February work from the latest release
+  located at the audit date; a local filename containing `latest` proves neither.
+- Publisher guide statements, delivered schema metadata and observations of data
+  values. A generic GeoPackage geometry declaration does not establish actual
+  geometry families or their validity.
+- Native deliveries from local transformations, especially the combined Open
+  Names CSV. A hosted service's schema does not establish a downloadable CSV's
+  column names.
+- Changed, evidenced unchanged and unverified aspects of the contract. Missing
+  historical or current evidence is an explicit gate, not an implied match.
+
+Independent review compares the captured headers, rosters, layer declarations,
+version metadata and permitted guide evidence with originals. Any recorded digest
+must identify the precise inspected bytes and their scope: a header digest does
+not verify its full member. No restricted rows or national archives belong in Git.
+Fixtures use invented values and the reviewed native schema, with no live download
+dependency. A fixture proves only the behavior exercised by the tested reader.
+
+## Required behavior by source
+
+| Source | Independent cases required after its schema is verified |
+| --- | --- |
+| ONSPD | Exact release-specific country, date, coordinate, quality and user-type fields; equivalent postcode columns agree; valid calendar months and ordered lifetimes; blank versus malformed dates; coordinate pairs and sentinels; known territorial conflicts and BT exclusions before retention. |
+| NSUL | Complete declared member roster; identical record positions in different members remain distinct evidence; blank postcode handling; duplicate pairs do not multiply support; conflicting current assignments remain unresolved; interruption and restart preserve member accounting. |
+| LIDS roles 10 and 11 | Declared role, identifier namespaces and direction; original relationship key and version fields; duplicates do not inflate support; wrong role, reversed identifiers and incompatible fields fail explicitly. Numeric validity alone cannot prove UPRN/USRN direction. |
+| Open Names | Delivered header and headerless member handling; first feature retained; exact record width and encoding; full postcodes versus districts; whole-road versus section parent identifiers; languages and names remain traceable; BT exclusions precede native/typed retention and downstream influence. |
+| Open USRN | Declared layer, feature key, CRS and geometry metadata; actual geometry decoding against the supported family; positive identifiers; duplicate evidence versus conflicting facts; absent supplier fields are not synthesized. |
+| Open Roads | Declared road-link layer, feature key, CRS and geometry metadata; unnamed links retained as explicit evidence; segment GUID and whole-road TOID remain separate; no invented direct postcode/USRN columns; invalid or incompatible geometries fail explicitly. |
+
+Cross-source checks retain current-grant and scope validation on intake, admission
+and reuse. Member identity and logical record or original feature key must be
+recoverable from final lineage. Counts reconcile input records to accepted,
+rejected and deliberately excluded records before aggregation. Reordering source
+rows may change lineage while preserving answers; identical bytes, one/two-worker
+execution and verified reuse must preserve the required identities.
+
+## Installed execution and CI
+
+[Issue #37](https://github.com/jamiethompson/postcod.es/issues/37) owns reproducible
+CI preparation. Its acceptance must show the actual checked-out revision,
+interpreter and Unicode versions, locked dependencies and PostgreSQL/PostGIS
+versions. CLI commands run from an installed package outside the checkout, with
+no source `PYTHONPATH`; in-process tests may intentionally test checkout modules
+and must be labelled separately. Installation checks must compare packaged
+resources with the reviewed checkout rather than merely proving imports work.
+
+Database tests create and remove owned disposable clusters through the existing
+socket-only harness; they never accept an ambient production DSN. Missing
+PostgreSQL tools, the required spatial extension or an installed CLI must fail the
+CI job instead of silently skipping the acceptance suite. Record the complete
+pass/fail/skip counts and preserve the failure output. No national downloads,
+optional paid sources or live credentials are required.
+
+## Performance and recovery evidence
+
+After a source has a reviewed native schema and implemented reader, measure
+permitted invented fixtures at multiple representative sizes. Record environment,
+source/member/record counts and bytes, elapsed time, rows per second, peak memory,
+disk and WAL usage, plus cold, warm and interrupted/restarted behavior. Explain
+which measurements are observed and which are unavailable. Budgets follow those
+measurements; synthetic scaling does not establish national performance.
+
+Streaming, bulk insertion and set-based joins should avoid memory growth
+proportional to complete source payloads or repeated per-row database round trips.
+This is a review criterion to verify against measured behavior, not an assertion
+that the unimplemented native readers already meet it. Do not weaken byte
+verification, rights, provenance, completeness or recovery to improve timings.
+
+## Execution record
+
+No M3 native reader or new CI implementation has been independently executed at
+this revision. The inherited [M2 acceptance](../m2/acceptance.md) remains evidence
+for its exact fixture runtime, not for M3 native formats. Final entries must bind
+commands, environment, fixture/evidence identities, outcomes and limitations to
+exact reviewed commits, including verification of every resolved finding.
+
+
+## Independent LIDS contract review — 19 December 2026
+
+**Verdict:** the observed December 2026 role 10 and role 11 delivery provides
+sufficient schema evidence to implement and test a narrowly pinned CSV reader.
+This is source-contract review, not executed reader acceptance or permission for a
+national run. Other releases and unsupported shapes must remain explicit errors.
+
+Quinn independently reopened the exact publisher ZIPs identified by Pip's
+[role 10 capture](source-audit-evidence/LIDS-lids-2026-12_csv_Road-TOID-Street-USRN-10-schema.json)
+and [role 11 capture](source-audit-evidence/LIDS-lids-2026-12_csv_BLPU-UPRN-Street-USRN-11-schema.json)
+using bounded HTTP ranges. Both actual CSV headers match the historical extracted
+members: UTF-8 BOM, CRLF and raw header SHA-256
+`7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415`.
+The eight columns, in order, are `CORRELATION_ID`, `IDENTIFIER_1`,
+`VERSION_NUMBER_1`, `VERSION_DATE_1`, `IDENTIFIER_2`, `VERSION_NUMBER_2`,
+`VERSION_DATE_2`, `CONFIDENCE`.
+
+The independently retrieved embedded version JSON hashes equal the captured
+values: role 10 `4914d3388f3c1cdffbdc9712dcf9a6eb94df13fb955dc2e95b358e37c81ad22a`
+and role 11 `4d54b0ceb68b1dbe5337728b59e3017d220f60e2e7de9dfb01e5b2b6a1795997`.
+Both identify LIDS Epoch 57 and December 2026; role 10 identifies whole Road TOID
+then Street USRN, while role 11 identifies BLPU UPRN then Street USRN from
+AddressBase Epoch 132. A filename or numeric column type alone is insufficient.
+
+A bounded sample inspected the first 32 records of each current CSV in memory;
+only the structural observations below were retained. This establishes observed
+shapes, not complete-distribution statistics or integrity of either archive.
+
+| Field | Independent observation and supported constraint |
+| --- | --- |
+| `CORRELATION_ID` | Text, not an integer: `Road_<IDENTIFIER_1>_Street_<IDENTIFIER_2>_10` or `BLPU_<IDENTIFIER_1>_Street_<IDENTIFIER_2>_11`. Compare the embedded native identifier text with both columns and the declared role. |
+| `IDENTIFIER_1` | Role 10 samples use `osgb` followed by 16 ASCII digits; role 11 uses decimal UPRNs. Keep these namespaces separate. |
+| `IDENTIFIER_2` | Decimal USRNs include six-, seven- and eight-digit examples. Do not impose an eight-character width. |
+| Version numbers | All sampled cells were empty. The general guide permits optional integers, but a supplier-specific sign or minimum is unverified; do not invent a positive-only version rule. |
+| Version dates | All 128 sampled values were 14 ASCII digits and parsed as valid calendar `YYYYMMDDhhmmss` values. Preserve the native value; no timezone is established. Non-sampled date spellings remain unverified. |
+| `CONFIDENCE` | Every sample contains `Version information is correct`; both role-specific guides prescribe this constant. It concerns source-version agreement, not postcode/street matching certainty. |
+
+The official [CSV attributes guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/linked-identifier-data-csv-attributes)
+calls the key `RELATIONSHIP_ID`, unlike both inspected deliveries. Use the observed
+`CORRELATION_ID` header for this supported family; an alias would conceal the
+unresolved documentation difference. The guide makes version numbers and dates
+optional but does not establish a literal `NULL` token or an exact date spelling.
+An empty cell is the evidenced null form for numbers; optional dates are described
+by the guide. Treat unsupported spellings as errors instead of silently coercing
+them. Numeric representation bounds are implementation constraints, not supplier
+semantic claims.
+
+The [role 10 guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/road_toid_street_usrn_10)
+explains that a whole-road relation follows shared road-link references. The
+[role 11 guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/blpu_uprn_street_usrn_11)
+includes provisional and historical properties, so a valid relationship does not
+establish a current property assignment. Both documents prescribe the confidence
+constant above; the other confidence strings in the general guide are not grounds
+to accept them for these two roles.
+
+Matching the correlation text detects reversed numeric columns when that text is
+unchanged. It cannot identify a consistently fabricated correlation and reversed
+payload by itself. Cross-source corroboration and duplicate handling remain
+separate matching/acceptance requirements. No native records were committed.
+
+
+## Independent six-source audit review — 19 December 2026
+
+Quinn reviewed Pip's final audit commit
+`b727371825e6409cca7f21f2315a579e8f4cc626`, including all 35 manifest-pinned
+files. **GO for narrowly pinned native schema fixtures and reader implementation
+for all six current sources.** This verdict does not approve actual acquisition,
+complete source validity, currentness, downstream matching or a national run.
+
+Independent historical inspection covered original CSV headers and ZIP rosters,
+LIDS sidecars and read-only GeoPackage metadata. Current checks independently
+repeated the LIDS header/sidecar and bounded in-memory observations recorded
+above, the ONSPD LN and NSUL EE headers, both dated ONS ODT guide hashes, and
+Open Names header/first-tile shape. The checked current ONSPD header SHA-256 is
+`c43089d8d029f3a630bb4fc694219dbb65919268f11727c36e07506da82e1b9d`;
+NSUL is `0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b`;
+Open Names is `fe2b5c26ba4373805349cd3bef7c3a689347416482add9feed737863d457d4c7`.
+These verify inspected header bytes, not full archives or all regional members.
+The remaining current regional headers and full GeoPackage acquisitions were
+reviewed through Pip's capture evidence; Quinn did not repeat those full downloads.
+
+The current NSUL header and native Open Names header/first tile have a UTF-8 BOM;
+the historical NSUL header does not. Open Names tiles are headerless, so dropping
+the first logical record loses a feature. ONSPD's 2026 schema has 55 columns rather
+than the historical 53; NSUL's upper-case geography columns and epoch-bearing
+filenames are also real contract changes. The sources have distinct release and
+underlying epochs; no common fictional source month is established.
+
+Current Open USRN declares generic `GEOMETRY`, SRID 27700 and optional Z/M;
+current Open Roads declares `LINESTRING`, SRID 27700 and no Z/M for road links.
+Actual feature geometry families and validity were not inspected. These remain
+reader validation requirements, as do full member identity, duplicate handling,
+source grants and territory controls. Historical Open Names publisher release
+identity is unverified; historical Open Roads timestamps support its alias but
+are weaker than an authoritative publisher receipt. Neither gap needs a guessed
+compatibility layer.
+
+Review found a replay-tool defect: documented commands overwrote pinned report
+files. The correction requires a fresh explicit output directory before any
+network request and exclusive report creation. Offline checks covered missing
+arguments, existing files/directories and fresh destinations with network calls
+intercepted. All 32 original JSON evidence captures and their creation timestamps
+remain unchanged; only the two helpers and their README manifest digests were
+refreshed for this reviewed correction. Future replay never updates the manifest.

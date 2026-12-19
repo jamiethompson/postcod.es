@@ -1,0 +1,136 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "3bd631b85fa49a8cf585e936e345bbac",
+    "size": 27586142,
+    "url": "https://api.os.uk/downloads/v1/products/LIDS/downloads?area=GB&format=CSV&fileName=lids-2026-12_csv_Road-TOID-Street-USRN-10.zip&redirect",
+    "format": "CSV",
+    "area": "GB",
+    "fileName": "lids-2026-12_csv_Road-TOID-Street-USRN-10.zip"
+  },
+  "inspection": "HTTP byte ranges of central directory and selected schema/metadata; not archive integrity verification",
+  "members": [
+    {
+      "name": "Road_TOID_Street_USRN_10.csv",
+      "size": 182610832,
+      "compressed_size": 27272420,
+      "crc32": "da3476ed",
+      "compression": 8
+    },
+    {
+      "name": "Road_TOID_Street_USRN_10_description.pdf",
+      "size": 331293,
+      "compressed_size": 312749,
+      "crc32": "09f24a5e",
+      "compression": 8
+    },
+    {
+      "name": "Road_TOID_Street_USRN_10_versions.json",
+      "size": 558,
+      "compressed_size": 204,
+      "crc32": "75e5b0d7",
+      "compression": 8
+    },
+    {
+      "name": "licence.txt",
+      "size": 265,
+      "compressed_size": 209,
+      "crc32": "bf6f08ac",
+      "compression": 8
+    }
+  ],
+  "inspected_members": [
+    {
+      "name": "Road_TOID_Street_USRN_10.csv",
+      "header_bytes_sha256": "7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "CORRELATION_ID",
+        "IDENTIFIER_1",
+        "VERSION_NUMBER_1",
+        "VERSION_DATE_1",
+        "IDENTIFIER_2",
+        "VERSION_NUMBER_2",
+        "VERSION_DATE_2",
+        "CONFIDENCE"
+      ]
+    },
+    {
+      "name": "Road_TOID_Street_USRN_10_versions.json",
+      "size_bytes": 558,
+      "sha256": "4914d3388f3c1cdffbdc9712dcf9a6eb94df13fb955dc2e95b358e37c81ad22a",
+      "text": "{\r\n    \"filename\": \"Road_TOID_Street_USRN_10\",\r\n    \"productCreationDate\": \"2026/12\",\r\n    \"productPublicationName\": \"Epoch 57\",\r\n    \"identifier1Source\": {\r\n        \"productName\": \"OS MasterMap Highways Network - Roads\",\r\n        \"productPublicationDate\": \"2026/12\",\r\n        \"featureType\": \"Road\",\r\n        \"identifierType\": \"TOID\"\r\n    },\r\n    \"identifier2Source\": {\r\n        \"productName\": \"OS MasterMap Highways Network - Roads\",\r\n        \"productPublicationDate\": \"2026/12\",\r\n        \"featureType\": \"Street\",\r\n        \"identifierType\": \"USRN\"\r\n    }\r\n}",
+      "metadata_decode": "utf-8-sig"
+    },
+    {
+      "name": "licence.txt",
+      "size_bytes": 265,
+      "sha256": "0c1487d91dc7b0140bbbbb2428857ed11abff3f8b47926ee8d58d5bea1cd9042",
+      "text": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n \r\nThe copyright acknowledgements to use for the attribution statement are:\r\n \r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n\r\n",
+      "metadata_decode": "utf-8-sig"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 27586120,
+      "end": 27586141,
+      "sha256": "6f5cf09044e159e53225b3551851001888ca03f809b0c501f746cbe645d46e62"
+    },
+    {
+      "start": 27586100,
+      "end": 27586119,
+      "sha256": "defe0968e17776817224e1a59a2dba6737e58986a376d8283642fcc93adb072a"
+    },
+    {
+      "start": 27585819,
+      "end": 27586119,
+      "sha256": "093bed02e1d4f29d7773edd6838def68d322a540dbbc7820ed89a2bb591d7cc9"
+    },
+    {
+      "start": 0,
+      "end": 29,
+      "sha256": "f6dae87127c1e1c91ea9b766d2b1d47f7d5c0a930d2081f6508ee65536881316"
+    },
+    {
+      "start": 30,
+      "end": 57,
+      "sha256": "783c24e12290b91dd102437cd8a8d1eedbec4f04f3725e89093ce8d1d9399566"
+    },
+    {
+      "start": 58,
+      "end": 4153,
+      "sha256": "9a96e2f45942b9a16e9672a09e7ccbda66dd754344ceb7ea95bdceea7961a27f"
+    },
+    {
+      "start": 27585297,
+      "end": 27585326,
+      "sha256": "f49dc3103fc523aaa4b574b818f32c67a04aec7e57efe51d94abbe57e704fa94"
+    },
+    {
+      "start": 27585327,
+      "end": 27585364,
+      "sha256": "c5ffa53a6f5e01f6453086938676051ceb04eefa38493d04948961cf466a3a23"
+    },
+    {
+      "start": 27585365,
+      "end": 27585568,
+      "sha256": "d5ebaaac276396020977cf9f7db1c7a92aba25370773be0c161e09ede4d11f4e"
+    },
+    {
+      "start": 27585569,
+      "end": 27585598,
+      "sha256": "67cf06cdf6f7fd4731ab1b39bcc00ee9d1ea37fa891def9bacc02516403cb68b"
+    },
+    {
+      "start": 27585599,
+      "end": 27585609,
+      "sha256": "bf040b088c4b81d3f35647e8f920b67566521a29c5a875b9a906f7c67e60a8b4"
+    },
+    {
+      "start": 27585610,
+      "end": 27585818,
+      "sha256": "1af117510596325a6ef67e2f540bae8003701d4b0e4ab57a2277f6f6e280d222"
+    }
+  ]
+}

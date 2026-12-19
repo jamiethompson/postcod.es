@@ -1,0 +1,393 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "0c7a04d0698268aeda5a717444f646d8",
+    "size": 1010630367,
+    "url": "https://api.os.uk/downloads/v1/products/OpenRoads/downloads?area=GB&format=GeoPackage&redirect",
+    "format": "GeoPackage",
+    "area": "GB",
+    "fileName": "oproad_gpkg_gb.zip"
+  },
+  "archive_sha256": "677cf4bad76c5cecfa30814fb901396ff52be6aa9f344e402f03d430b0964c42",
+  "publisher_md5_verified": true,
+  "bytes_transferred": 1010630367,
+  "acquisition_seconds": 260.875,
+  "inspection": "Full temporary OS OpenData ZIP required because SQLite schema pages were absent from first4MiB; only metadata SQL queried; original features not queried; temporary archive and GPKG deleted after inspection",
+  "members": [
+    {
+      "name": "Data/oproad_gb.gpkg",
+      "size_bytes": 2164875264,
+      "crc32": "04d9609d",
+      "sha256": "676a50b0aab0851bd241ed8e92fa32639d23500fedde9f592a945951df56dc54",
+      "schema": {
+        "gpkg_contents": [
+          {
+            "table_name": "motorway_junction",
+            "data_type": "features",
+            "identifier": "motorway_junction",
+            "description": "",
+            "last_change": "2026-10-22T13:26:18.916Z",
+            "min_x": 240371.15,
+            "min_y": 87858.46,
+            "max_x": 621043.67,
+            "max_y": 722244.73,
+            "srs_id": 27700
+          },
+          {
+            "table_name": "road_link",
+            "data_type": "features",
+            "identifier": "road_link",
+            "description": "",
+            "last_change": "2026-10-22T13:27:40.857Z",
+            "min_x": 9123.0,
+            "min_y": 8045.93,
+            "max_x": 655563.0,
+            "max_y": 1216649.0,
+            "srs_id": 27700
+          },
+          {
+            "table_name": "road_node",
+            "data_type": "features",
+            "identifier": "road_node",
+            "description": "",
+            "last_change": "2026-10-22T13:28:38.638Z",
+            "min_x": 9242.0,
+            "min_y": 8064.94,
+            "max_x": 655550.0,
+            "max_y": 1216649.0,
+            "srs_id": 27700
+          }
+        ],
+        "gpkg_geometry_columns": [
+          {
+            "table_name": "motorway_junction",
+            "column_name": "geometry",
+            "geometry_type_name": "POINT",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          },
+          {
+            "table_name": "road_link",
+            "column_name": "geometry",
+            "geometry_type_name": "LINESTRING",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          },
+          {
+            "table_name": "road_node",
+            "column_name": "geometry",
+            "geometry_type_name": "POINT",
+            "srs_id": 27700,
+            "z": 0,
+            "m": 0
+          }
+        ],
+        "gpkg_spatial_ref_sys": [
+          {
+            "srs_name": "Undefined Cartesian SRS",
+            "srs_id": -1,
+            "organization": "NONE",
+            "organization_coordsys_id": -1,
+            "definition": "undefined",
+            "description": "undefined Cartesian coordinate reference system"
+          },
+          {
+            "srs_name": "Undefined geographic SRS",
+            "srs_id": 0,
+            "organization": "NONE",
+            "organization_coordsys_id": 0,
+            "definition": "undefined",
+            "description": "undefined geographic coordinate reference system"
+          },
+          {
+            "srs_name": "WGS 84 geodetic",
+            "srs_id": 4326,
+            "organization": "EPSG",
+            "organization_coordsys_id": 4326,
+            "definition": "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Latitude\",NORTH],AXIS[\"Longitude\",EAST],AUTHORITY[\"EPSG\",\"4326\"]]",
+            "description": "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid"
+          },
+          {
+            "srs_name": "OSGB36 / British National Grid",
+            "srs_id": 27700,
+            "organization": "EPSG",
+            "organization_coordsys_id": 27700,
+            "definition": "PROJCS[\"OSGB36 / British National Grid\",GEOGCS[\"OSGB36\",DATUM[\"Ordnance_Survey_of_Great_Britain_1936\",SPHEROID[\"Airy 1830\",6377563.396,299.3249646,AUTHORITY[\"EPSG\",\"7001\"]],AUTHORITY[\"EPSG\",\"6277\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4277\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",49],PARAMETER[\"central_meridian\",-2],PARAMETER[\"scale_factor\",0.9996012717],PARAMETER[\"false_easting\",400000],PARAMETER[\"false_northing\",-100000],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"27700\"]]",
+            "description": null
+          }
+        ],
+        "table_columns": {
+          "motorway_junction": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "POINT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "junction_number",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ],
+          "road_link": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "LINESTRING",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "fictitious",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 4,
+              "name": "road_classification",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 5,
+              "name": "road_function",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 6,
+              "name": "form_of_way",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 7,
+              "name": "road_classification_number",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 8,
+              "name": "name_1",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 9,
+              "name": "name_1_lang",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 10,
+              "name": "name_2",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 11,
+              "name": "name_2_lang",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 12,
+              "name": "road_structure",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 13,
+              "name": "length",
+              "type": "REAL",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 14,
+              "name": "length_uom",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 15,
+              "name": "loop",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 16,
+              "name": "primary_route",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 17,
+              "name": "trunk_road",
+              "type": "BOOLEAN",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 18,
+              "name": "start_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 19,
+              "name": "end_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 20,
+              "name": "road_number_toid",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 21,
+              "name": "road_name_toid",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ],
+          "road_node": [
+            {
+              "cid": 0,
+              "name": "fid",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "POINT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "id",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "form_of_road_node",
+              "type": "TEXT",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Doc/licence.txt",
+      "size_bytes": 284,
+      "crc32": "1d3a0be4",
+      "sha256": "87bc66eb7e0daa3977ab6fe07084e6ae616910867ab2e0ce067249449bdf7990",
+      "text": "\r\n                         ORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n \r\nThe copyright acknowledgements to use for the attribution statement are:\r\n \r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n",
+      "metadata_decode": "cp1252"
+    },
+    {
+      "name": "Doc/readme.txt",
+      "size_bytes": 502,
+      "crc32": "84573034",
+      "sha256": "19afb3fe47d88301ee7b083fd73ba1750cc83e366bb987f14cbc1dbf20d5550a",
+      "text": "Notes on the Supply of Ordnance Survey Digital Data\r\n---------------------------------------------------\r\n\r\n   Directory Structure\r\n   -------------------\r\n\r\n   The directory structure is shown below:\r\n\r\n\t\t\t  root\r\n\t\t\t   |\r\n\t\t      ------------\r\n\t\t     |            |\r\n\t\t   data          doc \r\n\r\n\r\n   The DATA directory contains the data files.\r\n\r\n   The DOC directory will contain the following ASCII text files:\r\n\t  o licence.txt - important licence information.\r\n\t  o readme.txt - this file.\r\n\r\n\r\n\r\n",
+      "metadata_decode": "utf-8-sig"
+    }
+  ],
+  "audit_attempts": {
+    "full_archive_transfers": 2,
+    "total_full_archive_bytes_transferred": 2021260734,
+    "first_attempt": "Publisher integrity and GPKG metadata query completed, but licence.txt UTF-8 decode failed; temporary copies cleaned before report persisted. Second attempt decoded that metadata document as Windows-1252. No source rows queried."
+  }
+}

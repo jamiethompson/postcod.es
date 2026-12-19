@@ -1,0 +1,30 @@
+{
+  "archive": "data/source_files/real/lids/lids-2026-02_csv_BLPU-UPRN-Street-USRN-11.zip",
+  "archive_size_bytes": 908917217,
+  "members": [
+    {
+      "name": "BLPU_UPRN_Street_USRN_11.csv",
+      "size": 5061603216,
+      "compressed_size": 908431602,
+      "crc32": "9d29e02d"
+    },
+    {
+      "name": "BLPU_UPRN_Street_USRN_11_description.pdf",
+      "size": 497959,
+      "compressed_size": 484611,
+      "crc32": "743d72bc"
+    },
+    {
+      "name": "BLPU_UPRN_Street_USRN_11_versions.json",
+      "size": 618,
+      "compressed_size": 195,
+      "crc32": "19fcba8e"
+    },
+    {
+      "name": "licence.txt",
+      "size": 265,
+      "compressed_size": 209,
+      "crc32": "bf6f08ac"
+    }
+  ]
+}

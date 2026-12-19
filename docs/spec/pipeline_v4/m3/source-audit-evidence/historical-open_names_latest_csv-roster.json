@@ -1,0 +1,4950 @@
+{
+  "archive": "data/source_files/real/open_names_latest_csv.zip",
+  "archive_size_bytes": 103136384,
+  "members": [
+    {
+      "name": "Data/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Data/HP40.csv",
+      "size": 231071,
+      "compressed_size": 18189,
+      "crc32": "8bc248dd"
+    },
+    {
+      "name": "Data/HP60.csv",
+      "size": 254261,
+      "compressed_size": 19587,
+      "crc32": "1835823d"
+    },
+    {
+      "name": "Data/HP62.csv",
+      "size": 511,
+      "compressed_size": 236,
+      "crc32": "bff89357"
+    },
+    {
+      "name": "Data/HT82.csv",
+      "size": 57722,
+      "compressed_size": 4952,
+      "crc32": "84afd6f9"
+    },
+    {
+      "name": "Data/HT84.csv",
+      "size": 29616,
+      "compressed_size": 2629,
+      "crc32": "5367d603"
+    },
+    {
+      "name": "Data/HU04.csv",
+      "size": 101808,
+      "compressed_size": 8474,
+      "crc32": "eb025a52"
+    },
+    {
+      "name": "Data/HU06.csv",
+      "size": 67398,
+      "compressed_size": 5746,
+      "crc32": "1866822c"
+    },
+    {
+      "name": "Data/HU20.csv",
+      "size": 168776,
+      "compressed_size": 13265,
+      "crc32": "4367191b"
+    },
+    {
+      "name": "Data/HU22.csv",
+      "size": 192794,
+      "compressed_size": 15205,
+      "crc32": "dec67a39"
+    },
+    {
+      "name": "Data/HU24.csv",
+      "size": 394550,
+      "compressed_size": 31394,
+      "crc32": "73130974"
+    },
+    {
+      "name": "Data/HU26.csv",
+      "size": 355785,
+      "compressed_size": 27655,
+      "crc32": "eac9061c"
+    },
+    {
+      "name": "Data/HU28.csv",
+      "size": 254587,
+      "compressed_size": 20405,
+      "crc32": "191c56f5"
+    },
+    {
+      "name": "Data/HU40.csv",
+      "size": 77132,
+      "compressed_size": 6501,
+      "crc32": "3c9a966d"
+    },
+    {
+      "name": "Data/HU42.csv",
+      "size": 383526,
+      "compressed_size": 27929,
+      "crc32": "61e2cfc2"
+    },
+    {
+      "name": "Data/HU44.csv",
+      "size": 561452,
+      "compressed_size": 36900,
+      "crc32": "bfd17bd2"
+    },
+    {
+      "name": "Data/HU46.csv",
+      "size": 362001,
+      "compressed_size": 27985,
+      "crc32": "6ea9013b"
+    },
+    {
+      "name": "Data/HU48.csv",
+      "size": 282914,
+      "compressed_size": 22635,
+      "crc32": "db5ed3e3"
+    },
+    {
+      "name": "Data/HU66.csv",
+      "size": 59454,
+      "compressed_size": 5002,
+      "crc32": "69d6476b"
+    },
+    {
+      "name": "Data/HU68.csv",
+      "size": 183279,
+      "compressed_size": 14638,
+      "crc32": "7724259b"
+    },
+    {
+      "name": "Data/HW62.csv",
+      "size": 13446,
+      "compressed_size": 1266,
+      "crc32": "efde2536"
+    },
+    {
+      "name": "Data/HW82.csv",
+      "size": 22169,
+      "compressed_size": 2098,
+      "crc32": "5d6f7393"
+    },
+    {
+      "name": "Data/HX40.csv",
+      "size": 512,
+      "compressed_size": 235,
+      "crc32": "3f7f0079"
+    },
+    {
+      "name": "Data/HX62.csv",
+      "size": 498,
+      "compressed_size": 225,
+      "crc32": "e6d96e0a"
+    },
+    {
+      "name": "Data/HY00.csv",
+      "size": 13185,
+      "compressed_size": 1355,
+      "crc32": "0952d503"
+    },
+    {
+      "name": "Data/HY20.csv",
+      "size": 391729,
+      "compressed_size": 29459,
+      "crc32": "1a25ffa2"
+    },
+    {
+      "name": "Data/HY22.csv",
+      "size": 253451,
+      "compressed_size": 19780,
+      "crc32": "255d9dbc"
+    },
+    {
+      "name": "Data/HY24.csv",
+      "size": 11183,
+      "compressed_size": 1154,
+      "crc32": "d3306a94"
+    },
+    {
+      "name": "Data/HY40.csv",
+      "size": 716069,
+      "compressed_size": 47560,
+      "crc32": "49f42ebb"
+    },
+    {
+      "name": "Data/HY42.csv",
+      "size": 287841,
+      "compressed_size": 22927,
+      "crc32": "156c0674"
+    },
+    {
+      "name": "Data/HY44.csv",
+      "size": 199704,
+      "compressed_size": 16058,
+      "crc32": "e5cac69a"
+    },
+    {
+      "name": "Data/HY60.csv",
+      "size": 27282,
+      "compressed_size": 2463,
+      "crc32": "e1d2bff6"
+    },
+    {
+      "name": "Data/HY62.csv",
+      "size": 157238,
+      "compressed_size": 13019,
+      "crc32": "5e01b97d"
+    },
+    {
+      "name": "Data/HY64.csv",
+      "size": 146454,
+      "compressed_size": 11913,
+      "crc32": "cb9b6422"
+    },
+    {
+      "name": "Data/HZ06.csv",
+      "size": 16197,
+      "compressed_size": 1465,
+      "crc32": "af245e5d"
+    },
+    {
+      "name": "Data/HZ26.csv",
+      "size": 68867,
+      "compressed_size": 5707,
+      "crc32": "1ffa1b93"
+    },
+    {
+      "name": "Data/NA00.csv",
+      "size": 45526,
+      "compressed_size": 3981,
+      "crc32": "047db28e"
+    },
+    {
+      "name": "Data/NA64.csv",
+      "size": 9623,
+      "compressed_size": 1078,
+      "crc32": "7620dd80"
+    },
+    {
+      "name": "Data/NA80.csv",
+      "size": 38241,
+      "compressed_size": 3620,
+      "crc32": "96ba2a0e"
+    },
+    {
+      "name": "Data/NA82.csv",
+      "size": 93587,
+      "compressed_size": 7719,
+      "crc32": "08a60bb2"
+    },
+    {
+      "name": "Data/NB00.csv",
+      "size": 277034,
+      "compressed_size": 23318,
+      "crc32": "0ebb5c65"
+    },
+    {
+      "name": "Data/NB02.csv",
+      "size": 838083,
+      "compressed_size": 68438,
+      "crc32": "3c294333"
+    },
+    {
+      "name": "Data/NB04.csv",
+      "size": 166046,
+      "compressed_size": 13599,
+      "crc32": "c3261c59"
+    },
+    {
+      "name": "Data/NB20.csv",
+      "size": 401522,
+      "compressed_size": 33637,
+      "crc32": "7404f2a5"
+    },
+    {
+      "name": "Data/NB22.csv",
+      "size": 473873,
+      "compressed_size": 38814,
+      "crc32": "7b65cb7c"
+    },
+    {
+      "name": "Data/NB24.csv",
+      "size": 284477,
+      "compressed_size": 23136,
+      "crc32": "7c92f083"
+    },
+    {
+      "name": "Data/NB40.csv",
+      "size": 87038,
+      "compressed_size": 7441,
+      "crc32": "858868a7"
+    },
+    {
+      "name": "Data/NB42.csv",
+      "size": 578320,
+      "compressed_size": 38475,
+      "crc32": "f6abe193"
+    },
+    {
+      "name": "Data/NB44.csv",
+      "size": 289667,
+      "compressed_size": 23727,
+      "crc32": "022a742a"
+    },
+    {
+      "name": "Data/NB46.csv",
+      "size": 91643,
+      "compressed_size": 7850,
+      "crc32": "d9a00524"
+    },
+    {
+      "name": "Data/NB62.csv",
+      "size": 1001,
+      "compressed_size": 260,
+      "crc32": "e1e50715"
+    },
+    {
+      "name": "Data/NB80.csv",
+      "size": 77813,
+      "compressed_size": 7196,
+      "crc32": "0da4a703"
+    },
+    {
+      "name": "Data/NC00.csv",
+      "size": 184647,
+      "compressed_size": 16445,
+      "crc32": "d44d79b2"
+    },
+    {
+      "name": "Data/NC02.csv",
+      "size": 317369,
+      "compressed_size": 26480,
+      "crc32": "329290de"
+    },
+    {
+      "name": "Data/NC04.csv",
+      "size": 145395,
+      "compressed_size": 12410,
+      "crc32": "adc1cf15"
+    },
+    {
+      "name": "Data/NC06.csv",
+      "size": 11578,
+      "compressed_size": 1373,
+      "crc32": "b83f5471"
+    },
+    {
+      "name": "Data/NC20.csv",
+      "size": 117232,
+      "compressed_size": 10542,
+      "crc32": "6eff2203"
+    },
+    {
+      "name": "Data/NC22.csv",
+      "size": 132986,
+      "compressed_size": 12128,
+      "crc32": "f8103a9b"
+    },
+    {
+      "name": "Data/NC24.csv",
+      "size": 178516,
+      "compressed_size": 15420,
+      "crc32": "e455cc0f"
+    },
+    {
+      "name": "Data/NC26.csv",
+      "size": 66942,
+      "compressed_size": 6322,
+      "crc32": "0e40623d"
+    },
+    {
+      "name": "Data/NC40.csv",
+      "size": 104785,
+      "compressed_size": 8969,
+      "crc32": "823a8b53"
+    },
+    {
+      "name": "Data/NC42.csv",
+      "size": 67684,
+      "compressed_size": 6211,
+      "crc32": "4495eed2"
+    },
+    {
+      "name": "Data/NC44.csv",
+      "size": 97951,
+      "compressed_size": 8794,
+      "crc32": "2c8c477f"
+    },
+    {
+      "name": "Data/NC46.csv",
+      "size": 91769,
+      "compressed_size": 8064,
+      "crc32": "aac5bdce"
+    },
+    {
+      "name": "Data/NC60.csv",
+      "size": 116044,
+      "compressed_size": 10162,
+      "crc32": "394d543a"
+    },
+    {
+      "name": "Data/NC62.csv",
+      "size": 65200,
+      "compressed_size": 6025,
+      "crc32": "3a68e24a"
+    },
+    {
+      "name": "Data/NC64.csv",
+      "size": 100093,
+      "compressed_size": 8915,
+      "crc32": "23c18136"
+    },
+    {
+      "name": "Data/NC66.csv",
+      "size": 104280,
+      "compressed_size": 9097,
+      "crc32": "944137d9"
+    },
+    {
+      "name": "Data/NC80.csv",
+      "size": 158462,
+      "compressed_size": 11240,
+      "crc32": "2a2dc39c"
+    },
+    {
+      "name": "Data/NC82.csv",
+      "size": 50495,
+      "compressed_size": 4853,
+      "crc32": "061407da"
+    },
+    {
+      "name": "Data/NC84.csv",
+      "size": 84148,
+      "compressed_size": 7616,
+      "crc32": "8e5311b5"
+    },
+    {
+      "name": "Data/NC86.csv",
+      "size": 110646,
+      "compressed_size": 9436,
+      "crc32": "25ffff90"
+    },
+    {
+      "name": "Data/ND00.csv",
+      "size": 45233,
+      "compressed_size": 3441,
+      "crc32": "ec952df9"
+    },
+    {
+      "name": "Data/ND02.csv",
+      "size": 123452,
+      "compressed_size": 10813,
+      "crc32": "352c6d18"
+    },
+    {
+      "name": "Data/ND04.csv",
+      "size": 148343,
+      "compressed_size": 11893,
+      "crc32": "34a8f465"
+    },
+    {
+      "name": "Data/ND06.csv",
+      "size": 513747,
+      "compressed_size": 31628,
+      "crc32": "0a6f6195"
+    },
+    {
+      "name": "Data/ND08.csv",
+      "size": 5551,
+      "compressed_size": 706,
+      "crc32": "788c85af"
+    },
+    {
+      "name": "Data/ND22.csv",
+      "size": 98539,
+      "compressed_size": 7877,
+      "crc32": "b57e1a3d"
+    },
+    {
+      "name": "Data/ND24.csv",
+      "size": 422592,
+      "compressed_size": 26943,
+      "crc32": "ccf1005b"
+    },
+    {
+      "name": "Data/ND26.csv",
+      "size": 239297,
+      "compressed_size": 18896,
+      "crc32": "7b00b23a"
+    },
+    {
+      "name": "Data/ND28.csv",
+      "size": 184891,
+      "compressed_size": 15149,
+      "crc32": "1a5b0fab"
+    },
+    {
+      "name": "Data/ND46.csv",
+      "size": 16101,
+      "compressed_size": 1567,
+      "crc32": "14f851cc"
+    },
+    {
+      "name": "Data/ND48.csv",
+      "size": 202094,
+      "compressed_size": 15473,
+      "crc32": "039be499"
+    },
+    {
+      "name": "Data/NF08.csv",
+      "size": 32423,
+      "compressed_size": 3009,
+      "crc32": "c017bb83"
+    },
+    {
+      "name": "Data/NF46.csv",
+      "size": 2508,
+      "compressed_size": 418,
+      "crc32": "95fedf6b"
+    },
+    {
+      "name": "Data/NF48.csv",
+      "size": 515,
+      "compressed_size": 242,
+      "crc32": "4c524bc6"
+    },
+    {
+      "name": "Data/NF60.csv",
+      "size": 194087,
+      "compressed_size": 16681,
+      "crc32": "8bc3957d"
+    },
+    {
+      "name": "Data/NF62.csv",
+      "size": 147355,
+      "compressed_size": 12541,
+      "crc32": "25f185dc"
+    },
+    {
+      "name": "Data/NF64.csv",
+      "size": 118901,
+      "compressed_size": 9870,
+      "crc32": "0c40bce2"
+    },
+    {
+      "name": "Data/NF66.csv",
+      "size": 181685,
+      "compressed_size": 15579,
+      "crc32": "31fef0a0"
+    },
+    {
+      "name": "Data/NF68.csv",
+      "size": 519,
+      "compressed_size": 241,
+      "crc32": "a2cc9680"
+    },
+    {
+      "name": "Data/NF80.csv",
+      "size": 25604,
+      "compressed_size": 2461,
+      "crc32": "9683daa7"
+    },
+    {
+      "name": "Data/NF82.csv",
+      "size": 81188,
+      "compressed_size": 7291,
+      "crc32": "dbce65ab"
+    },
+    {
+      "name": "Data/NF84.csv",
+      "size": 304402,
+      "compressed_size": 25885,
+      "crc32": "dc15e59a"
+    },
+    {
+      "name": "Data/NF86.csv",
+      "size": 388677,
+      "compressed_size": 33031,
+      "crc32": "dd90fe7b"
+    },
+    {
+      "name": "Data/NF88.csv",
+      "size": 98560,
+      "compressed_size": 8727,
+      "crc32": "197abb29"
+    },
+    {
+      "name": "Data/NG00.csv",
+      "size": 498,
+      "compressed_size": 225,
+      "crc32": "2a2f25a0"
+    },
+    {
+      "name": "Data/NG02.csv",
+      "size": 2019,
+      "compressed_size": 407,
+      "crc32": "2de60c15"
+    },
+    {
+      "name": "Data/NG04.csv",
+      "size": 53940,
+      "compressed_size": 5085,
+      "crc32": "510ea8c8"
+    },
+    {
+      "name": "Data/NG06.csv",
+      "size": 3453,
+      "compressed_size": 530,
+      "crc32": "bc1f8c4f"
+    },
+    {
+      "name": "Data/NG08.csv",
+      "size": 326731,
+      "compressed_size": 27161,
+      "crc32": "dcadb2c5"
+    },
+    {
+      "name": "Data/NG20.csv",
+      "size": 76815,
+      "compressed_size": 7104,
+      "crc32": "d018b9e6"
+    },
+    {
+      "name": "Data/NG22.csv",
+      "size": 108586,
+      "compressed_size": 9642,
+      "crc32": "4c4d9520"
+    },
+    {
+      "name": "Data/NG24.csv",
+      "size": 202996,
+      "compressed_size": 17315,
+      "crc32": "1e53b4f6"
+    },
+    {
+      "name": "Data/NG26.csv",
+      "size": 58494,
+      "compressed_size": 5425,
+      "crc32": "eae1957d"
+    },
+    {
+      "name": "Data/NG28.csv",
+      "size": 51636,
+      "compressed_size": 4758,
+      "crc32": "faaca6f1"
+    },
+    {
+      "name": "Data/NG40.csv",
+      "size": 88804,
+      "compressed_size": 8413,
+      "crc32": "5e696ed4"
+    },
+    {
+      "name": "Data/NG42.csv",
+      "size": 156931,
+      "compressed_size": 14051,
+      "crc32": "a12644a7"
+    },
+    {
+      "name": "Data/NG44.csv",
+      "size": 249897,
+      "compressed_size": 18236,
+      "crc32": "88acc764"
+    },
+    {
+      "name": "Data/NG46.csv",
+      "size": 99388,
+      "compressed_size": 8777,
+      "crc32": "785f5f7e"
+    },
+    {
+      "name": "Data/NG48.csv",
+      "size": 16309,
+      "compressed_size": 1672,
+      "crc32": "445e2dfa"
+    },
+    {
+      "name": "Data/NG60.csv",
+      "size": 164575,
+      "compressed_size": 14851,
+      "crc32": "efc0fe94"
+    },
+    {
+      "name": "Data/NG62.csv",
+      "size": 222740,
+      "compressed_size": 17592,
+      "crc32": "038317cd"
+    },
+    {
+      "name": "Data/NG64.csv",
+      "size": 109909,
+      "compressed_size": 9825,
+      "crc32": "f56f8647"
+    },
+    {
+      "name": "Data/NG66.csv",
+      "size": 119474,
+      "compressed_size": 10579,
+      "crc32": "53c8716b"
+    },
+    {
+      "name": "Data/NG68.csv",
+      "size": 67475,
+      "compressed_size": 6329,
+      "crc32": "081afe4a"
+    },
+    {
+      "name": "Data/NG80.csv",
+      "size": 180921,
+      "compressed_size": 16198,
+      "crc32": "c97689fb"
+    },
+    {
+      "name": "Data/NG82.csv",
+      "size": 250993,
+      "compressed_size": 20761,
+      "crc32": "06c2f0cb"
+    },
+    {
+      "name": "Data/NG84.csv",
+      "size": 218587,
+      "compressed_size": 18849,
+      "crc32": "20c32372"
+    },
+    {
+      "name": "Data/NG86.csv",
+      "size": 179773,
+      "compressed_size": 15657,
+      "crc32": "c2fedeaa"
+    },
+    {
+      "name": "Data/NG88.csv",
+      "size": 276929,
+      "compressed_size": 23508,
+      "crc32": "223e4f4a"
+    },
+    {
+      "name": "Data/NH00.csv",
+      "size": 103664,
+      "compressed_size": 9366,
+      "crc32": "29479326"
+    },
+    {
+      "name": "Data/NH02.csv",
+      "size": 108186,
+      "compressed_size": 9624,
+      "crc32": "42ea143a"
+    },
+    {
+      "name": "Data/NH04.csv",
+      "size": 95891,
+      "compressed_size": 8806,
+      "crc32": "c36c13a5"
+    },
+    {
+      "name": "Data/NH06.csv",
+      "size": 101721,
+      "compressed_size": 9343,
+      "crc32": "f984233b"
+    },
+    {
+      "name": "Data/NH08.csv",
+      "size": 263968,
+      "compressed_size": 21114,
+      "crc32": "e742b5be"
+    },
+    {
+      "name": "Data/NH20.csv",
+      "size": 168198,
+      "compressed_size": 13931,
+      "crc32": "69b5c8ff"
+    },
+    {
+      "name": "Data/NH22.csv",
+      "size": 132039,
+      "compressed_size": 11550,
+      "crc32": "e3625558"
+    },
+    {
+      "name": "Data/NH24.csv",
+      "size": 132038,
+      "compressed_size": 11666,
+      "crc32": "b634f063"
+    },
+    {
+      "name": "Data/NH26.csv",
+      "size": 127508,
+      "compressed_size": 11329,
+      "crc32": "eae9cd21"
+    },
+    {
+      "name": "Data/NH28.csv",
+      "size": 109285,
+      "compressed_size": 9749,
+      "crc32": "0114fa4b"
+    },
+    {
+      "name": "Data/NH40.csv",
+      "size": 104087,
+      "compressed_size": 9364,
+      "crc32": "e5995e8c"
+    },
+    {
+      "name": "Data/NH42.csv",
+      "size": 186042,
+      "compressed_size": 14893,
+      "crc32": "100dce5e"
+    },
+    {
+      "name": "Data/NH44.csv",
+      "size": 711137,
+      "compressed_size": 45129,
+      "crc32": "93192f06"
+    },
+    {
+      "name": "Data/NH46.csv",
+      "size": 170597,
+      "compressed_size": 14260,
+      "crc32": "f482c8f1"
+    },
+    {
+      "name": "Data/NH48.csv",
+      "size": 154547,
+      "compressed_size": 13719,
+      "crc32": "8bfc8180"
+    },
+    {
+      "name": "Data/NH60.csv",
+      "size": 143582,
+      "compressed_size": 10377,
+      "crc32": "7e2e992f"
+    },
+    {
+      "name": "Data/NH62.csv",
+      "size": 113418,
+      "compressed_size": 9757,
+      "crc32": "95e8e21b"
+    },
+    {
+      "name": "Data/NH64.csv",
+      "size": 1965824,
+      "compressed_size": 110504,
+      "crc32": "32a08a42"
+    },
+    {
+      "name": "Data/NH66.csv",
+      "size": 537634,
+      "compressed_size": 33709,
+      "crc32": "5e5b5cbc"
+    },
+    {
+      "name": "Data/NH68.csv",
+      "size": 397463,
+      "compressed_size": 26271,
+      "crc32": "dea644c8"
+    },
+    {
+      "name": "Data/NH80.csv",
+      "size": 256338,
+      "compressed_size": 17853,
+      "crc32": "71ce683d"
+    },
+    {
+      "name": "Data/NH82.csv",
+      "size": 138622,
+      "compressed_size": 11126,
+      "crc32": "f8615722"
+    },
+    {
+      "name": "Data/NH84.csv",
+      "size": 481770,
+      "compressed_size": 28920,
+      "crc32": "c82bd666"
+    },
+    {
+      "name": "Data/NH86.csv",
+      "size": 105237,
+      "compressed_size": 7379,
+      "crc32": "ca2d51b6"
+    },
+    {
+      "name": "Data/NH88.csv",
+      "size": 156217,
+      "compressed_size": 10801,
+      "crc32": "72d46a74"
+    },
+    {
+      "name": "Data/NJ00.csv",
+      "size": 122993,
+      "compressed_size": 10430,
+      "crc32": "ed237984"
+    },
+    {
+      "name": "Data/NJ02.csv",
+      "size": 274120,
+      "compressed_size": 19560,
+      "crc32": "f95651fe"
+    },
+    {
+      "name": "Data/NJ04.csv",
+      "size": 489214,
+      "compressed_size": 30551,
+      "crc32": "dfbb5618"
+    },
+    {
+      "name": "Data/NJ06.csv",
+      "size": 284809,
+      "compressed_size": 17385,
+      "crc32": "6e53ab6f"
+    },
+    {
+      "name": "Data/NJ20.csv",
+      "size": 133050,
+      "compressed_size": 10969,
+      "crc32": "269a5846"
+    },
+    {
+      "name": "Data/NJ22.csv",
+      "size": 141702,
+      "compressed_size": 11409,
+      "crc32": "71d95f99"
+    },
+    {
+      "name": "Data/NJ24.csv",
+      "size": 459694,
+      "compressed_size": 30973,
+      "crc32": "caf3e3ac"
+    },
+    {
+      "name": "Data/NJ26.csv",
+      "size": 1180028,
+      "compressed_size": 65357,
+      "crc32": "16d04108"
+    },
+    {
+      "name": "Data/NJ40.csv",
+      "size": 406337,
+      "compressed_size": 26434,
+      "crc32": "7b494626"
+    },
+    {
+      "name": "Data/NJ42.csv",
+      "size": 374945,
+      "compressed_size": 24837,
+      "crc32": "f7d738d4"
+    },
+    {
+      "name": "Data/NJ44.csv",
+      "size": 567084,
+      "compressed_size": 36409,
+      "crc32": "0b127117"
+    },
+    {
+      "name": "Data/NJ46.csv",
+      "size": 737393,
+      "compressed_size": 42916,
+      "crc32": "9a51525d"
+    },
+    {
+      "name": "Data/NJ48.csv",
+      "size": 490,
+      "compressed_size": 225,
+      "crc32": "dde5e575"
+    },
+    {
+      "name": "Data/NJ60.csv",
+      "size": 611867,
+      "compressed_size": 39198,
+      "crc32": "6d4ef794"
+    },
+    {
+      "name": "Data/NJ62.csv",
+      "size": 875149,
+      "compressed_size": 51999,
+      "crc32": "ae513977"
+    },
+    {
+      "name": "Data/NJ64.csv",
+      "size": 562353,
+      "compressed_size": 34637,
+      "crc32": "45c4c3c1"
+    },
+    {
+      "name": "Data/NJ66.csv",
+      "size": 483308,
+      "compressed_size": 28503,
+      "crc32": "693ec9b5"
+    },
+    {
+      "name": "Data/NJ80.csv",
+      "size": 6011608,
+      "compressed_size": 323763,
+      "crc32": "8cbdcdf4"
+    },
+    {
+      "name": "Data/NJ82.csv",
+      "size": 807556,
+      "compressed_size": 48247,
+      "crc32": "866ed816"
+    },
+    {
+      "name": "Data/NJ84.csv",
+      "size": 536417,
+      "compressed_size": 32971,
+      "crc32": "56ffbc7f"
+    },
+    {
+      "name": "Data/NJ86.csv",
+      "size": 570899,
+      "compressed_size": 33545,
+      "crc32": "ea0a6a61"
+    },
+    {
+      "name": "Data/NK02.csv",
+      "size": 271407,
+      "compressed_size": 18604,
+      "crc32": "c51d862c"
+    },
+    {
+      "name": "Data/NK04.csv",
+      "size": 871509,
+      "compressed_size": 49766,
+      "crc32": "677f1fa5"
+    },
+    {
+      "name": "Data/NK06.csv",
+      "size": 116722,
+      "compressed_size": 7827,
+      "crc32": "2793e9e2"
+    },
+    {
+      "name": "Data/NL46.csv",
+      "size": 9563,
+      "compressed_size": 1071,
+      "crc32": "238705e1"
+    },
+    {
+      "name": "Data/NL48.csv",
+      "size": 33237,
+      "compressed_size": 3159,
+      "crc32": "27a6ff4e"
+    },
+    {
+      "name": "Data/NL68.csv",
+      "size": 81912,
+      "compressed_size": 7085,
+      "crc32": "1555d75e"
+    },
+    {
+      "name": "Data/NL82.csv",
+      "size": 30261,
+      "compressed_size": 2807,
+      "crc32": "164885ba"
+    },
+    {
+      "name": "Data/NL84.csv",
+      "size": 122324,
+      "compressed_size": 10199,
+      "crc32": "00a630ff"
+    },
+    {
+      "name": "Data/NM00.csv",
+      "size": 511,
+      "compressed_size": 236,
+      "crc32": "d75884d0"
+    },
+    {
+      "name": "Data/NM04.csv",
+      "size": 222884,
+      "compressed_size": 18545,
+      "crc32": "d87d605f"
+    },
+    {
+      "name": "Data/NM06.csv",
+      "size": 2008,
+      "compressed_size": 402,
+      "crc32": "348afff3"
+    },
+    {
+      "name": "Data/NM08.csv",
+      "size": 4496,
+      "compressed_size": 635,
+      "crc32": "e46035ba"
+    },
+    {
+      "name": "Data/NM20.csv",
+      "size": 73353,
+      "compressed_size": 6510,
+      "crc32": "f575fd31"
+    },
+    {
+      "name": "Data/NM22.csv",
+      "size": 199688,
+      "compressed_size": 16946,
+      "crc32": "d763449b"
+    },
+    {
+      "name": "Data/NM24.csv",
+      "size": 101045,
+      "compressed_size": 9077,
+      "crc32": "0c152070"
+    },
+    {
+      "name": "Data/NM26.csv",
+      "size": 49146,
+      "compressed_size": 4549,
+      "crc32": "176706d0"
+    },
+    {
+      "name": "Data/NM28.csv",
+      "size": 40876,
+      "compressed_size": 3874,
+      "crc32": "4d6c3ee9"
+    },
+    {
+      "name": "Data/NM40.csv",
+      "size": 40550,
+      "compressed_size": 3771,
+      "crc32": "2877f820"
+    },
+    {
+      "name": "Data/NM42.csv",
+      "size": 231979,
+      "compressed_size": 20061,
+      "crc32": "0f989aa6"
+    },
+    {
+      "name": "Data/NM44.csv",
+      "size": 282074,
+      "compressed_size": 22932,
+      "crc32": "3946026e"
+    },
+    {
+      "name": "Data/NM46.csv",
+      "size": 125792,
+      "compressed_size": 11223,
+      "crc32": "4d9a9c52"
+    },
+    {
+      "name": "Data/NM48.csv",
+      "size": 73315,
+      "compressed_size": 7086,
+      "crc32": "da38e8f0"
+    },
+    {
+      "name": "Data/NM60.csv",
+      "size": 200932,
+      "compressed_size": 16714,
+      "crc32": "f77d8e8a"
+    },
+    {
+      "name": "Data/NM62.csv",
+      "size": 202642,
+      "compressed_size": 17894,
+      "crc32": "ffcd6621"
+    },
+    {
+      "name": "Data/NM64.csv",
+      "size": 121494,
+      "compressed_size": 10957,
+      "crc32": "fd7dd2b3"
+    },
+    {
+      "name": "Data/NM66.csv",
+      "size": 241836,
+      "compressed_size": 21283,
+      "crc32": "b16d55db"
+    },
+    {
+      "name": "Data/NM68.csv",
+      "size": 244343,
+      "compressed_size": 20055,
+      "crc32": "978f07f1"
+    },
+    {
+      "name": "Data/NM80.csv",
+      "size": 174128,
+      "compressed_size": 14921,
+      "crc32": "17eac7b0"
+    },
+    {
+      "name": "Data/NM82.csv",
+      "size": 539607,
+      "compressed_size": 35133,
+      "crc32": "5fb79b3e"
+    },
+    {
+      "name": "Data/NM84.csv",
+      "size": 174551,
+      "compressed_size": 15211,
+      "crc32": "6324775a"
+    },
+    {
+      "name": "Data/NM86.csv",
+      "size": 166274,
+      "compressed_size": 14938,
+      "crc32": "f03895c0"
+    },
+    {
+      "name": "Data/NM88.csv",
+      "size": 141981,
+      "compressed_size": 12736,
+      "crc32": "1c895418"
+    },
+    {
+      "name": "Data/NN00.csv",
+      "size": 165330,
+      "compressed_size": 12970,
+      "crc32": "b1f553d9"
+    },
+    {
+      "name": "Data/NN02.csv",
+      "size": 169114,
+      "compressed_size": 13951,
+      "crc32": "099462a6"
+    },
+    {
+      "name": "Data/NN04.csv",
+      "size": 176502,
+      "compressed_size": 14741,
+      "crc32": "db594f2a"
+    },
+    {
+      "name": "Data/NN06.csv",
+      "size": 610687,
+      "compressed_size": 39463,
+      "crc32": "06ab108b"
+    },
+    {
+      "name": "Data/NN08.csv",
+      "size": 82019,
+      "compressed_size": 7896,
+      "crc32": "4adc84b5"
+    },
+    {
+      "name": "Data/NN20.csv",
+      "size": 146248,
+      "compressed_size": 12034,
+      "crc32": "40f914c0"
+    },
+    {
+      "name": "Data/NN22.csv",
+      "size": 111484,
+      "compressed_size": 9683,
+      "crc32": "3b09fd78"
+    },
+    {
+      "name": "Data/NN24.csv",
+      "size": 88878,
+      "compressed_size": 8121,
+      "crc32": "af49c2ff"
+    },
+    {
+      "name": "Data/NN26.csv",
+      "size": 99028,
+      "compressed_size": 8804,
+      "crc32": "9ed34b2a"
+    },
+    {
+      "name": "Data/NN28.csv",
+      "size": 137442,
+      "compressed_size": 11741,
+      "crc32": "68bea3b4"
+    },
+    {
+      "name": "Data/NN40.csv",
+      "size": 160358,
+      "compressed_size": 13100,
+      "crc32": "920954c8"
+    },
+    {
+      "name": "Data/NN42.csv",
+      "size": 148548,
+      "compressed_size": 11579,
+      "crc32": "c52389b2"
+    },
+    {
+      "name": "Data/NN44.csv",
+      "size": 91105,
+      "compressed_size": 8171,
+      "crc32": "3b8597d8"
+    },
+    {
+      "name": "Data/NN46.csv",
+      "size": 90004,
+      "compressed_size": 8010,
+      "crc32": "6259c232"
+    },
+    {
+      "name": "Data/NN48.csv",
+      "size": 104313,
+      "compressed_size": 9340,
+      "crc32": "0d702516"
+    },
+    {
+      "name": "Data/NN60.csv",
+      "size": 545795,
+      "compressed_size": 33587,
+      "crc32": "faad7628"
+    },
+    {
+      "name": "Data/NN62.csv",
+      "size": 206096,
+      "compressed_size": 14797,
+      "crc32": "4f834c96"
+    },
+    {
+      "name": "Data/NN64.csv",
+      "size": 158499,
+      "compressed_size": 12124,
+      "crc32": "aae3a503"
+    },
+    {
+      "name": "Data/NN66.csv",
+      "size": 60047,
+      "compressed_size": 5664,
+      "crc32": "9301c399"
+    },
+    {
+      "name": "Data/NN68.csv",
+      "size": 178598,
+      "compressed_size": 14477,
+      "crc32": "78f6bec2"
+    },
+    {
+      "name": "Data/NN80.csv",
+      "size": 479280,
+      "compressed_size": 30338,
+      "crc32": "40a14383"
+    },
+    {
+      "name": "Data/NN82.csv",
+      "size": 417079,
+      "compressed_size": 25330,
+      "crc32": "00aad112"
+    },
+    {
+      "name": "Data/NN84.csv",
+      "size": 384725,
+      "compressed_size": 24885,
+      "crc32": "befb9e1c"
+    },
+    {
+      "name": "Data/NN86.csv",
+      "size": 150617,
+      "compressed_size": 12007,
+      "crc32": "ec930fe8"
+    },
+    {
+      "name": "Data/NN88.csv",
+      "size": 82811,
+      "compressed_size": 7456,
+      "crc32": "2926867d"
+    },
+    {
+      "name": "Data/NO00.csv",
+      "size": 766118,
+      "compressed_size": 48111,
+      "crc32": "678520ff"
+    },
+    {
+      "name": "Data/NO02.csv",
+      "size": 1914113,
+      "compressed_size": 107324,
+      "crc32": "09e37405"
+    },
+    {
+      "name": "Data/NO04.csv",
+      "size": 597835,
+      "compressed_size": 36037,
+      "crc32": "7c533e43"
+    },
+    {
+      "name": "Data/NO06.csv",
+      "size": 115658,
+      "compressed_size": 9927,
+      "crc32": "6100b88e"
+    },
+    {
+      "name": "Data/NO08.csv",
+      "size": 113240,
+      "compressed_size": 9192,
+      "crc32": "7cc9db2a"
+    },
+    {
+      "name": "Data/NO20.csv",
+      "size": 2478054,
+      "compressed_size": 145287,
+      "crc32": "4f67755a"
+    },
+    {
+      "name": "Data/NO22.csv",
+      "size": 2451978,
+      "compressed_size": 136453,
+      "crc32": "288f5834"
+    },
+    {
+      "name": "Data/NO24.csv",
+      "size": 687859,
+      "compressed_size": 41518,
+      "crc32": "50f8409f"
+    },
+    {
+      "name": "Data/NO26.csv",
+      "size": 128586,
+      "compressed_size": 10941,
+      "crc32": "386df8c9"
+    },
+    {
+      "name": "Data/NO28.csv",
+      "size": 189440,
+      "compressed_size": 13636,
+      "crc32": "b2f873fa"
+    },
+    {
+      "name": "Data/NO40.csv",
+      "size": 1123684,
+      "compressed_size": 68374,
+      "crc32": "2585515f"
+    },
+    {
+      "name": "Data/NO42.csv",
+      "size": 3066809,
+      "compressed_size": 166235,
+      "crc32": "8e635f9f"
+    },
+    {
+      "name": "Data/NO44.csv",
+      "size": 769450,
+      "compressed_size": 45333,
+      "crc32": "c4f2b865"
+    },
+    {
+      "name": "Data/NO46.csv",
+      "size": 267723,
+      "compressed_size": 17790,
+      "crc32": "b46e405d"
+    },
+    {
+      "name": "Data/NO48.csv",
+      "size": 231291,
+      "compressed_size": 15892,
+      "crc32": "03b15008"
+    },
+    {
+      "name": "Data/NO60.csv",
+      "size": 103829,
+      "compressed_size": 6609,
+      "crc32": "0fb27715"
+    },
+    {
+      "name": "Data/NO62.csv",
+      "size": 8109,
+      "compressed_size": 1016,
+      "crc32": "3dbfc6b1"
+    },
+    {
+      "name": "Data/NO64.csv",
+      "size": 1225037,
+      "compressed_size": 68063,
+      "crc32": "e6ff6a18"
+    },
+    {
+      "name": "Data/NO66.csv",
+      "size": 605493,
+      "compressed_size": 38884,
+      "crc32": "d1b95daa"
+    },
+    {
+      "name": "Data/NO68.csv",
+      "size": 552871,
+      "compressed_size": 35673,
+      "crc32": "dcaed4e1"
+    },
+    {
+      "name": "Data/NO86.csv",
+      "size": 186667,
+      "compressed_size": 12091,
+      "crc32": "90a96077"
+    },
+    {
+      "name": "Data/NO88.csv",
+      "size": 829075,
+      "compressed_size": 50193,
+      "crc32": "cc16f434"
+    },
+    {
+      "name": "Data/NR04.csv",
+      "size": 117083,
+      "compressed_size": 9518,
+      "crc32": "c63afe65"
+    },
+    {
+      "name": "Data/NR06.csv",
+      "size": 23404,
+      "compressed_size": 2145,
+      "crc32": "3733c4a7"
+    },
+    {
+      "name": "Data/NR22.csv",
+      "size": 1536,
+      "compressed_size": 335,
+      "crc32": "d109c282"
+    },
+    {
+      "name": "Data/NR24.csv",
+      "size": 419187,
+      "compressed_size": 32849,
+      "crc32": "484aa541"
+    },
+    {
+      "name": "Data/NR26.csv",
+      "size": 256971,
+      "compressed_size": 21795,
+      "crc32": "e202affc"
+    },
+    {
+      "name": "Data/NR28.csv",
+      "size": 103353,
+      "compressed_size": 9135,
+      "crc32": "6d4bdac4"
+    },
+    {
+      "name": "Data/NR40.csv",
+      "size": 8123,
+      "compressed_size": 969,
+      "crc32": "c6dc398f"
+    },
+    {
+      "name": "Data/NR44.csv",
+      "size": 127010,
+      "compressed_size": 10868,
+      "crc32": "15ee465c"
+    },
+    {
+      "name": "Data/NR46.csv",
+      "size": 243997,
+      "compressed_size": 20697,
+      "crc32": "f66c7a4b"
+    },
+    {
+      "name": "Data/NR48.csv",
+      "size": 105172,
+      "compressed_size": 9493,
+      "crc32": "ca6d2281"
+    },
+    {
+      "name": "Data/NR60.csv",
+      "size": 115057,
+      "compressed_size": 9148,
+      "crc32": "6a967dc3"
+    },
+    {
+      "name": "Data/NR62.csv",
+      "size": 235185,
+      "compressed_size": 15214,
+      "crc32": "1774d06c"
+    },
+    {
+      "name": "Data/NR64.csv",
+      "size": 220398,
+      "compressed_size": 18285,
+      "crc32": "9a5f72f4"
+    },
+    {
+      "name": "Data/NR66.csv",
+      "size": 167290,
+      "compressed_size": 14181,
+      "crc32": "2d328ecc"
+    },
+    {
+      "name": "Data/NR68.csv",
+      "size": 218230,
+      "compressed_size": 18759,
+      "crc32": "c89cd862"
+    },
+    {
+      "name": "Data/NR82.csv",
+      "size": 145900,
+      "compressed_size": 11926,
+      "crc32": "14b9d7e3"
+    },
+    {
+      "name": "Data/NR84.csv",
+      "size": 126672,
+      "compressed_size": 11317,
+      "crc32": "f651c226"
+    },
+    {
+      "name": "Data/NR86.csv",
+      "size": 259576,
+      "compressed_size": 19986,
+      "crc32": "9117d3ce"
+    },
+    {
+      "name": "Data/NR88.csv",
+      "size": 326470,
+      "compressed_size": 21663,
+      "crc32": "ed4eee7f"
+    },
+    {
+      "name": "Data/NS00.csv",
+      "size": 9315,
+      "compressed_size": 1036,
+      "crc32": "6e702fe9"
+    },
+    {
+      "name": "Data/NS02.csv",
+      "size": 162461,
+      "compressed_size": 10826,
+      "crc32": "cc04c25a"
+    },
+    {
+      "name": "Data/NS04.csv",
+      "size": 229709,
+      "compressed_size": 17004,
+      "crc32": "f8dfdccc"
+    },
+    {
+      "name": "Data/NS06.csv",
+      "size": 840506,
+      "compressed_size": 49181,
+      "crc32": "2ff22a11"
+    },
+    {
+      "name": "Data/NS08.csv",
+      "size": 192490,
+      "compressed_size": 15114,
+      "crc32": "53cb9e3e"
+    },
+    {
+      "name": "Data/NS20.csv",
+      "size": 941776,
+      "compressed_size": 58484,
+      "crc32": "a7fbe84c"
+    },
+    {
+      "name": "Data/NS22.csv",
+      "size": 2693278,
+      "compressed_size": 147133,
+      "crc32": "c1ae054f"
+    },
+    {
+      "name": "Data/NS24.csv",
+      "size": 2951513,
+      "compressed_size": 166243,
+      "crc32": "3f492519"
+    },
+    {
+      "name": "Data/NS26.csv",
+      "size": 2960920,
+      "compressed_size": 168407,
+      "crc32": "9b694716"
+    },
+    {
+      "name": "Data/NS28.csv",
+      "size": 1197407,
+      "compressed_size": 68540,
+      "crc32": "d57743ab"
+    },
+    {
+      "name": "Data/NS40.csv",
+      "size": 592041,
+      "compressed_size": 37126,
+      "crc32": "51dcd198"
+    },
+    {
+      "name": "Data/NS42.csv",
+      "size": 2518797,
+      "compressed_size": 141692,
+      "crc32": "62bacb0c"
+    },
+    {
+      "name": "Data/NS44.csv",
+      "size": 3492042,
+      "compressed_size": 200702,
+      "crc32": "75bb757d"
+    },
+    {
+      "name": "Data/NS46.csv",
+      "size": 14399025,
+      "compressed_size": 783426,
+      "crc32": "0afaa98a"
+    },
+    {
+      "name": "Data/NS48.csv",
+      "size": 456575,
+      "compressed_size": 30317,
+      "crc32": "f10c0c93"
+    },
+    {
+      "name": "Data/NS60.csv",
+      "size": 436524,
+      "compressed_size": 28808,
+      "crc32": "93ded996"
+    },
+    {
+      "name": "Data/NS62.csv",
+      "size": 180290,
+      "compressed_size": 13205,
+      "crc32": "e678fc1e"
+    },
+    {
+      "name": "Data/NS64.csv",
+      "size": 7392844,
+      "compressed_size": 425660,
+      "crc32": "dc39559a"
+    },
+    {
+      "name": "Data/NS66.csv",
+      "size": 11940122,
+      "compressed_size": 693750,
+      "crc32": "c9e3d6c2"
+    },
+    {
+      "name": "Data/NS68.csv",
+      "size": 1084536,
+      "compressed_size": 62449,
+      "crc32": "8295b2db"
+    },
+    {
+      "name": "Data/NS80.csv",
+      "size": 300940,
+      "compressed_size": 22762,
+      "crc32": "579ff73e"
+    },
+    {
+      "name": "Data/NS82.csv",
+      "size": 487877,
+      "compressed_size": 31918,
+      "crc32": "bb66122d"
+    },
+    {
+      "name": "Data/NS84.csv",
+      "size": 2155019,
+      "compressed_size": 134241,
+      "crc32": "12058791"
+    },
+    {
+      "name": "Data/NS86.csv",
+      "size": 3381480,
+      "compressed_size": 206572,
+      "crc32": "8a36ce52"
+    },
+    {
+      "name": "Data/NS88.csv",
+      "size": 4380703,
+      "compressed_size": 261211,
+      "crc32": "908f883d"
+    },
+    {
+      "name": "Data/NT00.csv",
+      "size": 351410,
+      "compressed_size": 23514,
+      "crc32": "b424ff81"
+    },
+    {
+      "name": "Data/NT02.csv",
+      "size": 365500,
+      "compressed_size": 25526,
+      "crc32": "2ddf932d"
+    },
+    {
+      "name": "Data/NT04.csv",
+      "size": 307222,
+      "compressed_size": 22260,
+      "crc32": "8e455c38"
+    },
+    {
+      "name": "Data/NT06.csv",
+      "size": 4350227,
+      "compressed_size": 248954,
+      "crc32": "aeaa335a"
+    },
+    {
+      "name": "Data/NT08.csv",
+      "size": 3502293,
+      "compressed_size": 212701,
+      "crc32": "dc43c9a6"
+    },
+    {
+      "name": "Data/NT20.csv",
+      "size": 185996,
+      "compressed_size": 14769,
+      "crc32": "034d1939"
+    },
+    {
+      "name": "Data/NT22.csv",
+      "size": 470737,
+      "compressed_size": 31372,
+      "crc32": "c6441818"
+    },
+    {
+      "name": "Data/NT24.csv",
+      "size": 484101,
+      "compressed_size": 31614,
+      "crc32": "750c022a"
+    },
+    {
+      "name": "Data/NT26.csv",
+      "size": 12033146,
+      "compressed_size": 651703,
+      "crc32": "be9bd77c"
+    },
+    {
+      "name": "Data/NT28.csv",
+      "size": 2239752,
+      "compressed_size": 126918,
+      "crc32": "5a61a6b3"
+    },
+    {
+      "name": "Data/NT40.csv",
+      "size": 774194,
+      "compressed_size": 47328,
+      "crc32": "2fbdfb22"
+    },
+    {
+      "name": "Data/NT42.csv",
+      "size": 1455259,
+      "compressed_size": 86711,
+      "crc32": "b7f30738"
+    },
+    {
+      "name": "Data/NT44.csv",
+      "size": 296586,
+      "compressed_size": 20625,
+      "crc32": "c1d047aa"
+    },
+    {
+      "name": "Data/NT46.csv",
+      "size": 1377049,
+      "compressed_size": 80584,
+      "crc32": "aa0edb35"
+    },
+    {
+      "name": "Data/NT48.csv",
+      "size": 530122,
+      "compressed_size": 31323,
+      "crc32": "dc2fa911"
+    },
+    {
+      "name": "Data/NT60.csv",
+      "size": 270660,
+      "compressed_size": 20839,
+      "crc32": "95d6a7d7"
+    },
+    {
+      "name": "Data/NT62.csv",
+      "size": 778401,
+      "compressed_size": 50622,
+      "crc32": "769b2586"
+    },
+    {
+      "name": "Data/NT64.csv",
+      "size": 404008,
+      "compressed_size": 27299,
+      "crc32": "7d9717e4"
+    },
+    {
+      "name": "Data/NT66.csv",
+      "size": 590074,
+      "compressed_size": 38939,
+      "crc32": "518373a9"
+    },
+    {
+      "name": "Data/NT68.csv",
+      "size": 42966,
+      "compressed_size": 3847,
+      "crc32": "ef7e336b"
+    },
+    {
+      "name": "Data/NT80.csv",
+      "size": 247117,
+      "compressed_size": 19170,
+      "crc32": "5539ed98"
+    },
+    {
+      "name": "Data/NT82.csv",
+      "size": 464309,
+      "compressed_size": 31349,
+      "crc32": "5409e6b6"
+    },
+    {
+      "name": "Data/NT84.csv",
+      "size": 693673,
+      "compressed_size": 42940,
+      "crc32": "6f8a6c8c"
+    },
+    {
+      "name": "Data/NT86.csv",
+      "size": 407409,
+      "compressed_size": 27036,
+      "crc32": "6fd8fb13"
+    },
+    {
+      "name": "Data/NU00.csv",
+      "size": 918500,
+      "compressed_size": 54779,
+      "crc32": "d920753d"
+    },
+    {
+      "name": "Data/NU02.csv",
+      "size": 497974,
+      "compressed_size": 34733,
+      "crc32": "070d2a34"
+    },
+    {
+      "name": "Data/NU04.csv",
+      "size": 177619,
+      "compressed_size": 12125,
+      "crc32": "c52d36ef"
+    },
+    {
+      "name": "Data/NU20.csv",
+      "size": 654016,
+      "compressed_size": 37631,
+      "crc32": "43baeb21"
+    },
+    {
+      "name": "Data/NU22.csv",
+      "size": 284074,
+      "compressed_size": 17920,
+      "crc32": "0aa15efb"
+    },
+    {
+      "name": "Data/NW66.csv",
+      "size": 505,
+      "compressed_size": 238,
+      "crc32": "cbf87e96"
+    },
+    {
+      "name": "Data/NW84.csv",
+      "size": 51517,
+      "compressed_size": 4213,
+      "crc32": "1aaaf2e4"
+    },
+    {
+      "name": "Data/NW86.csv",
+      "size": 86619,
+      "compressed_size": 6869,
+      "crc32": "98c57220"
+    },
+    {
+      "name": "Data/NX02.csv",
+      "size": 147747,
+      "compressed_size": 11392,
+      "crc32": "48e5abfb"
+    },
+    {
+      "name": "Data/NX04.csv",
+      "size": 446680,
+      "compressed_size": 30446,
+      "crc32": "65d48778"
+    },
+    {
+      "name": "Data/NX06.csv",
+      "size": 571657,
+      "compressed_size": 34622,
+      "crc32": "c8461095"
+    },
+    {
+      "name": "Data/NX08.csv",
+      "size": 310639,
+      "compressed_size": 19651,
+      "crc32": "7143f316"
+    },
+    {
+      "name": "Data/NX22.csv",
+      "size": 11936,
+      "compressed_size": 1292,
+      "crc32": "7a22a881"
+    },
+    {
+      "name": "Data/NX24.csv",
+      "size": 297552,
+      "compressed_size": 21135,
+      "crc32": "570d52a3"
+    },
+    {
+      "name": "Data/NX26.csv",
+      "size": 243912,
+      "compressed_size": 18172,
+      "crc32": "b1fa4d11"
+    },
+    {
+      "name": "Data/NX28.csv",
+      "size": 162372,
+      "compressed_size": 12692,
+      "crc32": "e7c79467"
+    },
+    {
+      "name": "Data/NX42.csv",
+      "size": 88723,
+      "compressed_size": 6615,
+      "crc32": "2dec0a05"
+    },
+    {
+      "name": "Data/NX44.csv",
+      "size": 452685,
+      "compressed_size": 30642,
+      "crc32": "8d24f6e4"
+    },
+    {
+      "name": "Data/NX46.csv",
+      "size": 332126,
+      "compressed_size": 21551,
+      "crc32": "a9d342b0"
+    },
+    {
+      "name": "Data/NX48.csv",
+      "size": 135760,
+      "compressed_size": 11320,
+      "crc32": "f73bdcb8"
+    },
+    {
+      "name": "Data/NX64.csv",
+      "size": 552769,
+      "compressed_size": 37019,
+      "crc32": "6393efbf"
+    },
+    {
+      "name": "Data/NX66.csv",
+      "size": 607879,
+      "compressed_size": 40305,
+      "crc32": "4e1ecbda"
+    },
+    {
+      "name": "Data/NX68.csv",
+      "size": 259389,
+      "compressed_size": 19403,
+      "crc32": "a31ce63d"
+    },
+    {
+      "name": "Data/NX80.csv",
+      "size": 843702,
+      "compressed_size": 43236,
+      "crc32": "08d4fbf6"
+    },
+    {
+      "name": "Data/NX82.csv",
+      "size": 477901,
+      "compressed_size": 23788,
+      "crc32": "0dc33050"
+    },
+    {
+      "name": "Data/NX84.csv",
+      "size": 197499,
+      "compressed_size": 14740,
+      "crc32": "a6921f5e"
+    },
+    {
+      "name": "Data/NX86.csv",
+      "size": 1784523,
+      "compressed_size": 99105,
+      "crc32": "9d61c5fc"
+    },
+    {
+      "name": "Data/NX88.csv",
+      "size": 537381,
+      "compressed_size": 36415,
+      "crc32": "f4110668"
+    },
+    {
+      "name": "Data/NY00.csv",
+      "size": 1014909,
+      "compressed_size": 62358,
+      "crc32": "9afbcde6"
+    },
+    {
+      "name": "Data/NY02.csv",
+      "size": 1896068,
+      "compressed_size": 112058,
+      "crc32": "7a3a5f76"
+    },
+    {
+      "name": "Data/NY04.csv",
+      "size": 419492,
+      "compressed_size": 25359,
+      "crc32": "bb57a80c"
+    },
+    {
+      "name": "Data/NY06.csv",
+      "size": 611900,
+      "compressed_size": 38014,
+      "crc32": "e09eb1ca"
+    },
+    {
+      "name": "Data/NY08.csv",
+      "size": 619045,
+      "compressed_size": 40703,
+      "crc32": "03e5b779"
+    },
+    {
+      "name": "Data/NY20.csv",
+      "size": 641941,
+      "compressed_size": 44751,
+      "crc32": "2847f8d4"
+    },
+    {
+      "name": "Data/NY22.csv",
+      "size": 598938,
+      "compressed_size": 38095,
+      "crc32": "c87b40b8"
+    },
+    {
+      "name": "Data/NY24.csv",
+      "size": 1641654,
+      "compressed_size": 93074,
+      "crc32": "baafb729"
+    },
+    {
+      "name": "Data/NY26.csv",
+      "size": 686188,
+      "compressed_size": 43193,
+      "crc32": "2923bda4"
+    },
+    {
+      "name": "Data/NY28.csv",
+      "size": 333203,
+      "compressed_size": 23174,
+      "crc32": "eadf8c03"
+    },
+    {
+      "name": "Data/NY40.csv",
+      "size": 380276,
+      "compressed_size": 27878,
+      "crc32": "934c1341"
+    },
+    {
+      "name": "Data/NY42.csv",
+      "size": 1317499,
+      "compressed_size": 79309,
+      "crc32": "fe4bb118"
+    },
+    {
+      "name": "Data/NY44.csv",
+      "size": 1670610,
+      "compressed_size": 98606,
+      "crc32": "8ff96e33"
+    },
+    {
+      "name": "Data/NY46.csv",
+      "size": 513739,
+      "compressed_size": 33172,
+      "crc32": "b0ce344e"
+    },
+    {
+      "name": "Data/NY48.csv",
+      "size": 209544,
+      "compressed_size": 15760,
+      "crc32": "6cf6d0a7"
+    },
+    {
+      "name": "Data/NY60.csv",
+      "size": 616638,
+      "compressed_size": 42721,
+      "crc32": "ce8508f6"
+    },
+    {
+      "name": "Data/NY62.csv",
+      "size": 420107,
+      "compressed_size": 27837,
+      "crc32": "884e819a"
+    },
+    {
+      "name": "Data/NY64.csv",
+      "size": 352395,
+      "compressed_size": 24933,
+      "crc32": "f2e99cad"
+    },
+    {
+      "name": "Data/NY66.csv",
+      "size": 492707,
+      "compressed_size": 32175,
+      "crc32": "c2b9ba07"
+    },
+    {
+      "name": "Data/NY68.csv",
+      "size": 172673,
+      "compressed_size": 13286,
+      "crc32": "75623f0b"
+    },
+    {
+      "name": "Data/NY80.csv",
+      "size": 272202,
+      "compressed_size": 21384,
+      "crc32": "cd8af271"
+    },
+    {
+      "name": "Data/NY82.csv",
+      "size": 550170,
+      "compressed_size": 36932,
+      "crc32": "d75d0a50"
+    },
+    {
+      "name": "Data/NY84.csv",
+      "size": 522517,
+      "compressed_size": 37084,
+      "crc32": "886548f1"
+    },
+    {
+      "name": "Data/NY86.csv",
+      "size": 1213742,
+      "compressed_size": 71896,
+      "crc32": "192b309b"
+    },
+    {
+      "name": "Data/NY88.csv",
+      "size": 325108,
+      "compressed_size": 21948,
+      "crc32": "d88d45a9"
+    },
+    {
+      "name": "Data/NZ00.csv",
+      "size": 1252759,
+      "compressed_size": 78918,
+      "crc32": "6401e643"
+    },
+    {
+      "name": "Data/NZ02.csv",
+      "size": 1682069,
+      "compressed_size": 104658,
+      "crc32": "87c6638e"
+    },
+    {
+      "name": "Data/NZ04.csv",
+      "size": 3055024,
+      "compressed_size": 185687,
+      "crc32": "641c0ded"
+    },
+    {
+      "name": "Data/NZ06.csv",
+      "size": 3466309,
+      "compressed_size": 200864,
+      "crc32": "0d301a3a"
+    },
+    {
+      "name": "Data/NZ08.csv",
+      "size": 743704,
+      "compressed_size": 45910,
+      "crc32": "86c8fb3e"
+    },
+    {
+      "name": "Data/NZ20.csv",
+      "size": 3242371,
+      "compressed_size": 181154,
+      "crc32": "b7b9f912"
+    },
+    {
+      "name": "Data/NZ22.csv",
+      "size": 4219057,
+      "compressed_size": 254562,
+      "crc32": "a4e0069b"
+    },
+    {
+      "name": "Data/NZ24.csv",
+      "size": 10447722,
+      "compressed_size": 624895,
+      "crc32": "2e8142ad"
+    },
+    {
+      "name": "Data/NZ26.csv",
+      "size": 16600548,
+      "compressed_size": 926666,
+      "crc32": "5e5c01b9"
+    },
+    {
+      "name": "Data/NZ28.csv",
+      "size": 3070981,
+      "compressed_size": 166888,
+      "crc32": "8b75c7ec"
+    },
+    {
+      "name": "Data/NZ40.csv",
+      "size": 7764888,
+      "compressed_size": 433082,
+      "crc32": "5f36a29e"
+    },
+    {
+      "name": "Data/NZ42.csv",
+      "size": 5923230,
+      "compressed_size": 328826,
+      "crc32": "bd93250c"
+    },
+    {
+      "name": "Data/NZ44.csv",
+      "size": 2178272,
+      "compressed_size": 113934,
+      "crc32": "c715b5f4"
+    },
+    {
+      "name": "Data/NZ46.csv",
+      "size": 188763,
+      "compressed_size": 10344,
+      "crc32": "7a3c6539"
+    },
+    {
+      "name": "Data/NZ60.csv",
+      "size": 1658829,
+      "compressed_size": 104251,
+      "crc32": "4fb3d018"
+    },
+    {
+      "name": "Data/NZ62.csv",
+      "size": 1159924,
+      "compressed_size": 59188,
+      "crc32": "0c99ac70"
+    },
+    {
+      "name": "Data/NZ80.csv",
+      "size": 1128137,
+      "compressed_size": 70364,
+      "crc32": "a4460b26"
+    },
+    {
+      "name": "Data/OV44.csv",
+      "size": 514,
+      "compressed_size": 240,
+      "crc32": "f0f905fa"
+    },
+    {
+      "name": "Data/SC44.csv",
+      "size": 506,
+      "compressed_size": 239,
+      "crc32": "49cb95c6"
+    },
+    {
+      "name": "Data/SD06.csv",
+      "size": 819812,
+      "compressed_size": 42040,
+      "crc32": "611b8ac8"
+    },
+    {
+      "name": "Data/SD08.csv",
+      "size": 422407,
+      "compressed_size": 29139,
+      "crc32": "8dc78985"
+    },
+    {
+      "name": "Data/SD20.csv",
+      "size": 3845592,
+      "compressed_size": 213372,
+      "crc32": "7ca12cd1"
+    },
+    {
+      "name": "Data/SD22.csv",
+      "size": 5075052,
+      "compressed_size": 257957,
+      "crc32": "b86bbf3e"
+    },
+    {
+      "name": "Data/SD24.csv",
+      "size": 2793217,
+      "compressed_size": 138488,
+      "crc32": "1b4fb73b"
+    },
+    {
+      "name": "Data/SD26.csv",
+      "size": 2201192,
+      "compressed_size": 124110,
+      "crc32": "7deb3d27"
+    },
+    {
+      "name": "Data/SD28.csv",
+      "size": 1078080,
+      "compressed_size": 76584,
+      "crc32": "98b6c460"
+    },
+    {
+      "name": "Data/SD40.csv",
+      "size": 8898333,
+      "compressed_size": 519318,
+      "crc32": "8ca492ed"
+    },
+    {
+      "name": "Data/SD42.csv",
+      "size": 9800595,
+      "compressed_size": 530486,
+      "crc32": "62eff77c"
+    },
+    {
+      "name": "Data/SD44.csv",
+      "size": 1865067,
+      "compressed_size": 108553,
+      "crc32": "fac60575"
+    },
+    {
+      "name": "Data/SD46.csv",
+      "size": 4738472,
+      "compressed_size": 248928,
+      "crc32": "01e2a8da"
+    },
+    {
+      "name": "Data/SD48.csv",
+      "size": 2120217,
+      "compressed_size": 129621,
+      "crc32": "455f3f42"
+    },
+    {
+      "name": "Data/SD60.csv",
+      "size": 15961916,
+      "compressed_size": 972322,
+      "crc32": "35966ebe"
+    },
+    {
+      "name": "Data/SD62.csv",
+      "size": 8693128,
+      "compressed_size": 489894,
+      "crc32": "8b9a4f51"
+    },
+    {
+      "name": "Data/SD64.csv",
+      "size": 1368674,
+      "compressed_size": 76649,
+      "crc32": "00a32437"
+    },
+    {
+      "name": "Data/SD66.csv",
+      "size": 985514,
+      "compressed_size": 64091,
+      "crc32": "42eb3a2f"
+    },
+    {
+      "name": "Data/SD68.csv",
+      "size": 561220,
+      "compressed_size": 41034,
+      "crc32": "6af6599b"
+    },
+    {
+      "name": "Data/SD80.csv",
+      "size": 18554213,
+      "compressed_size": 1100663,
+      "crc32": "b6e07458"
+    },
+    {
+      "name": "Data/SD82.csv",
+      "size": 7869718,
+      "compressed_size": 416820,
+      "crc32": "7413fb77"
+    },
+    {
+      "name": "Data/SD84.csv",
+      "size": 3079294,
+      "compressed_size": 181202,
+      "crc32": "7fa58696"
+    },
+    {
+      "name": "Data/SD86.csv",
+      "size": 700545,
+      "compressed_size": 47077,
+      "crc32": "36cd14fe"
+    },
+    {
+      "name": "Data/SD88.csv",
+      "size": 485835,
+      "compressed_size": 35459,
+      "crc32": "177c2f53"
+    },
+    {
+      "name": "Data/SE00.csv",
+      "size": 6811397,
+      "compressed_size": 418180,
+      "crc32": "67ac14b2"
+    },
+    {
+      "name": "Data/SE02.csv",
+      "size": 18074927,
+      "compressed_size": 1052945,
+      "crc32": "09a28166"
+    },
+    {
+      "name": "Data/SE04.csv",
+      "size": 4920823,
+      "compressed_size": 290221,
+      "crc32": "171ad1cc"
+    },
+    {
+      "name": "Data/SE06.csv",
+      "size": 634812,
+      "compressed_size": 43952,
+      "crc32": "1c933575"
+    },
+    {
+      "name": "Data/SE08.csv",
+      "size": 1169816,
+      "compressed_size": 77930,
+      "crc32": "fd2ab449"
+    },
+    {
+      "name": "Data/SE20.csv",
+      "size": 9000069,
+      "compressed_size": 559693,
+      "crc32": "579387c5"
+    },
+    {
+      "name": "Data/SE22.csv",
+      "size": 22591902,
+      "compressed_size": 1274159,
+      "crc32": "d8b22662"
+    },
+    {
+      "name": "Data/SE24.csv",
+      "size": 5096388,
+      "compressed_size": 307346,
+      "crc32": "7a29ed59"
+    },
+    {
+      "name": "Data/SE26.csv",
+      "size": 1878086,
+      "compressed_size": 122145,
+      "crc32": "d411442b"
+    },
+    {
+      "name": "Data/SE28.csv",
+      "size": 1995230,
+      "compressed_size": 122152,
+      "crc32": "5b947715"
+    },
+    {
+      "name": "Data/SE40.csv",
+      "size": 7210960,
+      "compressed_size": 432589,
+      "crc32": "debd236c"
+    },
+    {
+      "name": "Data/SE42.csv",
+      "size": 5220087,
+      "compressed_size": 316267,
+      "crc32": "8b734822"
+    },
+    {
+      "name": "Data/SE44.csv",
+      "size": 3875777,
+      "compressed_size": 236399,
+      "crc32": "531af675"
+    },
+    {
+      "name": "Data/SE46.csv",
+      "size": 1228679,
+      "compressed_size": 81664,
+      "crc32": "148c7351"
+    },
+    {
+      "name": "Data/SE48.csv",
+      "size": 967230,
+      "compressed_size": 63098,
+      "crc32": "3d0938b2"
+    },
+    {
+      "name": "Data/SE60.csv",
+      "size": 3201310,
+      "compressed_size": 188213,
+      "crc32": "7cfa847f"
+    },
+    {
+      "name": "Data/SE62.csv",
+      "size": 2718641,
+      "compressed_size": 167106,
+      "crc32": "da614f03"
+    },
+    {
+      "name": "Data/SE64.csv",
+      "size": 3572141,
+      "compressed_size": 213446,
+      "crc32": "4eab8ba1"
+    },
+    {
+      "name": "Data/SE66.csv",
+      "size": 1310272,
+      "compressed_size": 83618,
+      "crc32": "a3282bd5"
+    },
+    {
+      "name": "Data/SE68.csv",
+      "size": 913186,
+      "compressed_size": 60575,
+      "crc32": "d7ffb811"
+    },
+    {
+      "name": "Data/SE80.csv",
+      "size": 3087769,
+      "compressed_size": 172756,
+      "crc32": "9f6fbff1"
+    },
+    {
+      "name": "Data/SE82.csv",
+      "size": 1765625,
+      "compressed_size": 111292,
+      "crc32": "4a0a6219"
+    },
+    {
+      "name": "Data/SE84.csv",
+      "size": 1251583,
+      "compressed_size": 78469,
+      "crc32": "f171e125"
+    },
+    {
+      "name": "Data/SE86.csv",
+      "size": 582074,
+      "compressed_size": 41220,
+      "crc32": "2f9251e0"
+    },
+    {
+      "name": "Data/SE88.csv",
+      "size": 773834,
+      "compressed_size": 53211,
+      "crc32": "58b4acfb"
+    },
+    {
+      "name": "Data/SH02.csv",
+      "size": 75964,
+      "compressed_size": 6377,
+      "crc32": "0882a476"
+    },
+    {
+      "name": "Data/SH22.csv",
+      "size": 501762,
+      "compressed_size": 32151,
+      "crc32": "353aa4fc"
+    },
+    {
+      "name": "Data/SH24.csv",
+      "size": 170959,
+      "compressed_size": 11184,
+      "crc32": "0a0963f6"
+    },
+    {
+      "name": "Data/SH26.csv",
+      "size": 482541,
+      "compressed_size": 30716,
+      "crc32": "f1e6b38d"
+    },
+    {
+      "name": "Data/SH28.csv",
+      "size": 705877,
+      "compressed_size": 40857,
+      "crc32": "d7bb42c7"
+    },
+    {
+      "name": "Data/SH40.csv",
+      "size": 160790,
+      "compressed_size": 9211,
+      "crc32": "2f87ff41"
+    },
+    {
+      "name": "Data/SH42.csv",
+      "size": 516768,
+      "compressed_size": 32141,
+      "crc32": "d60184e7"
+    },
+    {
+      "name": "Data/SH44.csv",
+      "size": 578400,
+      "compressed_size": 38258,
+      "crc32": "b1afb0c5"
+    },
+    {
+      "name": "Data/SH46.csv",
+      "size": 2120605,
+      "compressed_size": 133861,
+      "crc32": "0311441b"
+    },
+    {
+      "name": "Data/SH48.csv",
+      "size": 481210,
+      "compressed_size": 30399,
+      "crc32": "75e1704c"
+    },
+    {
+      "name": "Data/SH60.csv",
+      "size": 751729,
+      "compressed_size": 48371,
+      "crc32": "54b20f28"
+    },
+    {
+      "name": "Data/SH62.csv",
+      "size": 320085,
+      "compressed_size": 21618,
+      "crc32": "ec606db4"
+    },
+    {
+      "name": "Data/SH64.csv",
+      "size": 511543,
+      "compressed_size": 33500,
+      "crc32": "385f2758"
+    },
+    {
+      "name": "Data/SH66.csv",
+      "size": 1327803,
+      "compressed_size": 82395,
+      "crc32": "1db2cb8e"
+    },
+    {
+      "name": "Data/SH68.csv",
+      "size": 517083,
+      "compressed_size": 28215,
+      "crc32": "c4c3ca80"
+    },
+    {
+      "name": "Data/SH80.csv",
+      "size": 217384,
+      "compressed_size": 16695,
+      "crc32": "16fb5545"
+    },
+    {
+      "name": "Data/SH82.csv",
+      "size": 288545,
+      "compressed_size": 21062,
+      "crc32": "59f0de8a"
+    },
+    {
+      "name": "Data/SH84.csv",
+      "size": 211742,
+      "compressed_size": 15789,
+      "crc32": "e134f377"
+    },
+    {
+      "name": "Data/SH86.csv",
+      "size": 1825126,
+      "compressed_size": 112646,
+      "crc32": "6c3461cc"
+    },
+    {
+      "name": "Data/SH88.csv",
+      "size": 411597,
+      "compressed_size": 23546,
+      "crc32": "699a01a6"
+    },
+    {
+      "name": "Data/SJ00.csv",
+      "size": 484458,
+      "compressed_size": 33229,
+      "crc32": "83daffcc"
+    },
+    {
+      "name": "Data/SJ02.csv",
+      "size": 294247,
+      "compressed_size": 21217,
+      "crc32": "d9f689e1"
+    },
+    {
+      "name": "Data/SJ04.csv",
+      "size": 641901,
+      "compressed_size": 40903,
+      "crc32": "6270a1c6"
+    },
+    {
+      "name": "Data/SJ06.csv",
+      "size": 1714832,
+      "compressed_size": 109029,
+      "crc32": "847b5842"
+    },
+    {
+      "name": "Data/SJ08.csv",
+      "size": 1383543,
+      "compressed_size": 73607,
+      "crc32": "514f7aa2"
+    },
+    {
+      "name": "Data/SJ20.csv",
+      "size": 1044808,
+      "compressed_size": 70126,
+      "crc32": "fa788b22"
+    },
+    {
+      "name": "Data/SJ22.csv",
+      "size": 1993096,
+      "compressed_size": 121550,
+      "crc32": "1c80f7c5"
+    },
+    {
+      "name": "Data/SJ24.csv",
+      "size": 4240914,
+      "compressed_size": 277208,
+      "crc32": "2c2f833c"
+    },
+    {
+      "name": "Data/SJ26.csv",
+      "size": 6424853,
+      "compressed_size": 397510,
+      "crc32": "b633d421"
+    },
+    {
+      "name": "Data/SJ28.csv",
+      "size": 17146597,
+      "compressed_size": 947004,
+      "crc32": "60002ec2"
+    },
+    {
+      "name": "Data/SJ40.csv",
+      "size": 3226300,
+      "compressed_size": 183810,
+      "crc32": "36658aee"
+    },
+    {
+      "name": "Data/SJ42.csv",
+      "size": 1129313,
+      "compressed_size": 75163,
+      "crc32": "38d22f17"
+    },
+    {
+      "name": "Data/SJ44.csv",
+      "size": 1498563,
+      "compressed_size": 102154,
+      "crc32": "eca26eeb"
+    },
+    {
+      "name": "Data/SJ46.csv",
+      "size": 4184650,
+      "compressed_size": 250719,
+      "crc32": "a782439d"
+    },
+    {
+      "name": "Data/SJ48.csv",
+      "size": 14540514,
+      "compressed_size": 832178,
+      "crc32": "6f2629f4"
+    },
+    {
+      "name": "Data/SJ60.csv",
+      "size": 5579468,
+      "compressed_size": 306215,
+      "crc32": "6639bfca"
+    },
+    {
+      "name": "Data/SJ62.csv",
+      "size": 1473589,
+      "compressed_size": 92522,
+      "crc32": "15303258"
+    },
+    {
+      "name": "Data/SJ64.csv",
+      "size": 4191831,
+      "compressed_size": 253454,
+      "crc32": "6120b588"
+    },
+    {
+      "name": "Data/SJ66.csv",
+      "size": 5189644,
+      "compressed_size": 315484,
+      "crc32": "ddef053d"
+    },
+    {
+      "name": "Data/SJ68.csv",
+      "size": 11573304,
+      "compressed_size": 673501,
+      "crc32": "b26fe0ef"
+    },
+    {
+      "name": "Data/SJ80.csv",
+      "size": 6556815,
+      "compressed_size": 362809,
+      "crc32": "8be009d7"
+    },
+    {
+      "name": "Data/SJ82.csv",
+      "size": 4339039,
+      "compressed_size": 235972,
+      "crc32": "1cc31fbe"
+    },
+    {
+      "name": "Data/SJ84.csv",
+      "size": 12315947,
+      "compressed_size": 655161,
+      "crc32": "48d5c0fd"
+    },
+    {
+      "name": "Data/SJ86.csv",
+      "size": 4078066,
+      "compressed_size": 248085,
+      "crc32": "48d91a53"
+    },
+    {
+      "name": "Data/SJ88.csv",
+      "size": 24435376,
+      "compressed_size": 1448871,
+      "crc32": "680b681d"
+    },
+    {
+      "name": "Data/SK00.csv",
+      "size": 7120050,
+      "compressed_size": 403740,
+      "crc32": "a7eced91"
+    },
+    {
+      "name": "Data/SK02.csv",
+      "size": 1917244,
+      "compressed_size": 112122,
+      "crc32": "5e6cd249"
+    },
+    {
+      "name": "Data/SK04.csv",
+      "size": 1796894,
+      "compressed_size": 105142,
+      "crc32": "0833d2f4"
+    },
+    {
+      "name": "Data/SK06.csv",
+      "size": 1604155,
+      "compressed_size": 88844,
+      "crc32": "aaeff39b"
+    },
+    {
+      "name": "Data/SK08.csv",
+      "size": 2612237,
+      "compressed_size": 142670,
+      "crc32": "d1bdccd6"
+    },
+    {
+      "name": "Data/SK20.csv",
+      "size": 4839804,
+      "compressed_size": 266494,
+      "crc32": "fa814867"
+    },
+    {
+      "name": "Data/SK22.csv",
+      "size": 9393237,
+      "compressed_size": 504186,
+      "crc32": "2d92528d"
+    },
+    {
+      "name": "Data/SK24.csv",
+      "size": 3410485,
+      "compressed_size": 207495,
+      "crc32": "a6c3654f"
+    },
+    {
+      "name": "Data/SK26.csv",
+      "size": 5925305,
+      "compressed_size": 325237,
+      "crc32": "6c684d9a"
+    },
+    {
+      "name": "Data/SK28.csv",
+      "size": 10310167,
+      "compressed_size": 582674,
+      "crc32": "feda702b"
+    },
+    {
+      "name": "Data/SK40.csv",
+      "size": 10089483,
+      "compressed_size": 551380,
+      "crc32": "929f1169"
+    },
+    {
+      "name": "Data/SK42.csv",
+      "size": 8862825,
+      "compressed_size": 485876,
+      "crc32": "f86d1f4f"
+    },
+    {
+      "name": "Data/SK44.csv",
+      "size": 14150828,
+      "compressed_size": 780648,
+      "crc32": "af63b495"
+    },
+    {
+      "name": "Data/SK46.csv",
+      "size": 8208029,
+      "compressed_size": 457270,
+      "crc32": "76c3ccaf"
+    },
+    {
+      "name": "Data/SK48.csv",
+      "size": 9845899,
+      "compressed_size": 602826,
+      "crc32": "ddb5684d"
+    },
+    {
+      "name": "Data/SK60.csv",
+      "size": 5023431,
+      "compressed_size": 272502,
+      "crc32": "d60e5475"
+    },
+    {
+      "name": "Data/SK62.csv",
+      "size": 2566191,
+      "compressed_size": 145355,
+      "crc32": "b974728f"
+    },
+    {
+      "name": "Data/SK64.csv",
+      "size": 3749233,
+      "compressed_size": 205923,
+      "crc32": "5d8e96c1"
+    },
+    {
+      "name": "Data/SK66.csv",
+      "size": 2037573,
+      "compressed_size": 114916,
+      "crc32": "e18c43f0"
+    },
+    {
+      "name": "Data/SK68.csv",
+      "size": 3039402,
+      "compressed_size": 177718,
+      "crc32": "7ed79bed"
+    },
+    {
+      "name": "Data/SK80.csv",
+      "size": 1425787,
+      "compressed_size": 91937,
+      "crc32": "003cd405"
+    },
+    {
+      "name": "Data/SK82.csv",
+      "size": 2370399,
+      "compressed_size": 126363,
+      "crc32": "3d4c3772"
+    },
+    {
+      "name": "Data/SK84.csv",
+      "size": 2222193,
+      "compressed_size": 122812,
+      "crc32": "e267de15"
+    },
+    {
+      "name": "Data/SK86.csv",
+      "size": 4962407,
+      "compressed_size": 258132,
+      "crc32": "3fb77056"
+    },
+    {
+      "name": "Data/SK88.csv",
+      "size": 1795794,
+      "compressed_size": 98614,
+      "crc32": "8e815320"
+    },
+    {
+      "name": "Data/SM24.csv",
+      "size": 534,
+      "compressed_size": 264,
+      "crc32": "5d42ed9f"
+    },
+    {
+      "name": "Data/SM40.csv",
+      "size": 3044,
+      "compressed_size": 461,
+      "crc32": "8f4432fe"
+    },
+    {
+      "name": "Data/SM60.csv",
+      "size": 94394,
+      "compressed_size": 7696,
+      "crc32": "99e59399"
+    },
+    {
+      "name": "Data/SM62.csv",
+      "size": 244885,
+      "compressed_size": 17936,
+      "crc32": "407de9f9"
+    },
+    {
+      "name": "Data/SM80.csv",
+      "size": 2154259,
+      "compressed_size": 128859,
+      "crc32": "24230a1f"
+    },
+    {
+      "name": "Data/SM82.csv",
+      "size": 689876,
+      "compressed_size": 46008,
+      "crc32": "6728b5c3"
+    },
+    {
+      "name": "Data/SM84.csv",
+      "size": 25116,
+      "compressed_size": 2397,
+      "crc32": "f2bd5c61"
+    },
+    {
+      "name": "Data/SN00.csv",
+      "size": 1152056,
+      "compressed_size": 73919,
+      "crc32": "e4e255b9"
+    },
+    {
+      "name": "Data/SN02.csv",
+      "size": 507263,
+      "compressed_size": 34449,
+      "crc32": "2ef38af2"
+    },
+    {
+      "name": "Data/SN04.csv",
+      "size": 364016,
+      "compressed_size": 22360,
+      "crc32": "cd6e1166"
+    },
+    {
+      "name": "Data/SN20.csv",
+      "size": 511830,
+      "compressed_size": 31566,
+      "crc32": "12d5e902"
+    },
+    {
+      "name": "Data/SN22.csv",
+      "size": 402748,
+      "compressed_size": 26502,
+      "crc32": "21142ca8"
+    },
+    {
+      "name": "Data/SN24.csv",
+      "size": 648047,
+      "compressed_size": 41700,
+      "crc32": "5a1a20ae"
+    },
+    {
+      "name": "Data/SN26.csv",
+      "size": 24603,
+      "compressed_size": 1856,
+      "crc32": "02ba5f0b"
+    },
+    {
+      "name": "Data/SN28.csv",
+      "size": 522,
+      "compressed_size": 241,
+      "crc32": "28d9855a"
+    },
+    {
+      "name": "Data/SN40.csv",
+      "size": 2429967,
+      "compressed_size": 149934,
+      "crc32": "08a08c2c"
+    },
+    {
+      "name": "Data/SN42.csv",
+      "size": 721311,
+      "compressed_size": 43495,
+      "crc32": "285282ec"
+    },
+    {
+      "name": "Data/SN44.csv",
+      "size": 584519,
+      "compressed_size": 37448,
+      "crc32": "b837de03"
+    },
+    {
+      "name": "Data/SN46.csv",
+      "size": 329275,
+      "compressed_size": 20881,
+      "crc32": "f95baf07"
+    },
+    {
+      "name": "Data/SN48.csv",
+      "size": 347645,
+      "compressed_size": 18728,
+      "crc32": "6c8d08f2"
+    },
+    {
+      "name": "Data/SN60.csv",
+      "size": 1930939,
+      "compressed_size": 122853,
+      "crc32": "6d8c905e"
+    },
+    {
+      "name": "Data/SN62.csv",
+      "size": 642505,
+      "compressed_size": 40074,
+      "crc32": "863e560e"
+    },
+    {
+      "name": "Data/SN64.csv",
+      "size": 260349,
+      "compressed_size": 18084,
+      "crc32": "e71fda44"
+    },
+    {
+      "name": "Data/SN66.csv",
+      "size": 308954,
+      "compressed_size": 22400,
+      "crc32": "399503ef"
+    },
+    {
+      "name": "Data/SN68.csv",
+      "size": 550179,
+      "compressed_size": 36618,
+      "crc32": "033412db"
+    },
+    {
+      "name": "Data/SN80.csv",
+      "size": 1015501,
+      "compressed_size": 59730,
+      "crc32": "4b0ed833"
+    },
+    {
+      "name": "Data/SN82.csv",
+      "size": 211745,
+      "compressed_size": 16088,
+      "crc32": "5a8f1d07"
+    },
+    {
+      "name": "Data/SN84.csv",
+      "size": 206016,
+      "compressed_size": 15302,
+      "crc32": "ccb95d0c"
+    },
+    {
+      "name": "Data/SN86.csv",
+      "size": 205493,
+      "compressed_size": 15402,
+      "crc32": "2f94117e"
+    },
+    {
+      "name": "Data/SN88.csv",
+      "size": 322950,
+      "compressed_size": 22119,
+      "crc32": "eb746814"
+    },
+    {
+      "name": "Data/SO00.csv",
+      "size": 3614519,
+      "compressed_size": 206391,
+      "crc32": "d6f09785"
+    },
+    {
+      "name": "Data/SO02.csv",
+      "size": 664097,
+      "compressed_size": 42108,
+      "crc32": "a25d2c21"
+    },
+    {
+      "name": "Data/SO04.csv",
+      "size": 408811,
+      "compressed_size": 28299,
+      "crc32": "6634bd69"
+    },
+    {
+      "name": "Data/SO06.csv",
+      "size": 427761,
+      "compressed_size": 28507,
+      "crc32": "f4c78add"
+    },
+    {
+      "name": "Data/SO08.csv",
+      "size": 812685,
+      "compressed_size": 51106,
+      "crc32": "b9b2d108"
+    },
+    {
+      "name": "Data/SO20.csv",
+      "size": 2684202,
+      "compressed_size": 166940,
+      "crc32": "d0b992ec"
+    },
+    {
+      "name": "Data/SO22.csv",
+      "size": 441734,
+      "compressed_size": 31160,
+      "crc32": "ac25ab1a"
+    },
+    {
+      "name": "Data/SO24.csv",
+      "size": 910210,
+      "compressed_size": 64080,
+      "crc32": "0a649820"
+    },
+    {
+      "name": "Data/SO26.csv",
+      "size": 632565,
+      "compressed_size": 44382,
+      "crc32": "3e8f3d96"
+    },
+    {
+      "name": "Data/SO28.csv",
+      "size": 575833,
+      "compressed_size": 40030,
+      "crc32": "8ea54fef"
+    },
+    {
+      "name": "Data/SO40.csv",
+      "size": 1841175,
+      "compressed_size": 115385,
+      "crc32": "4be53ca4"
+    },
+    {
+      "name": "Data/SO42.csv",
+      "size": 1781401,
+      "compressed_size": 105892,
+      "crc32": "586f1a1d"
+    },
+    {
+      "name": "Data/SO44.csv",
+      "size": 1866337,
+      "compressed_size": 111697,
+      "crc32": "839f1e28"
+    },
+    {
+      "name": "Data/SO46.csv",
+      "size": 1252258,
+      "compressed_size": 80151,
+      "crc32": "1761ab8d"
+    },
+    {
+      "name": "Data/SO48.csv",
+      "size": 736498,
+      "compressed_size": 49288,
+      "crc32": "dfa06be9"
+    },
+    {
+      "name": "Data/SO60.csv",
+      "size": 3056973,
+      "compressed_size": 172607,
+      "crc32": "db1734c2"
+    },
+    {
+      "name": "Data/SO62.csv",
+      "size": 1731698,
+      "compressed_size": 107530,
+      "crc32": "5f9daf86"
+    },
+    {
+      "name": "Data/SO64.csv",
+      "size": 2204199,
+      "compressed_size": 122773,
+      "crc32": "83555eba"
+    },
+    {
+      "name": "Data/SO66.csv",
+      "size": 1476285,
+      "compressed_size": 87365,
+      "crc32": "7139f7fb"
+    },
+    {
+      "name": "Data/SO68.csv",
+      "size": 1268273,
+      "compressed_size": 82568,
+      "crc32": "85d91675"
+    },
+    {
+      "name": "Data/SO80.csv",
+      "size": 6791853,
+      "compressed_size": 349839,
+      "crc32": "07dc1450"
+    },
+    {
+      "name": "Data/SO82.csv",
+      "size": 6567037,
+      "compressed_size": 331406,
+      "crc32": "9e91bf34"
+    },
+    {
+      "name": "Data/SO84.csv",
+      "size": 5123939,
+      "compressed_size": 272688,
+      "crc32": "31703101"
+    },
+    {
+      "name": "Data/SO86.csv",
+      "size": 6689048,
+      "compressed_size": 362454,
+      "crc32": "8cb84336"
+    },
+    {
+      "name": "Data/SO88.csv",
+      "size": 16756075,
+      "compressed_size": 966178,
+      "crc32": "ffb35bde"
+    },
+    {
+      "name": "Data/SP00.csv",
+      "size": 1637484,
+      "compressed_size": 86217,
+      "crc32": "ba3ac0fd"
+    },
+    {
+      "name": "Data/SP02.csv",
+      "size": 1500425,
+      "compressed_size": 82011,
+      "crc32": "a3525aff"
+    },
+    {
+      "name": "Data/SP04.csv",
+      "size": 3513228,
+      "compressed_size": 194183,
+      "crc32": "5a1efa4a"
+    },
+    {
+      "name": "Data/SP06.csv",
+      "size": 7590008,
+      "compressed_size": 430220,
+      "crc32": "431b5e72"
+    },
+    {
+      "name": "Data/SP08.csv",
+      "size": 21469871,
+      "compressed_size": 1164257,
+      "crc32": "2e85961c"
+    },
+    {
+      "name": "Data/SP20.csv",
+      "size": 3094655,
+      "compressed_size": 165626,
+      "crc32": "4f57985a"
+    },
+    {
+      "name": "Data/SP22.csv",
+      "size": 1661793,
+      "compressed_size": 91423,
+      "crc32": "6f8d1a05"
+    },
+    {
+      "name": "Data/SP24.csv",
+      "size": 2258247,
+      "compressed_size": 126667,
+      "crc32": "37a50a3e"
+    },
+    {
+      "name": "Data/SP26.csv",
+      "size": 8189063,
+      "compressed_size": 442012,
+      "crc32": "e609e9ce"
+    },
+    {
+      "name": "Data/SP28.csv",
+      "size": 7426550,
+      "compressed_size": 409563,
+      "crc32": "89edc6d8"
+    },
+    {
+      "name": "Data/SP40.csv",
+      "size": 6282580,
+      "compressed_size": 317640,
+      "crc32": "326cf78a"
+    },
+    {
+      "name": "Data/SP42.csv",
+      "size": 3463165,
+      "compressed_size": 189647,
+      "crc32": "859f74c8"
+    },
+    {
+      "name": "Data/SP44.csv",
+      "size": 2198059,
+      "compressed_size": 122557,
+      "crc32": "1b4daada"
+    },
+    {
+      "name": "Data/SP46.csv",
+      "size": 4610961,
+      "compressed_size": 252535,
+      "crc32": "8831b05f"
+    },
+    {
+      "name": "Data/SP48.csv",
+      "size": 5221844,
+      "compressed_size": 282734,
+      "crc32": "01d20501"
+    },
+    {
+      "name": "Data/SP60.csv",
+      "size": 2384699,
+      "compressed_size": 140872,
+      "crc32": "1509a97c"
+    },
+    {
+      "name": "Data/SP62.csv",
+      "size": 1810497,
+      "compressed_size": 112397,
+      "crc32": "4248de0e"
+    },
+    {
+      "name": "Data/SP64.csv",
+      "size": 2824467,
+      "compressed_size": 174411,
+      "crc32": "cde1cf4c"
+    },
+    {
+      "name": "Data/SP66.csv",
+      "size": 4242049,
+      "compressed_size": 233387,
+      "crc32": "a35db2d1"
+    },
+    {
+      "name": "Data/SP68.csv",
+      "size": 2901954,
+      "compressed_size": 160913,
+      "crc32": "9545df67"
+    },
+    {
+      "name": "Data/SP80.csv",
+      "size": 5536117,
+      "compressed_size": 331322,
+      "crc32": "9e638207"
+    },
+    {
+      "name": "Data/SP82.csv",
+      "size": 6727718,
+      "compressed_size": 384495,
+      "crc32": "62ff1d3e"
+    },
+    {
+      "name": "Data/SP84.csv",
+      "size": 2892796,
+      "compressed_size": 177540,
+      "crc32": "bf0d506f"
+    },
+    {
+      "name": "Data/SP86.csv",
+      "size": 5865097,
+      "compressed_size": 335778,
+      "crc32": "cdd8aab6"
+    },
+    {
+      "name": "Data/SP88.csv",
+      "size": 2777179,
+      "compressed_size": 160461,
+      "crc32": "a91d128f"
+    },
+    {
+      "name": "Data/SR88.csv",
+      "size": 102152,
+      "compressed_size": 8141,
+      "crc32": "20ddf070"
+    },
+    {
+      "name": "Data/SS00.csv",
+      "size": 31954,
+      "compressed_size": 2846,
+      "crc32": "aa98b4da"
+    },
+    {
+      "name": "Data/SS04.csv",
+      "size": 49973,
+      "compressed_size": 3915,
+      "crc32": "6a8dd8ea"
+    },
+    {
+      "name": "Data/SS08.csv",
+      "size": 142323,
+      "compressed_size": 9637,
+      "crc32": "98fda2d2"
+    },
+    {
+      "name": "Data/SS20.csv",
+      "size": 1076195,
+      "compressed_size": 62295,
+      "crc32": "67a97bd3"
+    },
+    {
+      "name": "Data/SS22.csv",
+      "size": 315523,
+      "compressed_size": 18846,
+      "crc32": "e3b89a2c"
+    },
+    {
+      "name": "Data/SS28.csv",
+      "size": 4944,
+      "compressed_size": 738,
+      "crc32": "1379f34f"
+    },
+    {
+      "name": "Data/SS40.csv",
+      "size": 1047051,
+      "compressed_size": 58755,
+      "crc32": "0512999b"
+    },
+    {
+      "name": "Data/SS42.csv",
+      "size": 3657876,
+      "compressed_size": 194201,
+      "crc32": "ad7d4b2d"
+    },
+    {
+      "name": "Data/SS44.csv",
+      "size": 942176,
+      "compressed_size": 51307,
+      "crc32": "4be340db"
+    },
+    {
+      "name": "Data/SS46.csv",
+      "size": 502,
+      "compressed_size": 246,
+      "crc32": "92412723"
+    },
+    {
+      "name": "Data/SS48.csv",
+      "size": 1511588,
+      "compressed_size": 91887,
+      "crc32": "3b44943a"
+    },
+    {
+      "name": "Data/SS60.csv",
+      "size": 1406164,
+      "compressed_size": 83718,
+      "crc32": "20a45d4e"
+    },
+    {
+      "name": "Data/SS62.csv",
+      "size": 1151527,
+      "compressed_size": 68693,
+      "crc32": "37a63869"
+    },
+    {
+      "name": "Data/SS64.csv",
+      "size": 516033,
+      "compressed_size": 33581,
+      "crc32": "f2401b0d"
+    },
+    {
+      "name": "Data/SS66.csv",
+      "size": 3446,
+      "compressed_size": 555,
+      "crc32": "86bf98a3"
+    },
+    {
+      "name": "Data/SS68.csv",
+      "size": 5980164,
+      "compressed_size": 323507,
+      "crc32": "36a3ed9a"
+    },
+    {
+      "name": "Data/SS80.csv",
+      "size": 2152305,
+      "compressed_size": 116261,
+      "crc32": "1a251778"
+    },
+    {
+      "name": "Data/SS82.csv",
+      "size": 988205,
+      "compressed_size": 67361,
+      "crc32": "b5102974"
+    },
+    {
+      "name": "Data/SS84.csv",
+      "size": 775372,
+      "compressed_size": 48296,
+      "crc32": "73f18410"
+    },
+    {
+      "name": "Data/SS86.csv",
+      "size": 1709883,
+      "compressed_size": 99092,
+      "crc32": "f134c17e"
+    },
+    {
+      "name": "Data/SS88.csv",
+      "size": 3898540,
+      "compressed_size": 241473,
+      "crc32": "2a8781a0"
+    },
+    {
+      "name": "Data/ST00.csv",
+      "size": 2063463,
+      "compressed_size": 115618,
+      "crc32": "6d803c20"
+    },
+    {
+      "name": "Data/ST02.csv",
+      "size": 1614362,
+      "compressed_size": 109333,
+      "crc32": "c96889b2"
+    },
+    {
+      "name": "Data/ST04.csv",
+      "size": 527353,
+      "compressed_size": 33813,
+      "crc32": "e7862a86"
+    },
+    {
+      "name": "Data/ST06.csv",
+      "size": 6281833,
+      "compressed_size": 340157,
+      "crc32": "e01bc0c4"
+    },
+    {
+      "name": "Data/ST08.csv",
+      "size": 7834370,
+      "compressed_size": 489975,
+      "crc32": "6f425495"
+    },
+    {
+      "name": "Data/ST20.csv",
+      "size": 1938079,
+      "compressed_size": 129887,
+      "crc32": "1727353e"
+    },
+    {
+      "name": "Data/ST22.csv",
+      "size": 4366663,
+      "compressed_size": 270356,
+      "crc32": "0d65b6bf"
+    },
+    {
+      "name": "Data/ST24.csv",
+      "size": 2111257,
+      "compressed_size": 133573,
+      "crc32": "8203d6be"
+    },
+    {
+      "name": "Data/ST26.csv",
+      "size": 2465827,
+      "compressed_size": 130681,
+      "crc32": "5816a536"
+    },
+    {
+      "name": "Data/ST28.csv",
+      "size": 6634138,
+      "compressed_size": 387059,
+      "crc32": "fc0e7a78"
+    },
+    {
+      "name": "Data/ST40.csv",
+      "size": 3274117,
+      "compressed_size": 217179,
+      "crc32": "5cfc41d3"
+    },
+    {
+      "name": "Data/ST42.csv",
+      "size": 2391992,
+      "compressed_size": 167028,
+      "crc32": "96b570e6"
+    },
+    {
+      "name": "Data/ST44.csv",
+      "size": 2468214,
+      "compressed_size": 172530,
+      "crc32": "d404e016"
+    },
+    {
+      "name": "Data/ST46.csv",
+      "size": 9406497,
+      "compressed_size": 535932,
+      "crc32": "970341b5"
+    },
+    {
+      "name": "Data/ST48.csv",
+      "size": 2069227,
+      "compressed_size": 135890,
+      "crc32": "0e2c77b6"
+    },
+    {
+      "name": "Data/ST60.csv",
+      "size": 1726254,
+      "compressed_size": 116798,
+      "crc32": "46d48f0b"
+    },
+    {
+      "name": "Data/ST62.csv",
+      "size": 1771525,
+      "compressed_size": 123247,
+      "crc32": "fbc9aea8"
+    },
+    {
+      "name": "Data/ST64.csv",
+      "size": 3639567,
+      "compressed_size": 231949,
+      "crc32": "0c35372a"
+    },
+    {
+      "name": "Data/ST66.csv",
+      "size": 10315468,
+      "compressed_size": 614520,
+      "crc32": "dc59cf61"
+    },
+    {
+      "name": "Data/ST68.csv",
+      "size": 4101370,
+      "compressed_size": 249205,
+      "crc32": "aa9c3cd3"
+    },
+    {
+      "name": "Data/ST80.csv",
+      "size": 1391774,
+      "compressed_size": 93621,
+      "crc32": "5b57081a"
+    },
+    {
+      "name": "Data/ST82.csv",
+      "size": 1583645,
+      "compressed_size": 104108,
+      "crc32": "fbd31dd8"
+    },
+    {
+      "name": "Data/ST84.csv",
+      "size": 3018268,
+      "compressed_size": 185887,
+      "crc32": "0d93ec23"
+    },
+    {
+      "name": "Data/ST86.csv",
+      "size": 3953566,
+      "compressed_size": 244209,
+      "crc32": "d925c0cd"
+    },
+    {
+      "name": "Data/ST88.csv",
+      "size": 1551305,
+      "compressed_size": 94895,
+      "crc32": "f8030646"
+    },
+    {
+      "name": "Data/SU00.csv",
+      "size": 3215972,
+      "compressed_size": 196652,
+      "crc32": "a83b46af"
+    },
+    {
+      "name": "Data/SU02.csv",
+      "size": 2454917,
+      "compressed_size": 149251,
+      "crc32": "cfc5b79c"
+    },
+    {
+      "name": "Data/SU04.csv",
+      "size": 1357559,
+      "compressed_size": 84661,
+      "crc32": "3b3b8c2a"
+    },
+    {
+      "name": "Data/SU06.csv",
+      "size": 1756412,
+      "compressed_size": 107879,
+      "crc32": "3bf2eeae"
+    },
+    {
+      "name": "Data/SU08.csv",
+      "size": 5741042,
+      "compressed_size": 324230,
+      "crc32": "66b80a1d"
+    },
+    {
+      "name": "Data/SU20.csv",
+      "size": 3554620,
+      "compressed_size": 200185,
+      "crc32": "8843c88d"
+    },
+    {
+      "name": "Data/SU22.csv",
+      "size": 1981596,
+      "compressed_size": 119206,
+      "crc32": "46289fc6"
+    },
+    {
+      "name": "Data/SU24.csv",
+      "size": 2884672,
+      "compressed_size": 165389,
+      "crc32": "ab64149f"
+    },
+    {
+      "name": "Data/SU26.csv",
+      "size": 1286449,
+      "compressed_size": 86347,
+      "crc32": "dc8b363a"
+    },
+    {
+      "name": "Data/SU28.csv",
+      "size": 2191801,
+      "compressed_size": 124833,
+      "crc32": "a8e62fa1"
+    },
+    {
+      "name": "Data/SU40.csv",
+      "size": 13132114,
+      "compressed_size": 722787,
+      "crc32": "bc14f425"
+    },
+    {
+      "name": "Data/SU42.csv",
+      "size": 3956171,
+      "compressed_size": 211775,
+      "crc32": "cdbc2e1f"
+    },
+    {
+      "name": "Data/SU44.csv",
+      "size": 1649596,
+      "compressed_size": 89921,
+      "crc32": "289754aa"
+    },
+    {
+      "name": "Data/SU46.csv",
+      "size": 3762543,
+      "compressed_size": 231619,
+      "crc32": "c4e155da"
+    },
+    {
+      "name": "Data/SU48.csv",
+      "size": 4480947,
+      "compressed_size": 243972,
+      "crc32": "52aa9f30"
+    },
+    {
+      "name": "Data/SU60.csv",
+      "size": 8422139,
+      "compressed_size": 448022,
+      "crc32": "c58fc952"
+    },
+    {
+      "name": "Data/SU62.csv",
+      "size": 3148580,
+      "compressed_size": 174662,
+      "crc32": "f5058fb2"
+    },
+    {
+      "name": "Data/SU64.csv",
+      "size": 5339709,
+      "compressed_size": 287996,
+      "crc32": "5ecce392"
+    },
+    {
+      "name": "Data/SU66.csv",
+      "size": 8294631,
+      "compressed_size": 502840,
+      "crc32": "d14eab56"
+    },
+    {
+      "name": "Data/SU68.csv",
+      "size": 3035550,
+      "compressed_size": 176584,
+      "crc32": "025dc163"
+    },
+    {
+      "name": "Data/SU80.csv",
+      "size": 4442273,
+      "compressed_size": 238208,
+      "crc32": "228a6dd7"
+    },
+    {
+      "name": "Data/SU82.csv",
+      "size": 3482070,
+      "compressed_size": 201580,
+      "crc32": "2d9b6d7d"
+    },
+    {
+      "name": "Data/SU84.csv",
+      "size": 11749934,
+      "compressed_size": 629969,
+      "crc32": "5c27fe74"
+    },
+    {
+      "name": "Data/SU86.csv",
+      "size": 9353705,
+      "compressed_size": 562605,
+      "crc32": "b0aa6800"
+    },
+    {
+      "name": "Data/SU88.csv",
+      "size": 8877513,
+      "compressed_size": 533252,
+      "crc32": "9957eea7"
+    },
+    {
+      "name": "Data/SV44.csv",
+      "size": 488,
+      "compressed_size": 226,
+      "crc32": "8feefc6b"
+    },
+    {
+      "name": "Data/SV80.csv",
+      "size": 550240,
+      "compressed_size": 41623,
+      "crc32": "fe0a2f48"
+    },
+    {
+      "name": "Data/SW20.csv",
+      "size": 499,
+      "compressed_size": 237,
+      "crc32": "08a16bae"
+    },
+    {
+      "name": "Data/SW22.csv",
+      "size": 369535,
+      "compressed_size": 24684,
+      "crc32": "1d3f10c9"
+    },
+    {
+      "name": "Data/SW42.csv",
+      "size": 2273839,
+      "compressed_size": 140864,
+      "crc32": "16b27d80"
+    },
+    {
+      "name": "Data/SW44.csv",
+      "size": 260760,
+      "compressed_size": 14083,
+      "crc32": "b8a22c4a"
+    },
+    {
+      "name": "Data/SW60.csv",
+      "size": 281003,
+      "compressed_size": 19804,
+      "crc32": "3cddce37"
+    },
+    {
+      "name": "Data/SW62.csv",
+      "size": 2324513,
+      "compressed_size": 144549,
+      "crc32": "82760725"
+    },
+    {
+      "name": "Data/SW64.csv",
+      "size": 2235658,
+      "compressed_size": 135191,
+      "crc32": "344299e9"
+    },
+    {
+      "name": "Data/SW66.csv",
+      "size": 83596,
+      "compressed_size": 5378,
+      "crc32": "adc595b1"
+    },
+    {
+      "name": "Data/SW80.csv",
+      "size": 2459,
+      "compressed_size": 412,
+      "crc32": "49d8fd18"
+    },
+    {
+      "name": "Data/SW82.csv",
+      "size": 717390,
+      "compressed_size": 41735,
+      "crc32": "af539501"
+    },
+    {
+      "name": "Data/SW84.csv",
+      "size": 1814472,
+      "compressed_size": 112419,
+      "crc32": "f01ba881"
+    },
+    {
+      "name": "Data/SW86.csv",
+      "size": 1704260,
+      "compressed_size": 99859,
+      "crc32": "b46b51de"
+    },
+    {
+      "name": "Data/SW88.csv",
+      "size": 44964,
+      "compressed_size": 3447,
+      "crc32": "b19e06e5"
+    },
+    {
+      "name": "Data/SX02.csv",
+      "size": 3486,
+      "compressed_size": 495,
+      "crc32": "a1eec320"
+    },
+    {
+      "name": "Data/SX04.csv",
+      "size": 1713034,
+      "compressed_size": 102853,
+      "crc32": "55315ac0"
+    },
+    {
+      "name": "Data/SX06.csv",
+      "size": 1072555,
+      "compressed_size": 68608,
+      "crc32": "eaf57876"
+    },
+    {
+      "name": "Data/SX08.csv",
+      "size": 534207,
+      "compressed_size": 35280,
+      "crc32": "83767977"
+    },
+    {
+      "name": "Data/SX22.csv",
+      "size": 505,
+      "compressed_size": 237,
+      "crc32": "7bc047b4"
+    },
+    {
+      "name": "Data/SX24.csv",
+      "size": 708344,
+      "compressed_size": 45493,
+      "crc32": "b1299c18"
+    },
+    {
+      "name": "Data/SX26.csv",
+      "size": 1412908,
+      "compressed_size": 87514,
+      "crc32": "219f6673"
+    },
+    {
+      "name": "Data/SX28.csv",
+      "size": 888107,
+      "compressed_size": 54418,
+      "crc32": "e120c2b2"
+    },
+    {
+      "name": "Data/SX44.csv",
+      "size": 6676697,
+      "compressed_size": 360497,
+      "crc32": "9df0fabb"
+    },
+    {
+      "name": "Data/SX46.csv",
+      "size": 2240543,
+      "compressed_size": 123593,
+      "crc32": "ef7e4e96"
+    },
+    {
+      "name": "Data/SX48.csv",
+      "size": 760870,
+      "compressed_size": 41734,
+      "crc32": "2d34ea1f"
+    },
+    {
+      "name": "Data/SX62.csv",
+      "size": 336832,
+      "compressed_size": 18379,
+      "crc32": "06d8ae0c"
+    },
+    {
+      "name": "Data/SX64.csv",
+      "size": 1871445,
+      "compressed_size": 100797,
+      "crc32": "7525522c"
+    },
+    {
+      "name": "Data/SX66.csv",
+      "size": 1054631,
+      "compressed_size": 58813,
+      "crc32": "31c50b13"
+    },
+    {
+      "name": "Data/SX68.csv",
+      "size": 888877,
+      "compressed_size": 50835,
+      "crc32": "80a7bb2e"
+    },
+    {
+      "name": "Data/SX82.csv",
+      "size": 38150,
+      "compressed_size": 3026,
+      "crc32": "7e7850da"
+    },
+    {
+      "name": "Data/SX84.csv",
+      "size": 1906753,
+      "compressed_size": 104159,
+      "crc32": "ffae36f5"
+    },
+    {
+      "name": "Data/SX86.csv",
+      "size": 6466677,
+      "compressed_size": 346327,
+      "crc32": "5741587c"
+    },
+    {
+      "name": "Data/SX88.csv",
+      "size": 5561918,
+      "compressed_size": 281911,
+      "crc32": "f9d05a09"
+    },
+    {
+      "name": "Data/SY06.csv",
+      "size": 9067,
+      "compressed_size": 915,
+      "crc32": "b7dcae06"
+    },
+    {
+      "name": "Data/SY08.csv",
+      "size": 3640060,
+      "compressed_size": 188533,
+      "crc32": "d8a455b8"
+    },
+    {
+      "name": "Data/SY28.csv",
+      "size": 1791113,
+      "compressed_size": 99678,
+      "crc32": "9aff16f0"
+    },
+    {
+      "name": "Data/SY48.csv",
+      "size": 1263266,
+      "compressed_size": 84360,
+      "crc32": "a9d42c33"
+    },
+    {
+      "name": "Data/SY66.csv",
+      "size": 1046386,
+      "compressed_size": 55054,
+      "crc32": "f629f202"
+    },
+    {
+      "name": "Data/SY68.csv",
+      "size": 2325390,
+      "compressed_size": 142031,
+      "crc32": "6639c21f"
+    },
+    {
+      "name": "Data/SY86.csv",
+      "size": 103175,
+      "compressed_size": 7932,
+      "crc32": "efc8108d"
+    },
+    {
+      "name": "Data/SY88.csv",
+      "size": 2123713,
+      "compressed_size": 136750,
+      "crc32": "c42db635"
+    },
+    {
+      "name": "Data/SZ06.csv",
+      "size": 339933,
+      "compressed_size": 17281,
+      "crc32": "f1a0917c"
+    },
+    {
+      "name": "Data/SZ08.csv",
+      "size": 8150899,
+      "compressed_size": 421636,
+      "crc32": "37dbfc9c"
+    },
+    {
+      "name": "Data/SZ28.csv",
+      "size": 3156493,
+      "compressed_size": 172498,
+      "crc32": "84f4bffd"
+    },
+    {
+      "name": "Data/SZ46.csv",
+      "size": 451805,
+      "compressed_size": 26544,
+      "crc32": "e21c520e"
+    },
+    {
+      "name": "Data/SZ48.csv",
+      "size": 3452229,
+      "compressed_size": 204288,
+      "crc32": "a3068a72"
+    },
+    {
+      "name": "Data/SZ68.csv",
+      "size": 2608516,
+      "compressed_size": 134663,
+      "crc32": "81c1524a"
+    },
+    {
+      "name": "Data/SZ88.csv",
+      "size": 2017998,
+      "compressed_size": 92414,
+      "crc32": "fee85394"
+    },
+    {
+      "name": "Data/TA00.csv",
+      "size": 1470398,
+      "compressed_size": 85744,
+      "crc32": "5b515611"
+    },
+    {
+      "name": "Data/TA02.csv",
+      "size": 9054577,
+      "compressed_size": 482075,
+      "crc32": "002395d5"
+    },
+    {
+      "name": "Data/TA04.csv",
+      "size": 1849355,
+      "compressed_size": 112222,
+      "crc32": "2b30ab30"
+    },
+    {
+      "name": "Data/TA06.csv",
+      "size": 1770411,
+      "compressed_size": 103467,
+      "crc32": "c6d6a573"
+    },
+    {
+      "name": "Data/TA08.csv",
+      "size": 2079814,
+      "compressed_size": 110626,
+      "crc32": "8464f56f"
+    },
+    {
+      "name": "Data/TA20.csv",
+      "size": 4082072,
+      "compressed_size": 212770,
+      "crc32": "464e66bf"
+    },
+    {
+      "name": "Data/TA22.csv",
+      "size": 884884,
+      "compressed_size": 54625,
+      "crc32": "285ecc5a"
+    },
+    {
+      "name": "Data/TA24.csv",
+      "size": 245295,
+      "compressed_size": 13190,
+      "crc32": "908a5049"
+    },
+    {
+      "name": "Data/TA26.csv",
+      "size": 196626,
+      "compressed_size": 12172,
+      "crc32": "ea97f45a"
+    },
+    {
+      "name": "Data/TA40.csv",
+      "size": 16162,
+      "compressed_size": 1684,
+      "crc32": "fb327376"
+    },
+    {
+      "name": "Data/TF00.csv",
+      "size": 3447211,
+      "compressed_size": 192924,
+      "crc32": "34053fd9"
+    },
+    {
+      "name": "Data/TF02.csv",
+      "size": 1087436,
+      "compressed_size": 62630,
+      "crc32": "294537e8"
+    },
+    {
+      "name": "Data/TF04.csv",
+      "size": 1871198,
+      "compressed_size": 100208,
+      "crc32": "c5839b76"
+    },
+    {
+      "name": "Data/TF06.csv",
+      "size": 1985308,
+      "compressed_size": 108402,
+      "crc32": "94cdf9b0"
+    },
+    {
+      "name": "Data/TF08.csv",
+      "size": 936319,
+      "compressed_size": 54815,
+      "crc32": "b24e1475"
+    },
+    {
+      "name": "Data/TF20.csv",
+      "size": 1228200,
+      "compressed_size": 73509,
+      "crc32": "d1b8db96"
+    },
+    {
+      "name": "Data/TF22.csv",
+      "size": 2950343,
+      "compressed_size": 164124,
+      "crc32": "81c3270b"
+    },
+    {
+      "name": "Data/TF24.csv",
+      "size": 2289227,
+      "compressed_size": 126840,
+      "crc32": "c3f773cb"
+    },
+    {
+      "name": "Data/TF26.csv",
+      "size": 1250498,
+      "compressed_size": 73276,
+      "crc32": "5f89c6a0"
+    },
+    {
+      "name": "Data/TF28.csv",
+      "size": 1549249,
+      "compressed_size": 85553,
+      "crc32": "d40ab8a3"
+    },
+    {
+      "name": "Data/TF40.csv",
+      "size": 2396888,
+      "compressed_size": 140225,
+      "crc32": "72c38231"
+    },
+    {
+      "name": "Data/TF42.csv",
+      "size": 689130,
+      "compressed_size": 38554,
+      "crc32": "10de2d83"
+    },
+    {
+      "name": "Data/TF44.csv",
+      "size": 513620,
+      "compressed_size": 30202,
+      "crc32": "9a7c45f5"
+    },
+    {
+      "name": "Data/TF46.csv",
+      "size": 1989244,
+      "compressed_size": 107009,
+      "crc32": "d5c2e101"
+    },
+    {
+      "name": "Data/TF48.csv",
+      "size": 818531,
+      "compressed_size": 44659,
+      "crc32": "080e9911"
+    },
+    {
+      "name": "Data/TF60.csv",
+      "size": 2203068,
+      "compressed_size": 122707,
+      "crc32": "474237bd"
+    },
+    {
+      "name": "Data/TF62.csv",
+      "size": 2203136,
+      "compressed_size": 112210,
+      "crc32": "76a73bf7"
+    },
+    {
+      "name": "Data/TF64.csv",
+      "size": 412181,
+      "compressed_size": 20760,
+      "crc32": "e2ea2caa"
+    },
+    {
+      "name": "Data/TF80.csv",
+      "size": 2479000,
+      "compressed_size": 137228,
+      "crc32": "c86df324"
+    },
+    {
+      "name": "Data/TF82.csv",
+      "size": 1501998,
+      "compressed_size": 86966,
+      "crc32": "a23b8023"
+    },
+    {
+      "name": "Data/TF84.csv",
+      "size": 475895,
+      "compressed_size": 26869,
+      "crc32": "05676e48"
+    },
+    {
+      "name": "Data/TG00.csv",
+      "size": 4320435,
+      "compressed_size": 242871,
+      "crc32": "e714c784"
+    },
+    {
+      "name": "Data/TG02.csv",
+      "size": 2076626,
+      "compressed_size": 124531,
+      "crc32": "998ff326"
+    },
+    {
+      "name": "Data/TG04.csv",
+      "size": 834617,
+      "compressed_size": 45499,
+      "crc32": "5fbc0bec"
+    },
+    {
+      "name": "Data/TG20.csv",
+      "size": 6999993,
+      "compressed_size": 366205,
+      "crc32": "ad304636"
+    },
+    {
+      "name": "Data/TG22.csv",
+      "size": 2258346,
+      "compressed_size": 135280,
+      "crc32": "2cf4b46e"
+    },
+    {
+      "name": "Data/TG24.csv",
+      "size": 372397,
+      "compressed_size": 18512,
+      "crc32": "d10cb4cb"
+    },
+    {
+      "name": "Data/TG40.csv",
+      "size": 3537264,
+      "compressed_size": 185911,
+      "crc32": "14ef69fc"
+    },
+    {
+      "name": "Data/TG42.csv",
+      "size": 179842,
+      "compressed_size": 10946,
+      "crc32": "a1651814"
+    },
+    {
+      "name": "Data/TL00.csv",
+      "size": 9174113,
+      "compressed_size": 491618,
+      "crc32": "9c409d5d"
+    },
+    {
+      "name": "Data/TL02.csv",
+      "size": 7275320,
+      "compressed_size": 425123,
+      "crc32": "a124eafd"
+    },
+    {
+      "name": "Data/TL04.csv",
+      "size": 5348548,
+      "compressed_size": 318044,
+      "crc32": "57e4d6a4"
+    },
+    {
+      "name": "Data/TL06.csv",
+      "size": 1693372,
+      "compressed_size": 96684,
+      "crc32": "232d58e8"
+    },
+    {
+      "name": "Data/TL08.csv",
+      "size": 3133616,
+      "compressed_size": 177737,
+      "crc32": "1be1c685"
+    },
+    {
+      "name": "Data/TL20.csv",
+      "size": 9470293,
+      "compressed_size": 498917,
+      "crc32": "90645923"
+    },
+    {
+      "name": "Data/TL22.csv",
+      "size": 5226226,
+      "compressed_size": 269894,
+      "crc32": "4f0001fb"
+    },
+    {
+      "name": "Data/TL24.csv",
+      "size": 2751245,
+      "compressed_size": 157814,
+      "crc32": "8b35c959"
+    },
+    {
+      "name": "Data/TL26.csv",
+      "size": 3823195,
+      "compressed_size": 203768,
+      "crc32": "27e79336"
+    },
+    {
+      "name": "Data/TL28.csv",
+      "size": 2179512,
+      "compressed_size": 119215,
+      "crc32": "8132c60a"
+    },
+    {
+      "name": "Data/TL40.csv",
+      "size": 4343707,
+      "compressed_size": 235648,
+      "crc32": "6e16e1fb"
+    },
+    {
+      "name": "Data/TL42.csv",
+      "size": 3464695,
+      "compressed_size": 192422,
+      "crc32": "11e52a2b"
+    },
+    {
+      "name": "Data/TL44.csv",
+      "size": 4354333,
+      "compressed_size": 227264,
+      "crc32": "0ac1b893"
+    },
+    {
+      "name": "Data/TL46.csv",
+      "size": 3249246,
+      "compressed_size": 177876,
+      "crc32": "da640241"
+    },
+    {
+      "name": "Data/TL48.csv",
+      "size": 2114421,
+      "compressed_size": 112697,
+      "crc32": "b74e4ae4"
+    },
+    {
+      "name": "Data/TL60.csv",
+      "size": 4414365,
+      "compressed_size": 229745,
+      "crc32": "2382e8f8"
+    },
+    {
+      "name": "Data/TL62.csv",
+      "size": 3261523,
+      "compressed_size": 174684,
+      "crc32": "685b3339"
+    },
+    {
+      "name": "Data/TL64.csv",
+      "size": 2055397,
+      "compressed_size": 120291,
+      "crc32": "1b293f33"
+    },
+    {
+      "name": "Data/TL66.csv",
+      "size": 2440735,
+      "compressed_size": 134464,
+      "crc32": "450e9310"
+    },
+    {
+      "name": "Data/TL68.csv",
+      "size": 1229094,
+      "compressed_size": 68572,
+      "crc32": "1f1536a3"
+    },
+    {
+      "name": "Data/TL80.csv",
+      "size": 3294029,
+      "compressed_size": 180729,
+      "crc32": "8f0eb6c3"
+    },
+    {
+      "name": "Data/TL82.csv",
+      "size": 4322744,
+      "compressed_size": 234594,
+      "crc32": "d5f91736"
+    },
+    {
+      "name": "Data/TL84.csv",
+      "size": 2277672,
+      "compressed_size": 131978,
+      "crc32": "3fe15796"
+    },
+    {
+      "name": "Data/TL86.csv",
+      "size": 3296545,
+      "compressed_size": 181887,
+      "crc32": "59ddb494"
+    },
+    {
+      "name": "Data/TL88.csv",
+      "size": 1518474,
+      "compressed_size": 85040,
+      "crc32": "08304675"
+    },
+    {
+      "name": "Data/TM00.csv",
+      "size": 2603572,
+      "compressed_size": 126606,
+      "crc32": "90077adb"
+    },
+    {
+      "name": "Data/TM02.csv",
+      "size": 4566887,
+      "compressed_size": 254912,
+      "crc32": "aa49d305"
+    },
+    {
+      "name": "Data/TM04.csv",
+      "size": 6220965,
+      "compressed_size": 318133,
+      "crc32": "38d19f7c"
+    },
+    {
+      "name": "Data/TM06.csv",
+      "size": 2090714,
+      "compressed_size": 126770,
+      "crc32": "b3631b74"
+    },
+    {
+      "name": "Data/TM08.csv",
+      "size": 2356602,
+      "compressed_size": 145604,
+      "crc32": "dcb308aa"
+    },
+    {
+      "name": "Data/TM20.csv",
+      "size": 216891,
+      "compressed_size": 10323,
+      "crc32": "caf508be"
+    },
+    {
+      "name": "Data/TM22.csv",
+      "size": 2614623,
+      "compressed_size": 132203,
+      "crc32": "98bda0f1"
+    },
+    {
+      "name": "Data/TM24.csv",
+      "size": 2796083,
+      "compressed_size": 156001,
+      "crc32": "45f90ff0"
+    },
+    {
+      "name": "Data/TM26.csv",
+      "size": 1887894,
+      "compressed_size": 108438,
+      "crc32": "1aaa430f"
+    },
+    {
+      "name": "Data/TM28.csv",
+      "size": 2094137,
+      "compressed_size": 127825,
+      "crc32": "1c38d13f"
+    },
+    {
+      "name": "Data/TM44.csv",
+      "size": 403346,
+      "compressed_size": 21687,
+      "crc32": "7c10d86c"
+    },
+    {
+      "name": "Data/TM46.csv",
+      "size": 1218546,
+      "compressed_size": 67403,
+      "crc32": "22b63322"
+    },
+    {
+      "name": "Data/TM48.csv",
+      "size": 3587105,
+      "compressed_size": 190828,
+      "crc32": "52ce77ef"
+    },
+    {
+      "name": "Data/TQ00.csv",
+      "size": 7743761,
+      "compressed_size": 391708,
+      "crc32": "b48eb995"
+    },
+    {
+      "name": "Data/TQ02.csv",
+      "size": 4016335,
+      "compressed_size": 217409,
+      "crc32": "a5b94992"
+    },
+    {
+      "name": "Data/TQ04.csv",
+      "size": 6619652,
+      "compressed_size": 366081,
+      "crc32": "00b9774c"
+    },
+    {
+      "name": "Data/TQ06.csv",
+      "size": 21884654,
+      "compressed_size": 1232541,
+      "crc32": "802dd367"
+    },
+    {
+      "name": "Data/TQ08.csv",
+      "size": 22118865,
+      "compressed_size": 1172235,
+      "crc32": "654a1ce6"
+    },
+    {
+      "name": "Data/TQ20.csv",
+      "size": 7205793,
+      "compressed_size": 393561,
+      "crc32": "e379f7fa"
+    },
+    {
+      "name": "Data/TQ22.csv",
+      "size": 7127762,
+      "compressed_size": 372112,
+      "crc32": "03a116e1"
+    },
+    {
+      "name": "Data/TQ24.csv",
+      "size": 7701952,
+      "compressed_size": 428393,
+      "crc32": "bf15964f"
+    },
+    {
+      "name": "Data/TQ26.csv",
+      "size": 49084819,
+      "compressed_size": 2613867,
+      "crc32": "ccf6ec93"
+    },
+    {
+      "name": "Data/TQ28.csv",
+      "size": 59065803,
+      "compressed_size": 3031314,
+      "crc32": "ca5c1ca3"
+    },
+    {
+      "name": "Data/TQ40.csv",
+      "size": 4966195,
+      "compressed_size": 262738,
+      "crc32": "871b0bf3"
+    },
+    {
+      "name": "Data/TQ42.csv",
+      "size": 4494251,
+      "compressed_size": 246763,
+      "crc32": "949d73ec"
+    },
+    {
+      "name": "Data/TQ44.csv",
+      "size": 5445591,
+      "compressed_size": 297985,
+      "crc32": "df169e01"
+    },
+    {
+      "name": "Data/TQ46.csv",
+      "size": 16808223,
+      "compressed_size": 897100,
+      "crc32": "97730bc0"
+    },
+    {
+      "name": "Data/TQ48.csv",
+      "size": 18778702,
+      "compressed_size": 981735,
+      "crc32": "1958db1f"
+    },
+    {
+      "name": "Data/TQ60.csv",
+      "size": 4931403,
+      "compressed_size": 253401,
+      "crc32": "b72d59c8"
+    },
+    {
+      "name": "Data/TQ62.csv",
+      "size": 2391592,
+      "compressed_size": 141289,
+      "crc32": "bfbe430c"
+    },
+    {
+      "name": "Data/TQ64.csv",
+      "size": 7701234,
+      "compressed_size": 418029,
+      "crc32": "4441de4d"
+    },
+    {
+      "name": "Data/TQ66.csv",
+      "size": 9702434,
+      "compressed_size": 566902,
+      "crc32": "bab9ea10"
+    },
+    {
+      "name": "Data/TQ68.csv",
+      "size": 8478075,
+      "compressed_size": 447198,
+      "crc32": "666eaac1"
+    },
+    {
+      "name": "Data/TQ80.csv",
+      "size": 1931641,
+      "compressed_size": 95674,
+      "crc32": "e3577568"
+    },
+    {
+      "name": "Data/TQ82.csv",
+      "size": 1898656,
+      "compressed_size": 111032,
+      "crc32": "ac96712c"
+    },
+    {
+      "name": "Data/TQ84.csv",
+      "size": 2879944,
+      "compressed_size": 170645,
+      "crc32": "760b7732"
+    },
+    {
+      "name": "Data/TQ86.csv",
+      "size": 4178847,
+      "compressed_size": 227994,
+      "crc32": "fff32562"
+    },
+    {
+      "name": "Data/TQ88.csv",
+      "size": 6571009,
+      "compressed_size": 347635,
+      "crc32": "b30f012e"
+    },
+    {
+      "name": "Data/TR00.csv",
+      "size": 44601,
+      "compressed_size": 3103,
+      "crc32": "71de79ad"
+    },
+    {
+      "name": "Data/TR02.csv",
+      "size": 2437179,
+      "compressed_size": 131063,
+      "crc32": "efc26de7"
+    },
+    {
+      "name": "Data/TR04.csv",
+      "size": 4401389,
+      "compressed_size": 237634,
+      "crc32": "6d8a9b6e"
+    },
+    {
+      "name": "Data/TR06.csv",
+      "size": 3203658,
+      "compressed_size": 159953,
+      "crc32": "666645c3"
+    },
+    {
+      "name": "Data/TR08.csv",
+      "size": 23482,
+      "compressed_size": 1876,
+      "crc32": "67950d47"
+    },
+    {
+      "name": "Data/TR22.csv",
+      "size": 1476331,
+      "compressed_size": 64988,
+      "crc32": "c672fe83"
+    },
+    {
+      "name": "Data/TR24.csv",
+      "size": 4571954,
+      "compressed_size": 252884,
+      "crc32": "be4f6eb1"
+    },
+    {
+      "name": "Data/TR26.csv",
+      "size": 4536716,
+      "compressed_size": 223303,
+      "crc32": "941cdccb"
+    },
+    {
+      "name": "Data/TR44.csv",
+      "size": 477,
+      "compressed_size": 221,
+      "crc32": "5c4f6e5d"
+    },
+    {
+      "name": "Data/TR46.csv",
+      "size": 5003,
+      "compressed_size": 593,
+      "crc32": "7268e36d"
+    },
+    {
+      "name": "Data/TV28.csv",
+      "size": 481,
+      "compressed_size": 224,
+      "crc32": "65efa54a"
+    },
+    {
+      "name": "Data/TV44.csv",
+      "size": 485,
+      "compressed_size": 224,
+      "crc32": "ba1ff224"
+    },
+    {
+      "name": "Data/TV48.csv",
+      "size": 1038011,
+      "compressed_size": 45845,
+      "crc32": "1f81936f"
+    },
+    {
+      "name": "Data/TV68.csv",
+      "size": 826405,
+      "compressed_size": 32260,
+      "crc32": "656221e3"
+    },
+    {
+      "name": "Doc/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Doc/licence.txt",
+      "size": 438,
+      "compressed_size": 240,
+      "crc32": "a554a73e"
+    },
+    {
+      "name": "Doc/OS_Open_Names_Header.csv",
+      "size": 473,
+      "compressed_size": 205,
+      "crc32": "64372d5d"
+    },
+    {
+      "name": "readme.txt",
+      "size": 628,
+      "compressed_size": 299,
+      "crc32": "352c8111"
+    }
+  ]
+}

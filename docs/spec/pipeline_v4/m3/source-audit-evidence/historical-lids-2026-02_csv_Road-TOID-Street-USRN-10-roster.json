@@ -1,0 +1,30 @@
+{
+  "archive": "data/source_files/real/lids/lids-2026-02_csv_Road-TOID-Street-USRN-10.zip",
+  "archive_size_bytes": 27271023,
+  "members": [
+    {
+      "name": "Road_TOID_Street_USRN_10.csv",
+      "size": 181488324,
+      "compressed_size": 26957301,
+      "crc32": "48ae1543"
+    },
+    {
+      "name": "Road_TOID_Street_USRN_10_description.pdf",
+      "size": 331293,
+      "compressed_size": 312749,
+      "crc32": "09f24a5e"
+    },
+    {
+      "name": "Road_TOID_Street_USRN_10_versions.json",
+      "size": 558,
+      "compressed_size": 204,
+      "crc32": "0be078b3"
+    },
+    {
+      "name": "licence.txt",
+      "size": 265,
+      "compressed_size": 209,
+      "crc32": "bf6f08ac"
+    }
+  ]
+}
