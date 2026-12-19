@@ -23,6 +23,8 @@ HEADER = tuple((
 ).split())
 MEMBERS = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_members.json").read_text(encoding="utf-8")))
+LOCAL_TYPES = tuple(json.loads(files("pipeline.v4").joinpath(
+    "contracts/native_open_names_local_types.json").read_text(encoding="utf-8"))["values"])
 MAX_RECORD_BYTES = 65536
 COUNTRIES = {"England": "ENG", "Scotland": "SCT", "Wales": "WLS"}
 ROAD_TYPES = ("Named Road", "Numbered Road")
@@ -63,6 +65,7 @@ def _postcode(value):
 def _route(cells):
     # Inspect only the postcode-bearing cells before retaining source payload.
     local_type, district, country = cells[7], cells[16], cells[29]
+    require(local_type in LOCAL_TYPES, detail="An Open Names local type is outside the published vocabulary.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
     if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):

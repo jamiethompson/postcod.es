@@ -84,6 +84,12 @@ class NativeNamesTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(V4Error):
                 list(self.reader(tile_bytes([row | changes])))
 
+    def test_unknown_postcode_classifications_cannot_bypass_postcode_validation(self):
+        for local_type in ("postcode", "PostCode", "POST_CODE", "Unknown"):
+            row = record(ID="BT12AA", NAME1="BT1 2AA", TYPE="other", LOCAL_TYPE=local_type, POSTCODE_DISTRICT="")
+            with self.subTest(local_type=local_type), self.assertRaises(V4Error):
+                list(self.reader(tile_bytes([row])))
+
     def test_road_sections_preserve_their_identity_and_explicit_whole_road_link(self):
         section = record(ID="ID_12345678-1234-1234-1234-123456789abc", LOCAL_TYPE="Section Of Named Road",
                          RELATED_SPATIAL_OBJECT="osgb1000000000000002")

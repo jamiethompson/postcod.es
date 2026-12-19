@@ -8,6 +8,13 @@ and tests compare that resource against the capture. This is a standalone decode
 registry admission, source grants, byte reconciliation and native matching remain
 separate acceptance gates.
 
+The supplementary published [local-type vocabulary](https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/code-lists/localtypevalue)
+is pinned with its source URL, retrieval date and page digest in
+`pipeline/src/pipeline/v4/contracts/native_open_names_local_types.json`.
+Unknown classifications fail before payload retention, so a misspelled postcode
+type cannot bypass postcode-specific checks. This supplements the metadata audit;
+none of its original captures or manifest entries are changed.
+
 The separate BOM-prefixed 34-column header is validated before any tile read.
 Tiles are headerless: the first record is data. An optional initial UTF-8 BOM is
 removed once per tile; the audited sample has one. Quoted commas, Unicode names
