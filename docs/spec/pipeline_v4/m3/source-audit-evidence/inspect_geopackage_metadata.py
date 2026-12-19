@@ -6,7 +6,11 @@ base = Path(__file__).resolve().parent
 import argparse
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('product', choices=('OpenUSRN', 'OpenRoads'))
+parser.add_argument('--output-dir', type=Path, required=True,
+                    help='New directory for replay reports; existing paths are refused')
 args = parser.parse_args()
+# Reserve a fresh destination before any network request. Captures stay immutable.
+args.output_dir.mkdir(parents=True, exist_ok=False)
 for product in (args.product,):
     item = next((i for i in json.loads((base / (product + '-downloads.json')).read_text()) if i['area'] == 'GB' and i['format'] == 'GeoPackage'))
     if shutil.disk_usage('/tmp').free < 6000000000:
@@ -53,5 +57,7 @@ for product in (args.product,):
                         member['text'] = body.decode(encoding)
                     member['metadata_decode'] = encoding
                 report['members'].append(member)
-        (base / (product + '-current-gpkg-schema.json')).write_text(json.dumps(report, indent=2) + '\n')
+        target = args.output_dir / (product + '-current-gpkg-schema.json')
+        with target.open('x', encoding='utf-8') as out:
+            out.write(json.dumps(report, indent=2) + '\n')
         print(product, 'archive verified', count, 'metadata captured; deleting own temporary copies', flush=True)

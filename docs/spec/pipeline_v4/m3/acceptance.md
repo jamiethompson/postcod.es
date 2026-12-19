@@ -148,3 +148,48 @@ Matching the correlation text detects reversed numeric columns when that text is
 unchanged. It cannot identify a consistently fabricated correlation and reversed
 payload by itself. Cross-source corroboration and duplicate handling remain
 separate matching/acceptance requirements. No native records were committed.
+
+
+## Independent six-source audit review — 19 December 2026
+
+Quinn reviewed Pip's final audit commit
+`b727371825e6409cca7f21f2315a579e8f4cc626`, including all 35 manifest-pinned
+files. **GO for narrowly pinned native schema fixtures and reader implementation
+for all six current sources.** This verdict does not approve actual acquisition,
+complete source validity, currentness, downstream matching or a national run.
+
+Independent historical inspection covered original CSV headers and ZIP rosters,
+LIDS sidecars and read-only GeoPackage metadata. Current checks independently
+repeated the LIDS header/sidecar and bounded in-memory observations recorded
+above, the ONSPD LN and NSUL EE headers, both dated ONS ODT guide hashes, and
+Open Names header/first-tile shape. The checked current ONSPD header SHA-256 is
+`c43089d8d029f3a630bb4fc694219dbb65919268f11727c36e07506da82e1b9d`;
+NSUL is `0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b`;
+Open Names is `fe2b5c26ba4373805349cd3bef7c3a689347416482add9feed737863d457d4c7`.
+These verify inspected header bytes, not full archives or all regional members.
+The remaining current regional headers and full GeoPackage acquisitions were
+reviewed through Pip's capture evidence; Quinn did not repeat those full downloads.
+
+The current NSUL header and native Open Names header/first tile have a UTF-8 BOM;
+the historical NSUL header does not. Open Names tiles are headerless, so dropping
+the first logical record loses a feature. ONSPD's 2026 schema has 55 columns rather
+than the historical 53; NSUL's upper-case geography columns and epoch-bearing
+filenames are also real contract changes. The sources have distinct release and
+underlying epochs; no common fictional source month is established.
+
+Current Open USRN declares generic `GEOMETRY`, SRID 27700 and optional Z/M;
+current Open Roads declares `LINESTRING`, SRID 27700 and no Z/M for road links.
+Actual feature geometry families and validity were not inspected. These remain
+reader validation requirements, as do full member identity, duplicate handling,
+source grants and territory controls. Historical Open Names publisher release
+identity is unverified; historical Open Roads timestamps support its alias but
+are weaker than an authoritative publisher receipt. Neither gap needs a guessed
+compatibility layer.
+
+Review found a replay-tool defect: documented commands overwrote pinned report
+files. The correction requires a fresh explicit output directory before any
+network request and exclusive report creation. Offline checks covered missing
+arguments, existing files/directories and fresh destinations with network calls
+intercepted. All 32 original JSON evidence captures and their creation timestamps
+remain unchanged; only the two helpers and their README manifest digests were
+refreshed for this reviewed correction. Future replay never updates the manifest.
