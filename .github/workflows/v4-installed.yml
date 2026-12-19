@@ -1,0 +1,69 @@
+name: V4 installed acceptance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-installed-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installed-postgres:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      V4_EVIDENCE: ${{ runner.temp }}/v4-evidence
+      V4_VENV: ${{ runner.temp }}/v4-installed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # M0 comparison tests inspect the pinned historical V3 commit.
+          persist-credentials: false
+      - name: Select download-only bootstrap
+        id: bootstrap
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.0'
+          architecture: arm64
+      - name: Select pinned V4 runtime
+        id: runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.0'
+          architecture: arm64
+      - name: Install PostgreSQL tools and PostGIS
+        shell: bash
+        run: |
+          mkdir -p "$V4_EVIDENCE"
+          brew install postgresql@18 postgis
+          brew info --json=v2 --installed > "$V4_EVIDENCE/homebrew.json"
+          echo "V4_TEST_POSTGRES_BIN=$(brew --prefix postgresql@18)/bin" >> "$GITHUB_ENV"
+      - name: Install reviewed wheel and hash-locked dependencies
+        shell: bash
+        run: |
+          "${{ steps.bootstrap.outputs.python-path }}" scripts/v4_registry/install.py \
+            --python "${{ steps.runtime.outputs.python-path }}" \
+            --venv "$V4_VENV" --evidence-dir "$V4_EVIDENCE" \
+            2>&1 | tee "$V4_EVIDENCE/install.txt"
+      - name: Verify installed bytes, C0 and owned-database acceptance
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$V4_VENV/bin/python" "$GITHUB_WORKSPACE/scripts/v4_registry/ci.py" \
+            --postgres-bin "$V4_TEST_POSTGRES_BIN" --evidence-dir "$V4_EVIDENCE"
+      - name: Retain installation and acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: v4-installed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/v4-evidence
+          if-no-files-found: warn
+          retention-days: 14
