@@ -43,9 +43,9 @@ def cache_decision(key, envelope, records, *, upstream_missing):
 
 
 def build_plan(value, *, environment, engine="postgres", cache_records=None, grants_current=False):
-    from .manifest import is_executable, is_native_lids
+    from .manifest import is_executable, is_native_lids, is_native_ons
     executable = is_executable(value)
-    native_intake_only = any(is_native_lids(item) for item in value['inputs'])
+    native_intake_only = any(is_native_lids(item) or is_native_ons(item) for item in value['inputs'])
     require(engine == "postgres", "unsupported_engine", "Only the PostgreSQL reference planning intent is defined.", "Use postgres; no second-engine parity has been established.")
     inputs = value["inputs"]
     require({item["envelope"]["product"] for item in inputs} == set(PRODUCTS),
