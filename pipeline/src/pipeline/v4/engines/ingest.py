@@ -4,7 +4,7 @@ import hashlib
 import io
 from ..adapters.fixture import parse, validate_scope
 from ..errors import require
-from ..manifest import audit_member, safe_path, is_native_lids
+from ..manifest import audit_member, safe_path, is_native_lids, is_native_ons
 from .common import insert
 
 
@@ -12,6 +12,11 @@ def materialize(conn, *, node, lock, root, tables, parents):
     role = node["role"].removeprefix("I:")
     item = next(item for item in lock["inputs"] if item["role"] == role)
     require(lock["profile"] == "fixture", "unsupported_adapter", "Only invented fixture adapters are executable.", "Use the reviewed fixture profile; native sources are deferred.")
+    if is_native_ons(item):
+        from ..native_ons_intake import materialize
+        grant = next(grant for grant in lock["grants"] if grant["id"] == item["grant_id"])
+        materialize(conn, root, item, tables, scope=lock["scope"], grant=grant)
+        return
     if is_native_lids(item):
         from ..native_lids_intake import materialize
         materialize(conn, root, item, tables)
