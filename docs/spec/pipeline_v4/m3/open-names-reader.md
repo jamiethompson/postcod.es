@@ -12,7 +12,9 @@ The supplementary published [local-type vocabulary](https://docs.os.uk/os-downlo
 is pinned with its source URL, retrieval date and page digest in
 `pipeline/src/pipeline/v4/contracts/native_open_names_local_types.json`.
 Unknown classifications fail before payload retention, so a misspelled postcode
-type cannot bypass postcode-specific checks. This supplements the metadata audit;
+type cannot bypass postcode-specific checks. A postcode-shaped source identifier
+also requires the Postcode classification; arbitrary place-name text alone is
+never interpreted as a postcode. This supplements the metadata audit;
 none of its original captures or manifest entries are changed.
 
 The separate BOM-prefixed 34-column header is validated before any tile read.

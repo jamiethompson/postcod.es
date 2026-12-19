@@ -66,6 +66,8 @@ def _route(cells):
     # Inspect only the postcode-bearing cells before retaining source payload.
     local_type, district, country = cells[7], cells[16], cells[29]
     require(local_type in LOCAL_TYPES, detail="An Open Names local type is outside the published vocabulary.")
+    require(local_type == "Postcode" or POSTCODE.fullmatch(cells[0].replace(" ", "").upper()) is None,
+            detail="An Open Names postcode identifier has a conflicting local type.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
     if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):
