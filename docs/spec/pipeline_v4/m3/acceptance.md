@@ -87,3 +87,64 @@ this revision. The inherited [M2 acceptance](../m2/acceptance.md) remains eviden
 for its exact fixture runtime, not for M3 native formats. Final entries must bind
 commands, environment, fixture/evidence identities, outcomes and limitations to
 exact reviewed commits, including verification of every resolved finding.
+
+
+## Independent LIDS contract review — 19 December 2026
+
+**Verdict:** the observed December 2026 role 10 and role 11 delivery provides
+sufficient schema evidence to implement and test a narrowly pinned CSV reader.
+This is source-contract review, not executed reader acceptance or permission for a
+national run. Other releases and unsupported shapes must remain explicit errors.
+
+Quinn independently reopened the exact publisher ZIPs identified by Pip's
+[role 10 capture](source-audit-evidence/LIDS-lids-2026-12_csv_Road-TOID-Street-USRN-10-schema.json)
+and [role 11 capture](source-audit-evidence/LIDS-lids-2026-12_csv_BLPU-UPRN-Street-USRN-11-schema.json)
+using bounded HTTP ranges. Both actual CSV headers match the historical extracted
+members: UTF-8 BOM, CRLF and raw header SHA-256
+`7d5112be480e0e400ca26c99406b4291a185eb45ccd7577b61b7cf331c2e5415`.
+The eight columns, in order, are `CORRELATION_ID`, `IDENTIFIER_1`,
+`VERSION_NUMBER_1`, `VERSION_DATE_1`, `IDENTIFIER_2`, `VERSION_NUMBER_2`,
+`VERSION_DATE_2`, `CONFIDENCE`.
+
+The independently retrieved embedded version JSON hashes equal the captured
+values: role 10 `4914d3388f3c1cdffbdc9712dcf9a6eb94df13fb955dc2e95b358e37c81ad22a`
+and role 11 `4d54b0ceb68b1dbe5337728b59e3017d220f60e2e7de9dfb01e5b2b6a1795997`.
+Both identify LIDS Epoch 57 and December 2026; role 10 identifies whole Road TOID
+then Street USRN, while role 11 identifies BLPU UPRN then Street USRN from
+AddressBase Epoch 132. A filename or numeric column type alone is insufficient.
+
+A bounded sample inspected the first 32 records of each current CSV in memory;
+only the structural observations below were retained. This establishes observed
+shapes, not complete-distribution statistics or integrity of either archive.
+
+| Field | Independent observation and supported constraint |
+| --- | --- |
+| `CORRELATION_ID` | Text, not an integer: `Road_<IDENTIFIER_1>_Street_<IDENTIFIER_2>_10` or `BLPU_<IDENTIFIER_1>_Street_<IDENTIFIER_2>_11`. Compare the embedded native identifier text with both columns and the declared role. |
+| `IDENTIFIER_1` | Role 10 samples use `osgb` followed by 16 ASCII digits; role 11 uses decimal UPRNs. Keep these namespaces separate. |
+| `IDENTIFIER_2` | Decimal USRNs include six-, seven- and eight-digit examples. Do not impose an eight-character width. |
+| Version numbers | All sampled cells were empty. The general guide permits optional integers, but a supplier-specific sign or minimum is unverified; do not invent a positive-only version rule. |
+| Version dates | All 128 sampled values were 14 ASCII digits and parsed as valid calendar `YYYYMMDDhhmmss` values. Preserve the native value; no timezone is established. Non-sampled date spellings remain unverified. |
+| `CONFIDENCE` | Every sample contains `Version information is correct`; both role-specific guides prescribe this constant. It concerns source-version agreement, not postcode/street matching certainty. |
+
+The official [CSV attributes guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/linked-identifier-data-csv-attributes)
+calls the key `RELATIONSHIP_ID`, unlike both inspected deliveries. Use the observed
+`CORRELATION_ID` header for this supported family; an alias would conceal the
+unresolved documentation difference. The guide makes version numbers and dates
+optional but does not establish a literal `NULL` token or an exact date spelling.
+An empty cell is the evidenced null form for numbers; optional dates are described
+by the guide. Treat unsupported spellings as errors instead of silently coercing
+them. Numeric representation bounds are implementation constraints, not supplier
+semantic claims.
+
+The [role 10 guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/road_toid_street_usrn_10)
+explains that a whole-road relation follows shared road-link references. The
+[role 11 guide](https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/blpu_uprn_street_usrn_11)
+includes provisional and historical properties, so a valid relationship does not
+establish a current property assignment. Both documents prescribe the confidence
+constant above; the other confidence strings in the general guide are not grounds
+to accept them for these two roles.
+
+Matching the correlation text detects reversed numeric columns when that text is
+unchanged. It cannot identify a consistently fabricated correlation and reversed
+payload by itself. Cross-source corroboration and duplicate handling remain
+separate matching/acceptance requirements. No native records were committed.
