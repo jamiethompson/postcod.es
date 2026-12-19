@@ -74,7 +74,7 @@ jobs:
             --without-address-standardizer --with-gettext=no \
             2>&1 | tee "$V4_EVIDENCE/postgis-configure.txt"
           make > "$V4_EVIDENCE/postgis-build.txt" 2>&1
-          make install > "$V4_EVIDENCE/postgis-install.txt" 2>&1
+          make install MKDIR_P='/bin/mkdir -p' > "$V4_EVIDENCE/postgis-install.txt" 2>&1
           echo "elapsed_seconds=$(( $(date +%s) - V4_BUILD_STARTED ))" > "$V4_EVIDENCE/postgis-timing.txt"
       - name: Install reviewed wheel and hash-locked dependencies
         shell: bash

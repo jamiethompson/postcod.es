@@ -18,6 +18,8 @@ The upstream source build uses serial `make`: its restore-tool SQL generation re
 
 The PostGIS CLI/tool prefix is inside the runner's temporary directory. PostgreSQL extension libraries, control and SQL files still use the explicitly selected `pg_config` directories, as required by the server; the default unrelated system tools prefix is not used.
 
+Installation supplies the standard `MKDIR_P='/bin/mkdir -p'` make override because Homebrew PGXS otherwise resolves its directory-creation helper relative to the PostGIS extension subdirectory. This preserves upstream install targets and file permissions; no vendor source is patched.
+
 References checked for this configuration: [GitHub standard runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Python release manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json), [setup-python](https://github.com/actions/setup-python), [PostgreSQL formula](https://formulae.brew.sh/formula/postgresql@18), [current PostGIS formula](https://formulae.brew.sh/formula/postgis), [PostGIS source-build options](https://postgis.net/docs/postgis_installation.html), and the downloaded 3.6.2 archive's own `configure --help`. Its 16,287,110-byte archive matches the historical official Homebrew 3.6.2 formula digest.
 
 ## Acceptance and retained evidence
