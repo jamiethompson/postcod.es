@@ -16,7 +16,9 @@ concurrency:
 jobs:
   installed-postgres:
     runs-on: macos-15
-    timeout-minutes: 35
+    # Complete 819-tile cold/recovery acceptance exceeds the earlier fixture
+    # budget on slower hosted runners; retain every check.
+    timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'

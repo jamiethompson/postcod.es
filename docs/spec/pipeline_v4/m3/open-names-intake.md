@@ -1,5 +1,18 @@
 # Native Open Names intake boundary
 
+## Complete-roster acceptance budget
+
+The full 819-tile cold/failure/resume test remains mandatory. The first local
+attempt ran for 1,046.39 seconds before an unexpected lease conflict; it is
+retained as failed evidence, not successful recovery acceptance. Hosted suites
+have taken roughly twice the local time at earlier installed checkpoints. CI's
+job ceiling is therefore 90 minutes, allowing the complete cold and warm paths,
+the regression suite and toolchain setup. This is an execution budget, not a
+performance target. Lease duration, heartbeat rules, full-roster checks and
+source validation are unchanged. Unexpected failures report admitted-member and
+target-read counts to make a subsequent diagnosis easier. Final acceptance
+still requires the exact installed revision to pass.
+
 This implements the October 2026 [audited reader](open-names-reader.md) through
 restartable I intake using invented fixtures in the lab. The complete seven-product
 planning roster remains required. Native Open Names cannot execute later matching

@@ -341,7 +341,9 @@ class NativeNamesIntakeTests(unittest.TestCase):
                 patch.object(PostgresStore, 'record_run_node', record_progress):
             with self.assertRaises(V4Error) as caught:
                 run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=1)
-        self.assertEqual(caught.exception.code, 'input_digest_mismatch'); self.assertEqual(reads, 3)
+        self.assertEqual(caught.exception.code, 'input_digest_mismatch',
+                         f'Unexpected failure after {admitted} native admissions and {reads} target reads: {caught.exception}')
+        self.assertEqual(reads, 3)
         first_seconds = time.monotonic() - started
         with self.store.connect() as conn:
             self.assertEqual(conn.execute("""SELECT count(*) FROM v4_meta.materialization m JOIN v4_meta.node n USING(node_key)
