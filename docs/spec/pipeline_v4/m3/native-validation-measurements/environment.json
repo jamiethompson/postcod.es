@@ -1,0 +1,127 @@
+{
+  "base_checkout": "70cb84f92fef1e3e5a16f811732ea927f3db9596",
+  "candidate_checkout_note": "Measured before commit on the base checkout plus the exact changed runtime files hashed below; all other runtime files are from base_checkout.",
+  "date": "2026-12-19",
+  "files_sha256": {
+    "after-lids_11-10000.json": "7e07e8b96f1cb7071448108c252023d2549ef25388c32368f58d993659d12cb4",
+    "after-lids_11-100000.json": "c3c819fbc180c145fa13863dc4fe1fd5f935552a3e608a44e318a24bb35064c8",
+    "after-os_open_roads-10000.json": "8ab672a80d93a2fba02f08c4b06ce36ce3aa89670946ff4ccf3f203263cedcad",
+    "after-os_open_roads-100000.json": "d607edf5c95b5db7f39b4d72c8c58ee30919246b5712b1d6a3ff4e6ffbb4b5c7",
+    "before-lids_11-10000.json": "5dc4ee64818627ab382029736ff5835f5872aa453286922298b0aa4631bd83d3",
+    "before-lids_11-100000.json": "7cfd61098c00f3c500945fd83fd017d68af14a0f308db8c2acb0e93283e9faf9",
+    "before-os_open_roads-10000.json": "020fec221ed35e773d5d72a55cd7bc70eb06adaca39b2ab6a05cac08fbdace4e",
+    "before-os_open_roads-100000.json": "d20938908d4e37dcdea12e7e66e782bbad3ee43316737d8cd5ab137f8491ecfe"
+  },
+  "helper": "scripts/v4_registry/measure_native_intake.py",
+  "helper_sha256": "8ab67013bb2a1bf41b20b51b85e383839ab54d7b2a7ce370e5ffab3450b4d901",
+  "host": {
+    "architecture": "arm64",
+    "cpu": "Apple M4",
+    "logical_cpus": 10,
+    "macos": "26.1",
+    "memory_bytes": 17179869184,
+    "model": "Mac16,1",
+    "postgis": "3.6.2",
+    "postgresql": "18.2",
+    "psycopg": "3.3.10",
+    "python": "3.15.0"
+  },
+  "limits": [
+    "invented per-member inputs only",
+    "before/after processes and other development work ran concurrently",
+    "instrumentation and tracemalloc affect elapsed time",
+    "cursor row bounds depend on maximum row size",
+    "source and sanitized quarantine cursors each retain at most 512 rows",
+    "Names/ONS memory and full-roster overhead not measured",
+    "PostgreSQL memory and peak disk use not measured",
+    "no national readiness or runtime forecast"
+  ],
+  "pairs": [
+    {
+      "identical_input_and_audit_receipt": true,
+      "identical_semantic_lineage_physical": true,
+      "product": "lids_11",
+      "receipt": {
+        "bytes": 1027908,
+        "member_sha256": "c3d25c417b471da1114dcbed354c9f1ebe009045bfe5597b29a3b581acf83a32",
+        "records": 10000
+      },
+      "rows": 10000,
+      "semantic_lineage_physical": [
+        "9b6f3ab1220ee1fb2bae1efbfd1025ce46e25ccf32facdd3691923e60af76556",
+        "8f59d95a17cb076b0dcd1cf1757c3d7ff54a30dbc37eb9052d6a79aa34d6a42f",
+        "ffae1f142e8bab3c0bb88f608ca356c789139eb190a51d8f0088b79127b83c47"
+      ]
+    },
+    {
+      "identical_input_and_audit_receipt": true,
+      "identical_semantic_lineage_physical": true,
+      "product": "lids_11",
+      "receipt": {
+        "bytes": 10477910,
+        "member_sha256": "bb2c1f2af1637d2e2afafd60c1e1f9e66caead19765f67d81a3bb9d80253388d",
+        "records": 100000
+      },
+      "rows": 100000,
+      "semantic_lineage_physical": [
+        "883adbc7c16e5c0ec00cbdca532a1fbd1201d4ac06197f7e2d8fba0a8e5b6c9c",
+        "2c79a77d7a0bdbb4e4e7583ee6ed1ff74af5d714b71d8599b4cdecf7731465fe",
+        "c0db580c4ecd515cf9344802359e62e1ab837baec342bc51e4c731a5fd3045f8"
+      ]
+    },
+    {
+      "identical_input_and_audit_receipt": true,
+      "identical_semantic_lineage_physical": true,
+      "product": "os_open_roads",
+      "receipt": {
+        "bytes": 3190784,
+        "member_sha256": "5bcfcb5a6e0f53d79aac669b56bd40cc82b6c45eec4fc0a7bbb85d43af47a3f2",
+        "records": 10000
+      },
+      "rows": 10000,
+      "semantic_lineage_physical": [
+        "eb453d24fa114b67c195b323753b5c07da546dcb690b60904af4f6bfa98d1ae5",
+        "5c9ae6f930122c8c16e494e9070dee4ebb1e37cbac636fb0e9d45824fb9db252",
+        "c60edb48b45200db98f8c7c8da50dae1b2b7dfebf626ca793e1b40e22386d1d2"
+      ]
+    },
+    {
+      "identical_input_and_audit_receipt": true,
+      "identical_semantic_lineage_physical": true,
+      "product": "os_open_roads",
+      "receipt": {
+        "bytes": 31617024,
+        "member_sha256": "3bdb2fb2399cd790b82a6b711aca8b2465bd89a434000a4bee69cbc280571411",
+        "records": 100000
+      },
+      "rows": 100000,
+      "semantic_lineage_physical": [
+        "58edcee41369674508b7236654dd44405bc4ac497bdd42b489f83cc40460f3b8",
+        "507033e0fc2b589bb0c92d0f2da03514d57d06f38b78c3ae3bc11cea55beb01a",
+        "bba66b0880b0ba33d415331d10261b1b2d64f85bdd6fc00dc480204390069a7c"
+      ]
+    }
+  ],
+  "runtime_sha256": {
+    "after": {
+      "pipeline/src/pipeline/v4/native_geopackage_intake.py": "0349f1e8e7b3c9f4da1a48804e573b573c04ab41da79320e70b5c0044f1a96d8",
+      "pipeline/src/pipeline/v4/native_lids_intake.py": "5e1815d6f9ac88f479d71ab6b5295a7c63c09d024cf3cefba05a64984a00972e",
+      "pipeline/src/pipeline/v4/native_names_intake.py": "b916ca40e301a90a1e37c4d3361928833338e8467506cd5c9f92ab825901cde9",
+      "pipeline/src/pipeline/v4/native_ons_intake.py": "53375b7fa14de984b05ca5449f9466f4393206a97bad6d1d30e5fcaa31f10d48"
+    },
+    "before": {
+      "pipeline/src/pipeline/v4/native_geopackage_intake.py": "9fc7c1853139fdd92957d809425b090e1584a54c354a5508e827a078fefe16c7",
+      "pipeline/src/pipeline/v4/native_lids_intake.py": "21277c7df1509a5305b6c1b51a47556e0bd426897855de66c789edd759e4a772",
+      "pipeline/src/pipeline/v4/native_names_intake.py": "06920442daf1fe05960d040862681a79b18b440e6ca5113656b6c5ed483f7522",
+      "pipeline/src/pipeline/v4/native_ons_intake.py": "c077df95cd6a4e039eb17e47d3e5a7319dae06a1b9101fdada1671a6f074c4b0"
+    }
+  },
+  "schema": "v4.native-validation-measurements/1",
+  "tests": {
+    "new_subcases": 56,
+    "new_tests": 3,
+    "passed": 38,
+    "skipped_installed_cli": 2,
+    "total": 40
+  }
+}
