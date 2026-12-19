@@ -155,3 +155,18 @@ class IndependentOnsReaderTests(unittest.TestCase):
             changed = {**source, **changes}
             with self.subTest(changes=changes), self.assertRaises(V4Error):
                 next(reader('onspd', Bounded(encode('onspd', [changed]))))
+
+    def test_consumed_directory_grid_coordinates_respect_supported_gb_extent(self):
+        # OS BNG extent is a delivery bound, not proof of land/country membership.
+        for east, north in ((0, 0), (700000, 1300000), (700000, 0), (0, 1300000)):
+            source = invented('onspd'); source.update(east1m=str(east), north1m=str(north), gridind='1')
+            with self.subTest(accepted=(east, north)):
+                typed = next(reader('onspd', Bounded(encode('onspd', [source]))))[2]
+                self.assertEqual((typed['easting'], typed['northing']), (east, north))
+        for east, north in ((700001, 654321), (123456, 1300001),
+                            (9223372036854775807, 654321), (123456, 9223372036854775807)):
+            source = invented('onspd'); source.update(east1m=str(east), north1m=str(north), gridind='1')
+            with self.subTest(refused=(east, north)):
+                with self.assertRaises(V4Error) as caught:
+                    next(reader('onspd', Bounded(encode('onspd', [source]))))
+                self.assertEqual(caught.exception.code, 'coordinate_invalid')
