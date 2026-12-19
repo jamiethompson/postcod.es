@@ -82,6 +82,23 @@ verification, rights, provenance, completeness or recovery to improve timings.
 
 ## Execution record
 
+### Fresh installed native LIDS checkpoint
+
+Alex installed application revision
+`d8ff96d833e6b86cf9cae1813f9e1c0f8bc67c8c` into a fresh isolated environment.
+All 71 installed runtime/resource files matched that checkout byte for byte;
+dependency closure covered 11 requested distributions/extras. The full suite
+passed **237 tests and 743 subtests in 269.77 seconds**, with zero failures or
+skips, using CPython 3.15.0/Unicode 17.0.0, PostgreSQL 18.2 and PostGIS 3.6.2.
+Installed CLI subprocesses ran outside the checkout with no source Python path.
+This includes native LIDS one/two-worker intake, verified reuse and full-build
+refusal. In-process tests use the reviewed checkout modules and are distinct
+from those installed CLI subprocesses.
+
+This receipt predates the subsequent streaming receipt change and additional
+source readers; it does not certify their later executable bytes. Their focused
+and final installed evidence must be recorded separately.
+
 The inherited [M2 acceptance](../m2/acceptance.md) remains evidence for its exact
 fixture runtime. The entries below distinguish newly executed source-reader and
 CI checks from the later invented native-format registry intake checks. Native
@@ -199,6 +216,47 @@ These are source-module tests, not installed native CLI or registry-admission
 acceptance. Source grants, complete selected-member reconciliation, source-byte
 mutation, durable restart, cross-source currentness and performance remain
 integration gates. No live data or restricted source rows were used in tests.
+
+
+### Bounded intake receipt verification
+
+Quinn independently reviewed streaming implementation
+`24f3e23615bac183b118f8c7d11c5dc72dc3a47a`. No outstanding defect was found.
+Five independent tests in `tests/test_v4_m3_streaming_independent.py` check the
+ordered encoder and owned-database cursor boundaries. Together with the streaming
+implementation and both native LIDS intake suites, **27 tests and 66 subtests
+passed in 12.11 seconds**, with no failures or skips.
+
+An independently assembled literal JSON stream matches the semantic receipt for
+1,029 reverse-inserted rows with Unicode payloads. The checks also prove lazy
+prefix handling, normalization collision refusal, a duplicate across rows 512/513,
+and a late invalid quarantine count. Failure closes the server cursor without a
+receipt; the connection remains usable and subsequent verification can reuse the
+cursor name. Each quarantine text ordering key rejects non-ASCII characters,
+while Unicode diagnostics and source payloads remain supported. This restriction
+is explicit and matches current internal key producers; it is not a general
+restriction on source names.
+
+Independent fresh-process measurements used invented source rows on Darwin 25.1.0
+arm64, CPython 3.15.0/Unicode 17.0.0 and PostgreSQL 18.2. The baseline loads the
+previous `b435301` materialization verifier, as documented in the measurement
+helper; canonical encoding remains byte-compatible.
+
+| Verifier | Rows | Elapsed seconds | Traced Python peak bytes | Whole-client peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Streaming | 10,000 | 0.6898 | 833,348 | 47,906,816 |
+| Streaming | 100,000 | 6.8473 | 833,301 | 47,857,664 |
+| Previous buffering | 100,000 | 7.3878 | 185,115,256 | 393,478,144 |
+
+Both 100,000-row runs produced 27,688,916 COPY bytes and identical semantic digest
+`129fd63385f9cb0a260d6f945d2bdc46302ac6ec00591afa1ddab610cec181b9`
+and physical digest
+`b6a192e379f00d4fb6e24d9e6201a42233438d62a52b02793fdf57709e9ac237`.
+This supports bounded Python memory for source/quarantine receipt verification,
+subject to the 512-row batch and largest individual payload. It does not bound
+PostgreSQL sort memory, downstream matching, arbitrary JSON row size or national
+execution. Timings are diagnostic single runs; RSS includes the whole client
+process, and PostgreSQL memory, WAL and disk peaks were not measured here.
 
 
 ## Independent LIDS contract review — 19 December 2026
