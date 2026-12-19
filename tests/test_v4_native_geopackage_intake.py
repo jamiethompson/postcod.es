@@ -300,6 +300,71 @@ class NativeGeoPackageExecutionTests(unittest.TestCase):
                     service.resolve_lock(self.request_path, environment='lab', root=self.root, connection=conn)
                 self.assertEqual(caught.exception.code, 'target_identity_mismatch')
 
+    def test_first_registration_between_grant_reads_requires_retry_and_retry_blocks_revocation(self):
+        grant = self.request['grants'][0]
+        with self.store.connect() as conn:
+            conn.execute('DELETE FROM v4_meta.grant_current WHERE grant_id=%s', (grant['id'],))
+        registered = False
+
+        class RegistrationBetweenReads:
+            """Run the real first read, then commit registration in session two."""
+            def __init__(proxy, conn):
+                proxy.conn = conn
+
+            def __getattr__(proxy, name):
+                return getattr(proxy.conn, name)
+
+            def execute(proxy, query, params=None):
+                nonlocal registered
+                cursor = proxy.conn.execute(query, params)
+                if 'FOR SHARE' not in query:
+                    return cursor
+                rows = cursor.fetchall()
+                with psycopg.connect(self.dsn) as writer:
+                    register_grants(writer, self.request)
+                registered = True
+
+                class LockedRows:
+                    def fetchall(self):
+                        return rows
+                return LockedRows()
+
+        with patch.object(manifest, 'check_roster', side_effect=AssertionError('must not scan source roster')), \
+                patch.object(intake, 'read_member', side_effect=AssertionError('must not read member')):
+            with self.store.connect() as conn, self.assertRaises(V4Error) as caught:
+                service.resolve_lock(self.request_path, environment='lab', root=self.root,
+                                     connection=RegistrationBetweenReads(conn))
+            self.assertEqual(caught.exception.code, 'grant_review_required')
+        self.assertTrue(registered)
+
+        revoked = deepcopy(grant); revoked.update(revision='2', decision='revoked')
+        original = intake.read_member
+        checked = False
+
+        def verify_revocation_blocked(root, item, **kwargs):
+            nonlocal checked
+            if not checked:
+                with psycopg.connect(self.dsn) as writer:
+                    writer.execute("SET LOCAL lock_timeout='100ms'")
+                    with self.assertRaises(psycopg.errors.LockNotAvailable):
+                        register_grants(writer, {'grants': [revoked]})
+                    writer.rollback()
+                checked = True
+            yield from original(root, item, **kwargs)
+
+        with self.store.connect() as conn:
+            with patch.object(intake, 'read_member', side_effect=verify_revocation_blocked):
+                result = service.resolve_lock(self.request_path, environment='lab', root=self.root, connection=conn)
+            self.assertEqual(result, self.lock)
+            # Repeated IDs from a one-shot iterator must still be checked and locked.
+            records = registry.locked_current_grants(conn, (grant['id'] for _ in range(2)))
+            self.assertEqual(records[grant['id']], grant)
+        self.assertTrue(checked)
+        with psycopg.connect(self.dsn) as writer:
+            register_grants(writer, {'grants': [revoked]})
+        with self.store.connect() as conn:
+            self.assertEqual(registry.current_grants(conn)[grant['id']], revoked)
+
     def test_current_grant_pointer_is_held_stable_while_source_is_read(self):
         original = intake.read_member
         checked = False

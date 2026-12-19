@@ -23,7 +23,12 @@ Direct Python resolution checks the same target designation and requires
 autocommit to be disabled so the grant pointer locks survive source decoding.
 The service validates the request, locks its referenced current-grant pointers,
 and evaluates the strict registered revisions before scanning the source roster
-or opening a source member. Execution and reuse retain their existing current
+or opening a source member. Every requested pointer must be returned by that
+locking read. A first registration committed between the locking read and the
+metadata read cannot authorize the attempt: it fails `grant_review_required`
+before source access and requires a fresh transaction. This closes the READ
+COMMITTED missing-pointer race while retaining immutable grant metadata checks
+and stable pointer lock order. Execution and reuse retain their existing current
 rights checks. Country is not present in these native rows, so the reviewed
 source grant must cover all three GB countries; no country is inferred and the
 fixture work scope is not broadened. The resulting immutable lock still records
@@ -128,3 +133,23 @@ lock creation, one-worker ingestion and two-worker reuse. All intake node keys,
 semantic, lineage and physical receipts remain identical. The installed runtime
 was built from `1ef658a`; this review adds tests and documentation only. This is
 lead review, not a completed additional Quinn review or national-data acceptance.
+
+### First-registration concurrency regression
+
+The two-session fixture registers a missing grant after the locking SELECT and
+before any metadata read. The original behavior admitted that unlocked pointer;
+the corrected behavior refuses before roster/member access. A fresh transaction
+accepts the registration, holds its pointer against an actual revocation until
+transaction end, and then permits that revocation. A repeated-ID one-shot
+iterator exercises the same required-pointer check. This changes admission only;
+source records, lock identities, output counts and deterministic ordering are
+unchanged for complete reviewed grants. No authorization survives a transaction.
+
+Source-checkout verification on 19 December 2026 used Python 3.15.0,
+PostgreSQL 18.2 and PostGIS 3.6 with disposable local clusters. The registry,
+store, independent authorization, native GeoPackage intake and intake-review
+suites ran 55 tests in 30.094 seconds: 54 passed and the fresh-installed-CLI
+acceptance test was explicitly skipped. The final concurrency test also passed
+in isolation. Running the regression against the original function fails at the
+source-roster access guard. These source-focused checks do not replace the
+separate fresh-wheel integration acceptance.
