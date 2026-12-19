@@ -124,8 +124,7 @@ def identity_digest(envelope):
     return c.canonical_digest(validate_envelope(envelope))
 
 
-def relation_bytes(schema, rows):
-    """Canonical logical stream, with schema-declared order and unique keys."""
+def _relation_schema(schema):
     schema = c.normalized(schema)
     c.fields(schema, "schema name fields order_by")
     require(schema["schema"] == "v4.relation-schema/1")
@@ -144,24 +143,30 @@ def relation_bytes(schema, rows):
         c.fields(order, "field direction nulls")
         require(order["field"] in names and order["field"] not in seen and order["direction"] in ("asc", "desc") and order["nulls"] in ("first", "last"))
         seen.add(order["field"])
-    typed_rows = []
-    for raw in rows:
-        require(isinstance(raw, list) and len(raw) == len(names))
-        row = c.normalized(raw)
-        for field, value in zip(schema["fields"], row):
-            if value is None:
-                require(field["nullable"])
-            elif field["type"] == "text":
-                require(isinstance(value, str))
-            elif field["type"] == "int64":
-                require(type(value) is int and -(2**63) <= value <= 2**63 - 1)
-            elif field["type"] == "boolean":
-                require(type(value) is bool)
-            elif field["type"].startswith("decimal:"):
-                scale = int(field["type"].split(":")[1])
-                require(isinstance(value, str) and re.fullmatch(r"-?(?:0|[1-9][0-9]*)\." + r"[0-9]{" + str(scale) + "}", value, re.ASCII) is not None)
-                require(not (value.startswith("-") and Decimal(value) == 0))
-        typed_rows.append(row)
+    return schema
+
+
+def _relation_row(schema, raw):
+    require(isinstance(raw, list) and len(raw) == len(schema["fields"]))
+    row = c.normalized(raw)
+    for field, value in zip(schema["fields"], row):
+        if value is None:
+            require(field["nullable"])
+        elif field["type"] == "text":
+            require(isinstance(value, str))
+        elif field["type"] == "int64":
+            require(type(value) is int and -(2**63) <= value <= 2**63 - 1)
+        elif field["type"] == "boolean":
+            require(type(value) is bool)
+        elif field["type"].startswith("decimal:"):
+            scale = int(field["type"].split(":")[1])
+            require(isinstance(value, str) and re.fullmatch(r"-?(?:0|[1-9][0-9]*)\." + r"[0-9]{" + str(scale) + "}", value, re.ASCII) is not None)
+            require(not (value.startswith("-") and Decimal(value) == 0))
+    return row
+
+
+def _relation_comparator(schema):
+    names = [field["name"] for field in schema["fields"]]
     def compare(left, right):
         for order in schema["order_by"]:
             index = names.index(order["field"])
@@ -180,6 +185,34 @@ def relation_bytes(schema, rows):
             if result:
                 return result
         return 0
+    return compare
+
+
+def relation_bytes(schema, rows):
+    """Canonical logical stream, sorting arbitrary input by its normalized keys."""
+    schema = _relation_schema(schema)
+    typed_rows = [_relation_row(schema, raw) for raw in rows]
+    compare = _relation_comparator(schema)
     typed_rows.sort(key=cmp_to_key(compare))
     require(all(compare(a, b) != 0 for a, b in zip(typed_rows, typed_rows[1:])), detail="Duplicate logical relation key.")
     return c.canonical_digest(schema).encode() + b"\n" + b"".join(c.canonical_bytes(row) + b"\n" for row in typed_rows)
+
+
+def ordered_relation_chunks(schema, rows):
+    """Yield the same canonical stream from strictly ordered rows, one at a time.
+
+    Order is checked after NFC normalization. Consumers must exhaust this iterator
+    successfully before admitting a receipt; a later invalid row can still fail.
+    """
+    schema = _relation_schema(schema)
+    compare = _relation_comparator(schema)
+    previous = None
+    yield c.canonical_digest(schema).encode() + b"\n"
+    for raw in rows:
+        row = _relation_row(schema, raw)
+        if previous is not None:
+            order = compare(previous, row)
+            require(order != 0, detail="Duplicate logical relation key.")
+            require(order < 0, detail="Logical relation rows are out of canonical order.")
+        yield c.canonical_bytes(row) + b"\n"
+        previous = row

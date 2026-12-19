@@ -35,6 +35,11 @@ checkout. Nothing installs globally. This avoids an observed CPython 3.15 pip
 bootstrap failure in the constrained lab, where macOS version detection returned
 an empty string. Both psycopg and its binary extra are installed at 3.3.10.
 
+The [M3 CI prerequisite](../m3/ci.md) automates this same installation and owned
+database test path. Optional `--evidence-dir DIR` retains the built application
+wheel and install receipt; actual arm64 execution is also accepted from an
+official universal2 interpreter.
+
 V4 SQL is package data at `pipeline.v4/sql/migrations`; relation contracts are
 package data at `pipeline.v4/contracts`. Neither depends on the caller's working
 directory. V3 continues to discover only `pipeline/sql/migrations`.
