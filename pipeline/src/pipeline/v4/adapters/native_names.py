@@ -26,6 +26,7 @@ MEMBERS = tuple(json.loads(files("pipeline.v4").joinpath(
 LOCAL_TYPES = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_local_types.json").read_text(encoding="utf-8"))["values"])
 MAX_RECORD_BYTES = 65536
+LANGUAGES = {"": "und", "eng": "en", "cym": "cy", "gla": "gd"}
 COUNTRIES = {"England": "ENG", "Scotland": "SCT", "Wales": "WLS"}
 ROAD_TYPES = ("Named Road", "Numbered Road")
 SECTION_TYPES = ("Section Of Named Road", "Section Of Numbered Road")
@@ -108,8 +109,8 @@ def parse_row(row):
             detail="A mandatory Open Names text field is blank.")
     require(row["TYPE"] in PLACE_TYPES and len(row["NAME1"]) <= 250 and len(row["NAME2"]) <= 250,
             detail="An Open Names type or name is outside the documented schema.")
-    require(row["NAME1_LANG"] in ("", "eng", "cym", "gla")
-            and row["NAME2_LANG"] in ("", "eng", "cym", "gla")
+    require(row["NAME1_LANG"] in LANGUAGES
+            and row["NAME2_LANG"] in LANGUAGES
             and (row["NAME2"] != "" or row["NAME2_LANG"] == ""),
             detail="An Open Names language tag is unsupported or has no corresponding name.")
     require(all("\x00" not in value and "\ufeff" not in value for value in row.values()),
@@ -143,7 +144,8 @@ def parse_row(row):
                 detail="An Open Names postcode has an inconsistent type or rectangle.")
     typed.update(source_id=row["ID"], local_type=local_type, feature_type=row["TYPE"],
                  display_name=row["NAME1"], alternative_name=row["NAME2"] or None,
-                 name_language=row["NAME1_LANG"] or None, alternative_language=row["NAME2_LANG"] or None,
+                 name_language=LANGUAGES[row["NAME1_LANG"]],
+                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"] else None,
                  whole_road_toid=whole_road_toid, easting=east, northing=north,
                  most_detail_view_res=most, least_detail_view_res=least,
                  related_spatial_object=row["RELATED_SPATIAL_OBJECT"] or None)

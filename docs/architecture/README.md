@@ -41,7 +41,10 @@ keeps unassigned properties as explicit evidence without inventing postcodes or
 votes, and retains duplicate-record parents behind deduplicated pairs.
 The [native road projection](../spec/pipeline_v4/m3/native-road-projection.md)
 passes admitted EWKB into the existing road relation without a second decode;
-full native matching remains gated by naming and temporal integration.
+full native matching remains gated by temporal integration and positive acceptance.
+The [native name projection](../spec/pipeline_v4/m3/native-name-projection.md)
+selects an explicit source-backed primary/alternative label using ordered language
+preferences and preserves unknown native currentness.
 The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
 uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
 transactional admission while retaining native SQLite cells losslessly.

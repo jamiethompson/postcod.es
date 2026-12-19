@@ -71,7 +71,7 @@ class NativeNamesTests(unittest.TestCase):
                 self.assertEqual([item[0] for item in rows], [1, 2])
                 self.assertEqual(rows[0][1], first)
                 self.assertEqual(rows[0][2]["display_name"], first["NAME1"])
-                self.assertEqual(rows[0][2]["alternative_language"], "eng")
+                self.assertEqual(rows[0][2]["alternative_language"], "en")
                 self.assertEqual(rows, list(self.reader(tile_bytes([first, second], bom))))
 
     def test_postcodes_remain_distinct_from_outward_districts(self):
