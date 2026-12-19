@@ -2,6 +2,7 @@
 import re
 import unicodedata
 from psycopg import sql, Error
+from ..manifest import is_native_geopackage
 from ..errors import require, V4Error
 from .common import Evidence, insert, query, sources
 
@@ -31,6 +32,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
     # checks run in PostgreSQL rather than depending on Python file order.
     by_product = {}
     products = {item["input_id"]: item["envelope"]["product"] for item in lock["inputs"]}
+    native_spatial_inputs = {item["input_id"] for item in lock["inputs"] if is_native_geopackage(item)}
     for row in collected:
         by_product.setdefault(products[row["input_id"]], []).append((row["fields"]["typed"], evidence.source(row)))
     def records(product):
@@ -60,18 +62,24 @@ def materialize(conn, *, node, lock, root, tables, parents):
     functions={name:sql.Identifier(namespace[0]["nspname"],name) for name in
                ("st_geomfromtext","st_isvalid","st_isempty","geometrytype","st_ndims","st_asewkb")}
     for typed, parent in by_product.get("os_open_roads", []):
-        try:
-            geometry = query(conn, sql.SQL("""WITH g AS(SELECT {st_geomfromtext}(%s,27700) geom)
-                SELECT {st_isvalid}(geom) valid,{st_isempty}(geom) empty,{geometrytype}(geom) kind,
-                  {st_ndims}(geom) dimensions,encode({st_asewkb}(geom),'hex') ewkb FROM g""").format(**functions), [typed["wkt"]])[0]
-        except Error:
-            raise V4Error("geometry_invalid", "A fixture road geometry cannot be decoded.", "Restore a valid declared EPSG:27700 line.") from None
-        require(geometry["valid"] and not geometry["empty"] and geometry["kind"] in ("LINESTRING", "MULTILINESTRING") and geometry["dimensions"] == 2,
-                "geometry_invalid", "A fixture road geometry is invalid.", "Restore valid two dimensional lines in EPSG:27700.")
+        if evidence.known[parent]["input_id"] in native_spatial_inputs:
+            # Native intake already validates geometry/CRS and seals its exact
+            # canonical EWKB in the source receipt. Do not decode it a second time.
+            geometry_ewkb = typed["geometry_ewkb"]
+        else:
+            try:
+                geometry = query(conn, sql.SQL("""WITH g AS(SELECT {st_geomfromtext}(%s,27700) geom)
+                    SELECT {st_isvalid}(geom) valid,{st_isempty}(geom) empty,{geometrytype}(geom) kind,
+                      {st_ndims}(geom) dimensions,encode({st_asewkb}(geom),'hex') ewkb FROM g""").format(**functions), [typed["wkt"]])[0]
+            except Error:
+                raise V4Error("geometry_invalid", "A fixture road geometry cannot be decoded.", "Restore a valid declared EPSG:27700 line.") from None
+            require(geometry["valid"] and not geometry["empty"] and geometry["kind"] in ("LINESTRING", "MULTILINESTRING") and geometry["dimensions"] == 2,
+                    "geometry_invalid", "A fixture road geometry is invalid.", "Restore valid two dimensional lines in EPSG:27700.")
+            geometry_ewkb = geometry["ewkb"]
         identifier = evidence.derived("road_segment/1", [("road_segment", parent)],
-                     {"segment_id": typed["segment_id"], "geometry_ewkb": geometry["ewkb"]})
+                     {"segment_id": typed["segment_id"], "geometry_ewkb": geometry_ewkb})
         insert(conn, tables, "road_segment", [{"input_id": evidence.known[parent]["input_id"], "segment_id": typed["segment_id"],
               "whole_road_toid": typed["whole_road_toid"], "name_key": name_key(typed["display_name"]) if typed["display_name"] else None,
-              "display_name": typed["display_name"], "geometry_ewkb": geometry["ewkb"], "crs": "EPSG:27700",
+              "display_name": typed["display_name"], "geometry_ewkb": geometry_ewkb, "crs": "EPSG:27700",
               "quality": {"eligible_name": plausible(typed["display_name"] or "")}, "evidence_ids": [identifier]}])
     evidence.flush(conn, tables)

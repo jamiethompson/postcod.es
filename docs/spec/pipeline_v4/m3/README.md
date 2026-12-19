@@ -17,6 +17,8 @@ The [native directory projection](native-directory-projection.md) starts the
 domain integration tracked by #50; complete native builds remain refused.
 The [native property-pair projection](native-property-projection.md) preserves
 unassigned NSUL evidence and deduplicates pairs with all original parents.
+The [native road projection](native-road-projection.md) retains validated EWKB
+without decoding it again and preserves unnamed segments and supplier evidence.
 The [native per-member measurements](native-intake-performance.md) cover CSV and
 spatial audit, COPY, verification and rollback/retry at 10,000 and 100,000 rows.
 
