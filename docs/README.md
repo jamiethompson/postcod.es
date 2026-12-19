@@ -1,6 +1,10 @@
 # Documentation Index
 
-This docs tree is organized for fast agent onboarding and precise implementation.
+Start with [Understanding V4](v4-guide.md) for the plain-English explanation of
+the pipeline, street decisions, counts and recovery. Alex maintains that guide
+for technical readers without specialist data-pipeline knowledge.
+
+The detailed docs below support agent onboarding and precise implementation.
 
 ## Read Order
 1. `docs/agent/start-here.md`
