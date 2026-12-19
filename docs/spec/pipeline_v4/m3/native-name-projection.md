@@ -65,3 +65,6 @@ subtests in 32.89 seconds**, zero failures/skips, on Python 3.15.0 with owned
 PostgreSQL 18.2/PostGIS 3.6.2. The subsequent stronger source-order/tied-selection
 fixture passed **3 tests and 7 subtests in 3.19 seconds**, zero failures/skips.
 Frozen packaged C0 rule bytes remain unchanged.
+
+The [independent naming review](native-name-review.md) records the installed R5
+file verification, adversarial checks and remaining acceptance boundaries.
