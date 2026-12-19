@@ -33,7 +33,7 @@ The driver runs the preserved C0 validator followed by the complete suite:
   --postgres-bin "$POSTGRES_BIN" --evidence-dir "$CI_EVIDENCE"
 ```
 
-Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 35-minute timeout and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
+Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 90-minute timeout to accommodate complete 819-tile cold/failure/resume acceptance and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
 
 Every database is created by the existing owned harness in a fresh temporary directory, with UTF8/C locale, no TCP listener and an explicit private Unix socket. The harness strips inherited PostgreSQL environment settings and stops its own cluster in `finally`. It never accepts an arbitrary DSN or starts a Homebrew service. The runner VM is disposable if the job is forcibly interrupted.
 
