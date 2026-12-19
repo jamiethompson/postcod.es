@@ -24,6 +24,11 @@ maintain a live V3 service while developing V4.
 
 ## Where we are today
 
+We use **native** to mean the supplier's original file format. A **fixture** is a
+small, deliberately constructed test dataset with a known expected result. A
+**snapshot** is a particular release of a dataset; its publication date may
+differ from the dates of the information it contains.
+
 As of **19 December 2026**:
 
 - The complete PostgreSQL build works on small, invented test datasets. These
@@ -62,8 +67,8 @@ The files play different roles. No single source supplies every answer.
 | --- | --- |
 | ONS Postcode Directory, or ONSPD | Postcode membership, introduction/termination months, territory and available coordinates. |
 | National Statistics UPRN Lookup, or NSUL | Assignments from a property's UPRN to a postcode. Some properties have no supplied postcode. |
-| UPRN | An identifier for a property. It is not a street or postcode identifier. |
-| Open USRN | Street identifiers and associated street information. A USRN does not itself supply the display name we need. |
+| UPRN (Unique Property Reference Number) | An identifier for a property. It is not a street or postcode identifier. |
+| Open USRN (Unique Street Reference Number) | Street identifiers and associated street information. A USRN does not itself supply the display name we need. |
 | Linked Identifiers, or LIDS | Role 11 connects properties to streets; role 10 connects whole-road identifiers to streets. The direction and role of each link matter. |
 | Open Names | Names and source-backed alternatives. A whole road, a road section, a postcode and a postcode district are different kinds of feature. |
 | Open Roads | Road segments and their geometry. A segment identifier is not a whole-road identifier, USRN or postcode assignment. |
