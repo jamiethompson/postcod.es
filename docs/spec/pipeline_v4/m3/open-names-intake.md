@@ -78,3 +78,19 @@ whole-lock validation several times per member. Those measurements expose a real
 scaling cost; they do not justify reducing the native roster or bypassing rights.
 The lead developer owns the separately reviewed authorization improvement before
 full-roster intake acceptance. No national archive was scanned or executed.
+
+Additional focused source tests pass: eight tests and 14 subtests in 41.30 seconds,
+with the full executor case explicitly deselected. They prove second-COPY EOF
+mismatch rolls back both private tables, corrected bytes can then be admitted,
+changed/extra sanitized receipts and altered retained fields refuse reuse, named
+cursors close on failure, all-excluded members reconcile across rows 9/10, and
+publication or missing-header errors precede tile reads. These direct relation
+tests complement the pending full executor gate; they do not replace it.
+
+A fresh installed wheel also passed the native full-build refusal from outside
+the checkout with the source directory withheld (one test, 6.85 seconds). All 78
+packaged runtime/resource files matched source bytes, all 11 locked dependency
+checks passed, and frozen C0 conformance passed. Installed wheel: 188,232 bytes,
+SHA-256 `6f53ef4f2946ca2895a52be1bc08da194892779924ef58356a905c49f189d041`.
+The full-roster test uses the installed CLI for two-worker resume when
+`V4_INSTALLED_CLI` is set, as required by the installed CI harness.

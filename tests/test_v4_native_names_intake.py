@@ -205,6 +205,111 @@ class NativeNamesIntakeTests(unittest.TestCase):
         allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
         native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
 
+    def test_exact_publication_and_missing_header_refuse_before_tile_content(self):
+        for field in ('source_release', 'source_epoch', 'parser_release'):
+            request = deepcopy(self.request)
+            item = self.names_items(request)[0]
+            if field == 'source_release':
+                item['envelope']['source_release'] = '2026-12'
+            elif field == 'source_epoch':
+                item['envelope']['coverage']['source_epoch'] = '2026-12-01'
+            else:
+                item['parser']['release']['publication_month'] = '2026-12'
+                item['envelope']['parser_digest'] = c.canonical_digest(item['parser'])
+            with self.subTest(field=field), patch.object(manifest, 'audit_member', side_effect=AssertionError('must not read')):
+                with self.assertRaises(V4Error):
+                    self.resolve(request)
+        item = self.names_items(self.request)[0]
+        (self.root / item['acquisition']['header_path']).unlink()
+        with patch.object(manifest, 'audit_member', side_effect=AssertionError('must not read')):
+            with self.assertRaises(V4Error) as caught:
+                self.resolve()
+        self.assertEqual(caught.exception.code, 'required_part_missing')
+
+    def test_second_copy_eof_mismatch_rolls_back_both_private_relations(self):
+        from pipeline.v4.engines.common import create_tables
+        lock = self.resolve(); item = self.names_items(lock)[0]
+        path = self.root / item['acquisition']['path']; original = path.read_bytes()
+        tables = {'source': ('v4_work', 'names_source'), 'quarantine': ('v4_work', 'names_quarantine')}
+        original_reader = native_names_intake.read_member
+        reads = 0
+        def changed_before_quarantine(root, current, **kwargs):
+            nonlocal reads
+            reads += 1
+            if reads == 2:
+                path.write_bytes(original.replace(b'25000', b'25001'))
+            yield from original_reader(root, current, **kwargs)
+        with patch.object(native_names_intake, 'read_member', side_effect=changed_before_quarantine):
+            with self.assertRaises(V4Error) as caught:
+                with self.store.connect() as conn:
+                    create_tables(conn, tables)
+                    native_names_intake.materialize(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+        self.assertEqual(caught.exception.code, 'input_digest_mismatch'); self.assertEqual(reads, 2)
+        with self.store.connect() as conn:
+            for table in tables.values():
+                self.assertIsNone(conn.execute('SELECT to_regclass(%s)', ('.'.join(table),)).fetchone()[0])
+        path.write_bytes(original)
+        with self.store.connect() as conn:
+            create_tables(conn, tables)
+            native_names_intake.materialize(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+            native_names_intake.validate(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+            self.assertEqual(conn.execute('SELECT row_number FROM v4_work.names_source ORDER BY row_number').fetchall(), [(1,), (3,)])
+            self.assertEqual(conn.execute('SELECT source_record,count FROM v4_work.names_quarantine').fetchall(), [('row:2', 1)])
+
+    def test_reuse_reconciliation_detects_changed_or_extra_exclusions_and_closes_cursors(self):
+        from pipeline.v4.engines.common import create_tables
+        lock = self.resolve(); item = self.names_items(lock)[0]
+        tables = {'source': ('v4_work', 'names_source'), 'quarantine': ('v4_work', 'names_quarantine')}
+        with self.store.connect() as conn:
+            create_tables(conn, tables)
+            native_names_intake.materialize(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+            for mutation in ("UPDATE v4_work.names_quarantine SET count=2",
+                             "INSERT INTO v4_work.names_quarantine SELECT input_id,'row:20',rule_id,severity,count,diagnostic_reference FROM v4_work.names_quarantine",
+                             "UPDATE v4_work.names_source SET fields='{}'::jsonb WHERE row_number=1"):
+                with self.subTest(mutation=mutation):
+                    conn.execute('SAVEPOINT corrupt_receipt')
+                    conn.execute(mutation)
+                    with self.assertRaises(V4Error) as caught:
+                        native_names_intake.validate(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+                    self.assertEqual(caught.exception.code, 'provenance_broken')
+                    self.assertEqual(conn.execute("SELECT count(*) FROM pg_cursors WHERE name LIKE 'v4_native_names_%'").fetchone()[0], 0)
+                    conn.execute('ROLLBACK TO SAVEPOINT corrupt_receipt')
+                    native_names_intake.validate(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+                    conn.execute('RELEASE SAVEPOINT corrupt_receipt')
+
+    def test_all_excluded_member_keeps_only_sanitized_logical_coordinates(self):
+        from pipeline.v4.engines.common import create_tables
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        path.write_bytes(tile_bytes([record(POSTCODE_DISTRICT='BT1', NAME1='excluded-private-name',
+                                           ID='excluded-private-id') for _ in range(12)]))
+        lock = self.resolve(); item = self.names_items(lock)[0]
+        tables = {'source': ('v4_work', 'names_source'), 'quarantine': ('v4_work', 'names_quarantine')}
+        with self.store.connect() as conn:
+            create_tables(conn, tables)
+            native_names_intake.materialize(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+            native_names_intake.validate(conn, self.root, item, tables, scope=lock['scope'], grant=lock['grants'][0])
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_work.names_source').fetchone()[0], 0)
+            rows = conn.execute('SELECT * FROM v4_work.names_quarantine ORDER BY length(source_record), source_record COLLATE "C"').fetchall()
+            self.assertEqual(rows, [(item['input_id'], f'row:{number}', 'territory_excluded', 'excluded', 1, None) for number in range(1, 13)])
+            self.assertNotIn('excluded-private', json.dumps(rows)); self.assertNotIn('BT1', json.dumps(rows))
+
+    @unittest.skipUnless(os.environ.get('V4_INSTALLED_CLI'), 'requires fresh installed CLI acceptance')
+    def test_installed_cli_refuses_native_build_before_source_access(self):
+        lock = self.resolve(); lock_path = self.root / 'lock.json'; service.write_lock(lock, lock_path)
+        with self.store.connect() as conn:
+            register_grants(conn, lock)
+        # A missing source directory would expose any accidental read before the
+        # native intake-only refusal; the subprocess imports only its wheel.
+        (self.root / 'inputs').rename(self.root / 'withheld-inputs')
+        env = {key: value for key, value in os.environ.items() if not key.startswith(('PYTHON', 'PG', 'PIPELINE_'))}
+        env['PIPELINE_DSN'] = self.dsn
+        result = subprocess.run([os.environ['V4_INSTALLED_CLI'], 'v4', 'build', '--environment', 'lab',
+            '--root', str(self.root), '--lock', str(lock_path), '--checkout', 'a'*40],
+            cwd=self.root, env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)['error']['code'], 'execution_unsupported')
+
     def test_complete_roster_late_failure_resumes_and_reuses_without_leaking_excluded_payload(self):
         started = time.monotonic()
         lock = self.resolve()
@@ -232,7 +337,16 @@ class NativeNamesIntakeTests(unittest.TestCase):
                 WHERE n.manifest->>'stage'='I' AND n.manifest->'dependencies'->0->>'role'=%s""", (target['role'],)).fetchone()[0], 0)
             run_id = str(conn.execute('SELECT run_id FROM v4_meta.run').fetchone()[0])
         path.write_bytes(original)
-        resumed = run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=2, resume=run_id)
+        if os.environ.get('V4_INSTALLED_CLI'):
+            env = {key: value for key, value in os.environ.items() if not key.startswith(('PYTHON', 'PG', 'PIPELINE_'))}
+            env['PIPELINE_DSN'] = self.dsn
+            result = subprocess.run([os.environ['V4_INSTALLED_CLI'], 'v4', 'ingest', '--environment', 'lab',
+                '--root', str(self.root), '--lock', str(lock_path), '--checkout', 'a'*40,
+                '--workers', '2', '--resume', run_id], cwd=self.root, env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            resumed = json.loads(result.stdout)['result']
+        else:
+            resumed = run_lock(self.dsn, self.target, lock_path, checkout='a'*40, through='I', workers=2, resume=run_id)
         names_nodes = [row for row in resumed['nodes'] if row['role'].startswith('I:os_open_names.')]
         self.assertEqual(len(names_nodes), 819)
         self.assertEqual(sum(row['decision'] == 'verified_reuse' for row in names_nodes), 818)
