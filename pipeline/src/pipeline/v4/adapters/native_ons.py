@@ -162,6 +162,10 @@ def _directory_fields(row):
     if row["gridind"] == "9":
         east = north = None
         grid_missing_reason = "grid_unavailable"
+    if east is not None:
+        require(0 <= east <= 700000 and 0 <= north <= 1300000,
+                "coordinate_invalid", "An ONS grid point exceeds the supported GB delivery extent.",
+                "Restore coordinates within the published national-grid extent.")
     lat, lon = (_decimal(row[key]) for key in ("lat", "long"))
     require((lat is None) == (lon is None), "coordinate_pair_invalid",
             "An ONS geographic coordinate pair is incomplete.", "Restore paired source coordinates.")

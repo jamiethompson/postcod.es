@@ -1,5 +1,12 @@
 # Native ONSPD and NSUL readers
 
+Consumed ONSPD grid points must fall within the inclusive supported British
+National Grid delivery extent: easting 0–700000 m and northing 0–1300000 m,
+as published by [Ordnance Survey's grid dataset](https://github.com/OrdnanceSurvey/OS-British-National-Grids).
+These bounds reject impossible delivery values; they neither prove land/country
+containment nor define the mathematical projection's full domain. Grid quality 9
+still produces no consumed point. NSUL's unused coordinate cells remain opaque.
+
 Owner: Grace. Delivery: [issue #40](https://github.com/jamiethompson/postcod.es/issues/40).
 Prerequisite: [source audit](source-audit.md) and [independent acceptance](acceptance.md).
 The standalone readers in `pipeline/src/pipeline/v4/adapters/native_ons.py` decode
