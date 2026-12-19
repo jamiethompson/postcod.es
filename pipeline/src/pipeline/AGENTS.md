@@ -19,6 +19,8 @@ Keep docs in lockstep with behavior changes. Update:
 - `util/normalise.py`: canonical text/postcode normalization
 
 ## Common Pitfalls
+- Follow root `AGENTS.md` section 10: identify the busiest loop, whole-path invocation count and national memory requirements before implementation/review.
+- Full-relation scans inside postcode/property loops, per-record server-cursor fetches and whole-national-table Python/JSON buffering need an explicit fix or a documented execution blocker.
 - nondeterministic ordering in SQL
 - mutating append-only evidence tables
 - schema mapping drift between manifests/raw payload fields

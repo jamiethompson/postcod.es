@@ -15,6 +15,8 @@ If code in `pipeline/` changes behavior, update matching docs in `docs/spec/pipe
 - Runtime configs: `pipeline/config/`
 
 ## Change Checklist
+- Apply root `AGENTS.md` section 10 to every V4 developer/reviewer brief; state workload, repeated work and memory bounds before coding.
+- Review validation, provenance, cache/recovery and database calls at national scale, not only transformation logic.
 - migration required?
 - manifest/source schema mappings updated?
 - determinism/canonicalisation still valid?
