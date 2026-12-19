@@ -20,9 +20,12 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
-      V4_EVIDENCE: ${{ runner.temp }}/v4-evidence
-      V4_VENV: ${{ runner.temp }}/v4-installed
     steps:
+      - name: Set disposable installation and evidence paths
+        shell: bash
+        run: |
+          echo "V4_EVIDENCE=$RUNNER_TEMP/v4-evidence" >> "$GITHUB_ENV"
+          echo "V4_VENV=$RUNNER_TEMP/v4-installed" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # M0 comparison tests inspect the pinned historical V3 commit.
