@@ -173,6 +173,42 @@ prove cross-source currentness. Installed execution and complete receipt-memory
 bounds remain separate acceptance gates.
 
 
+### Standalone Open Names reader
+
+Quinn independently reviewed reader `75122a30f44db512a2471235054aad0ea346b9b8`
+and its classification corrections `f59ca15` and `355da31`. The supplementary
+published local-type page was independently retrieved: its SHA-256 matches the
+pinned resource, and all 88 parsed values match exactly. No original audit capture
+was changed. The [NamedPlace contract](https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/feature-type/namedplace)
+distinguishes settlement identifiers from compact postcode identifiers and gives
+CSV point coordinates scale zero. These support the targeted identifier and
+integer-coordinate checks without assuming that unused identifiers have a
+universal format.
+
+Review reproduced a P2 gap after the unknown-classification correction: an
+invented postcode-shaped ID labelled as the known `Town` classification was
+retained as an ordinary feature, including a BT identifier. Two independent
+regression cases failed before `355da31` and pass after it. Non-postcode
+classifications now reject postcode-shaped IDs before payload retention. An
+ordinary road name that looks like a postcode remains text, not territory
+evidence.
+
+Seven independent cases in `tests/test_v4_m3_names_independent.py`, together with
+the implementation suite, pass **17 tests and 66 subtests in 0.03 seconds**, with
+zero failures or skips. The captured field order is the fixture oracle. The
+checks preserve decomposed Unicode, quoted physical newlines and duplicate
+logical positions; distinguish numbered whole roads and sections without making
+up a USRN; validate full-postcode field agreement; and remove native payloads
+from suspended generator locals in valid/excluded/valid sequences.
+
+A counted stream proves that an exactly 65,536-byte multiline record, including
+its initial BOM, is accepted while the next record remains unread. A 65,537-byte
+record is refused within that bound plus one byte. Encoding and malformed-tail
+errors exclude source cells from their messages. Invalid release, member and
+header metadata fail before tile reads, including empty tiles. This is standalone
+source-module acceptance using invented records; registry admission, source-byte
+reconciliation, rights, currentness, recovery and native matching remain separate.
+
 ### Standalone ONSPD and NSUL readers
 
 Quinn independently reviewed runtime
