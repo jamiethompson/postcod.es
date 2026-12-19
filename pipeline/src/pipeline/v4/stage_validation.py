@@ -23,6 +23,10 @@ def read_rows(conn,table):
 def validate(conn,node,lock,tables,ancestors,*,root):
     if node['stage']=='I':
         item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
+        if manifest.is_native_geopackage(item):
+            from .native_geopackage_intake import validate as validate_native_geopackage
+            validate_native_geopackage(conn,root,item,tables)
+            return
         if manifest.is_native_names(item):
             from .native_names_intake import validate as validate_native_names
             grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])

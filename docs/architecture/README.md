@@ -30,6 +30,9 @@ source contracts and bounded source-specific readers. The
 [LIDS reader](../spec/pipeline_v4/m3/lids-reader.md) preserves relationship and
 version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
+The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
+uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
+transactional admission while retaining native SQLite cells losslessly.
 
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
 - For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.

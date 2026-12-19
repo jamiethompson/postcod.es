@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 from . import canonical as c
 from .errors import V4Error, require
 from . import materialization as physical
-from .registry import connection, current_grants, inspect
+from .registry import connection, locked_current_grants, inspect
 from .service import validate_lock
 from .engines.postgres import engine_fingerprint, normalize_postgis_version
 
@@ -37,9 +37,7 @@ class PostgresStore:
             yield conn
 
     def authorize(self,conn,lock):
-        ids=[record['id'] for record in lock['grants']]
-        conn.execute('SELECT grant_id FROM v4_meta.grant_current WHERE grant_id=ANY(%s) ORDER BY grant_id COLLATE "C" FOR SHARE',(ids,)).fetchall()
-        records=current_grants(conn)
+        records=locked_current_grants(conn, (record['id'] for record in lock['grants']))
         validate_lock(lock,environment=self.selected.environment,root=self.selected.root,grant_records=records)
         return records
 

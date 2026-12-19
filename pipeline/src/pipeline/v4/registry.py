@@ -146,6 +146,13 @@ def grant_scope(record: dict) -> dict:
     return {key:record[key] for key in ('fixture_only','products','source_releases','roles','fields','territories','environments')}
 
 
+def locked_current_grants(conn, identifiers) -> dict:
+    """Hold referenced current pointers stable through the caller's transaction."""
+    conn.execute('SELECT grant_id FROM v4_meta.grant_current WHERE grant_id=ANY(%s) ORDER BY grant_id COLLATE "C" FOR SHARE',
+                 (list(identifiers),)).fetchall()
+    return current_grants(conn)
+
+
 def current_grants(conn) -> dict:
     from . import canonical as c
     from .policy import validate_grant

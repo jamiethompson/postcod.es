@@ -107,7 +107,20 @@ def main(argv=None, *, dsn=None) -> int:
         else:
             from . import service
             if command == 'lock':
-                lock = service.resolve_lock(args.spec,environment=args.environment,root=root)
+                from . import manifest
+                request = manifest.read_document(args.spec)
+                # Only the spatial source path needs a database for decoding.
+                # The service still validates the request before source access.
+                inputs = request.get('inputs', []) if isinstance(request, dict) else []
+                spatial = isinstance(inputs, list) and any(manifest.is_native_geopackage(item) for item in inputs if isinstance(item, dict))
+                if spatial:
+                    from .registry import target
+                    from .store import PostgresStore
+                    explicit_dsn = dsn if dsn is not None else os.environ.get('PIPELINE_DSN')
+                    with PostgresStore(explicit_dsn, target(args.environment, root)).connect() as conn:
+                        lock = service.resolve_lock(args.spec,environment=args.environment,root=root,connection=conn)
+                else:
+                    lock = service.resolve_lock(args.spec,environment=args.environment,root=root)
                 service.write_lock(lock,args.out)
                 result = {'lock_digest':lock['lock_digest'],'output_written':True,'current_grant_state':lock.get('current_grant_state','pending')}
             else:
