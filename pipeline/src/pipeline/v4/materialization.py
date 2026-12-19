@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import hashlib
-from decimal import Decimal
 from functools import lru_cache
 
 from psycopg import sql
 
 from . import canonical as c
 from .errors import require
-from .identity import relation_bytes
+from .identity import ordered_relation_chunks, relation_bytes
 from .relations import relation_bundle, schema_digest
 
 
@@ -41,6 +40,38 @@ def ordered_select(relation,table):
     return query
 
 
+def _validated_rows(relation,descriptor,values_iter,*,ascii_keys=False):
+    contract=bundle()
+    text_keys=[field['name'] for field in descriptor['fields'] if field['type']=='text' and
+               any(key['field']==field['name'] for key in descriptor['order_by'])] if ascii_keys else []
+    for values in values_iter:
+        values=[c.fixed_decimal(value,int(field['type'].split(':')[1]))
+                if value is not None and field['type'].startswith('decimal:') else value
+                for field,value in zip(descriptor['fields'],values)]
+        row=dict(zip((field['name'] for field in descriptor['fields']),values))
+        for key in text_keys:
+            require(isinstance(row[key],str) and row[key].isascii(),
+                    detail='Intake relation order keys must be ASCII identifiers.')
+        for field,enum in contract['enum_bindings'].get(relation,{}).items():
+            require(row[field] is None or row[field] in contract['enums'][enum])
+        for field,enum in contract['array_enum_bindings'].get(relation,{}).items():
+            require(isinstance(row[field],list) and all(value in contract['enums'][enum] for value in row[field]))
+        for field in contract['constraints']['set_arrays']:
+            if field in row and not (relation=='policy' and field=='purposes'):
+                c.ordered(row[field],lambda item:c.canonical_bytes(item))
+        for field in contract['constraints']['numeric_set_arrays']:
+            if field in row:
+                require(isinstance(row[field],list))
+                for value in row[field]: c.int64(value,minimum=1)
+                c.ordered(row[field],lambda item:item)
+        for first,second in contract['constraints']['paired_nulls'].get(relation,[]):
+            require((row[first] is None)==(row[second] is None))
+        for label,minimum in (('positive_int64_fields',1),('nonnegative_int64_fields',0)):
+            for field in contract['constraints'][label]:
+                if field in row and row[field] is not None: c.int64(row[field],minimum=minimum)
+        yield values
+
+
 def verify_relation(conn,relation,table):
     descriptor=bundle()['relations'][relation]
     columns=conn.execute('''SELECT a.attname,pg_catalog.format_type(a.atttypid,a.atttypmod),a.attnotnull
@@ -59,37 +90,25 @@ def verify_relation(conn,relation,table):
         JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname=%s AND t.relname=%s''',table).fetchone()
     require(metadata and metadata[1:] == ('p','r'),'cache_integrity_mismatch','A materialized relation is missing or is not a durable ordinary table.','Rebuild explicitly into new attempt-private tables.',4)
     query=ordered_select(relation,table)
-    rows=[]
-    for values in conn.execute(query):
-        row=[]
-        for field,value in zip(descriptor['fields'],values):
-            if value is not None and field['type'].startswith('decimal:'):
-                value=c.fixed_decimal(value,int(field['type'].split(':')[1]))
-            row.append(value)
-        rows.append(row)
-    contract=bundle()
-    for values in rows:
-        row=dict(zip((field['name'] for field in descriptor['fields']),values))
-        for field,enum in contract['enum_bindings'].get(relation,{}).items():
-            require(row[field] is None or row[field] in contract['enums'][enum])
-        for field,enum in contract['array_enum_bindings'].get(relation,{}).items():
-            require(isinstance(row[field],list) and all(value in contract['enums'][enum] for value in row[field]))
-        for field in contract['constraints']['set_arrays']:
-            if field in row and not (relation=='policy' and field=='purposes'):
-                c.ordered(row[field],lambda item:c.canonical_bytes(item))
-        for field in contract['constraints']['numeric_set_arrays']:
-            if field in row:
-                require(isinstance(row[field],list))
-                for value in row[field]: c.int64(value,minimum=1)
-                c.ordered(row[field],lambda item:item)
-        for first,second in contract['constraints']['paired_nulls'].get(relation,[]):
-            require((row[first] is None)==(row[second] is None))
-        for label,minimum in (('positive_int64_fields',1),('nonnegative_int64_fields',0)):
-            for field in contract['constraints'][label]:
-                if field in row and row[field] is not None: c.int64(row[field],minimum=minimum)
-    # The shared encoder checks exact types, ordering and unique primary keys.
-    stream=relation_bytes(descriptor,rows)
-    semantic=hashlib.sha256(stream).hexdigest()
+    row_count=0
+    semantic=hashlib.sha256()
+    if relation in ('source','quarantine'):
+        # These intake keys are ASCII identifiers, so PostgreSQL C ordering and
+        # canonical NFC ordering agree. Never apply this shortcut to free text.
+        with conn.cursor(name='v4_relation_verification') as cursor:
+            cursor.itersize=512
+            cursor.execute(query)
+            def counted_rows():
+                nonlocal row_count
+                for row in _validated_rows(relation,descriptor,cursor,ascii_keys=True):
+                    row_count+=1
+                    yield row
+            for chunk in ordered_relation_chunks(descriptor,counted_rows()):
+                semantic.update(chunk)
+    else:
+        rows=list(_validated_rows(relation,descriptor,conn.execute(query)))
+        row_count=len(rows)
+        semantic.update(relation_bytes(descriptor,rows))
     physical=hashlib.sha256()
     byte_count=0
     with conn.cursor() as cur:
@@ -102,7 +121,7 @@ def verify_relation(conn,relation,table):
         duplicate=conn.execute(sql.SQL('SELECT 1 FROM {} GROUP BY {} HAVING count(*)>1 LIMIT 1').format(qualified(table),fields)).fetchone()
         require(duplicate is None,'schema_mismatch','A materialized relation violates its unique key.','Correct the stage output before committing.')
     return {'role':relation,'table_schema':table[0],'table_name':table[1],'table_oid':metadata[0],
-            'schema_digest':schema_digest(relation),'row_count':len(rows),'semantic_sha256':semantic,
+            'schema_digest':schema_digest(relation),'row_count':row_count,'semantic_sha256':semantic.hexdigest(),
             'physical_sha256':physical.hexdigest(),'byte_count':byte_count}
 
 
