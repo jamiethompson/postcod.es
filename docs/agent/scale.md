@@ -66,6 +66,10 @@ As of 19 December 2026, review of matching-stack revision `70cb84f` found:
 | Intake verification | Native named cursors still fetch individual records. Use bounded reads and prove missing/extra-row detection and identical receipts around batch boundaries. |
 | Cache verification | Repeated authorization/roster work and duplicate admission reads remain in `store.py`; preserve live permission boundaries and exact replica attribution when consolidating them. |
 | Client memory and database work | `common.rows/query/sources`, retained evidence maps and full-list JSON parameters materialize whole relations. National memory, SQL join plans and fan-out remain unresolved; removing Python rescans alone is insufficient. |
+| Spatial candidate search | `engines/spatial.py` crosses residual postcodes with road segments and reconstructs geometry in the distance predicate, without a spatial index. Decode geometry once and use indexed candidate search while preserving the exact distance rule and deterministic ordering. |
+| Receipt verification | Non-intake relations are buffered, normalized into another collection, sorted and serialized into a complete byte string before hashing. Use bounded ordered reads while preserving exact canonical bytes, Unicode ordering and duplicate-key checks. |
+| Ancestor validation | `stage_validation.py` loads and rereads whole ancestor relations, including source payloads, during admission and recursive cache verification. Replace unnecessary copies and repeated traversal with bounded checks; preserve exact replica attribution and live authorization. |
+| Repeated schema work | Singleton output writes also reload and parse the relation contract. Batch writes and avoid reparsing immutable schema definitions per record, preserving validation and caller isolation. |
 
 [Coordination #13](https://github.com/jamiethompson/postcod.es/issues/13#issuecomment-7874232430),
 [performance work #49](https://github.com/jamiethompson/postcod.es/issues/49) and
