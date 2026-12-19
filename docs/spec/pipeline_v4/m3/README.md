@@ -11,7 +11,8 @@ can proceed while source evidence is gathered.
 The first [LIDS reader](lids-reader.md) implements the independently audited
 December relationship format and connects invented native-format fixtures to
 the existing restartable intake. Native matching and national execution remain
-gated; the shared receipt encoder still needs bounded-memory verification.
+gated. [Intake receipt verification](streaming.md) now uses bounded source and
+quarantine cursors; independent measurements preserve both receipt digests.
 
 The user authorized autonomous execution on 19 December 2026. Alex leads
 contracts, allocation, review and integration. The initial allocation is Pip on

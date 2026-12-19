@@ -82,6 +82,23 @@ verification, rights, provenance, completeness or recovery to improve timings.
 
 ## Execution record
 
+### Fresh installed native LIDS checkpoint
+
+Alex installed application revision
+`d8ff96d833e6b86cf9cae1813f9e1c0f8bc67c8c` into a fresh isolated environment.
+All 71 installed runtime/resource files matched that checkout byte for byte;
+dependency closure covered 11 requested distributions/extras. The full suite
+passed **237 tests and 743 subtests in 269.77 seconds**, with zero failures or
+skips, using CPython 3.15.0/Unicode 17.0.0, PostgreSQL 18.2 and PostGIS 3.6.2.
+Installed CLI subprocesses ran outside the checkout with no source Python path.
+This includes native LIDS one/two-worker intake, verified reuse and full-build
+refusal. In-process tests use the reviewed checkout modules and are distinct
+from those installed CLI subprocesses.
+
+This receipt predates the subsequent streaming receipt change and additional
+source readers; it does not certify their later executable bytes. Their focused
+and final installed evidence must be recorded separately.
+
 The inherited [M2 acceptance](../m2/acceptance.md) remains evidence for its exact
 fixture runtime. The entries below distinguish newly executed source-reader and
 CI checks from the later invented native-format registry intake checks. Native
