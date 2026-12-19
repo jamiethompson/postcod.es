@@ -536,6 +536,7 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         require(grant["id"] not in grants, detail="Duplicate grant identifier.")
         grants[grant["id"]] = grant
     roles, identities = set(), set()
+    grant_inputs = {identifier: [] for identifier in grants}
     for item in value["inputs"]:
         validate_input(item, resolved=resolved)
         role = item["role"]
@@ -547,9 +548,11 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         identities.add(identity)
         require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
         require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
-        if check_rights:
-            rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
-                            envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+        grant_inputs[item["grant_id"]].append(item)
+    if check_rights:
+        for identifier, inputs in grant_inputs.items():
+            rights.evaluate_inputs(grants[identifier], inputs, profile=value["profile"],
+                                   environment=environment, scope=value["scope"])
     names = [item for item in value["inputs"] if item["envelope"]["product"] == "os_open_names"]
     native_names = [item for item in names if is_native_names(item)]
     if native_names:
@@ -584,25 +587,25 @@ def validate_current_grants(value, *, environment, records):
     if records is None:
         return
     require(isinstance(records, dict))
+    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_inputs = {}
     for item in value["inputs"]:
-        identifier = item["grant_id"]
+        grant_inputs.setdefault(item["grant_id"], []).append(item)
+    for identifier, inputs in grant_inputs.items():
         require(identifier in records, "grant_review_required", "A referenced grant has no current registry revision.", "Register an authoritative reviewed grant revision before admission.", 3)
         current = records[identifier]
-        rights.validate_grant(current)
+        rights.evaluate_inputs(current, inputs, profile=value["profile"], environment=environment, scope=value["scope"])
         require(current["id"] == identifier)
-        rights.evaluate(current, profile=value["profile"], environment=environment, scope=value["scope"],
-                        envelope=item["envelope"], role=item["role"], selected_fields=item["acquisition"]["expected_header"])
-        locked = next(grant for grant in value["grants"] if grant["id"] == identifier)
-        require(current == locked, "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
+        require(current == grants[identifier], "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
                 "Review the changed grant and resolve a new immutable lock; never silently rewrite the old lock.", 3)
 
 
 def semantic_lock(value):
-    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_digests = {grant["id"]: c.canonical_digest(grant) for grant in value["grants"]}
     envelope = {"schema": "v4.lock/1", "profile": value["profile"], "as_of": value["as_of"],
                 "scope_digest": c.canonical_digest(value["scope"]), "policy_digest": c.canonical_digest(value["policy"]),
                 "inputs": sorted(({"role": item["role"], "input_id": item["input_id"],
-                                   "grant_digest": c.canonical_digest(grants[item["grant_id"]])} for item in value["inputs"]), key=lambda item: item["role"].encode()),
+                                   "grant_digest": grant_digests[item["grant_id"]]} for item in value["inputs"]), key=lambda item: item["role"].encode()),
                 "config_digest": c.canonical_digest(value["config"])}
     validate_envelope(envelope)
     return envelope
