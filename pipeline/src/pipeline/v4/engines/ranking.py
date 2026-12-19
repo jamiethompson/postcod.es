@@ -1,7 +1,9 @@
 """SQL set-union votes, deterministic integer shares and closed decision states."""
+from collections import defaultdict
+
 from psycopg import sql
 from ..identity import identity_digest
-from .common import insert, query, table
+from .common import append_output, flush_outputs, query, table
 
 
 def decide(summary, candidate_count, multiple_ids=False):
@@ -53,8 +55,12 @@ def materialize(conn, *, node, lock, root, tables, parents):
       FROM residual ORDER BY postcode_norm COLLATE "C",rank
     """).format(table(parents["E"]["support"]),table(parents["E"]["evidence"])))
     summaries=query(conn,sql.SQL('SELECT * FROM {} ORDER BY postcode_norm COLLATE "C"').format(table(parents["E"]["postcode_evidence"])))
+    batches = {}
+    candidates_by_pc = defaultdict(list)
+    for row in candidates:
+        candidates_by_pc[row["postcode_norm"]].append(row)
     for summary in summaries:
-        matched=[row for row in candidates if row["postcode_norm"]==summary["postcode_norm"]]
+        matched=candidates_by_pc[summary["postcode_norm"]]
         if summary["directory_status"]!="active" or summary["street_mode"]!="property" or not summary["evidence_complete"]:
             matched=[]
         decision=decide(summary,len(matched),any(len(row["usrns"])>1 for row in matched))
@@ -63,12 +69,14 @@ def materialize(conn, *, node, lock, root, tables, parents):
             identifier=identity_digest({"schema":"v4.candidate/1","postcode_norm":row["postcode_norm"],"evidence_class":"property",
                     "usrns":[str(value) for value in row["usrns"]],"name_key":row["name_key"]})
             identifiers.append(identifier)
-            insert(conn,tables,"ranked",[{"postcode_norm":row["postcode_norm"],"rank":row["rank"],"candidate_id":identifier,
+            append_output(conn,tables,batches,"ranked",{"postcode_norm":row["postcode_norm"],"rank":row["rank"],"candidate_id":identifier,
                 "name_key":row["name_key"],"display_name":row["display_name"],"usrns":row["usrns"],"aliases":row["aliases"],
                 "evidence_class":"property","confidence":"medium","frequency_score":str(row["property_count"])+".0000",
                 "support_share":row["support_share"],"property_count":row["property_count"],"independent_site_count":0,
-                "decision":decision["decision"],"reason_codes":decision["reason_codes"],"evidence_ids":row["evidence_ids"]}])
-            insert(conn,tables,"influence",[{"subject_kind":"candidate","subject_id":identifier,"evidence_id":parent,
-                 "purpose":"ranking","decision":"included","reason_codes":[]} for parent in row["evidence_ids"]])
-        insert(conn,tables,"postcode_decision",[{"postcode_norm":summary["postcode_norm"],**decision,"candidate_ids":identifiers,
-               **{field:summary[field] for field in ("property_total","named_property_total","unresolved_property_total")}}])
+                "decision":decision["decision"],"reason_codes":decision["reason_codes"],"evidence_ids":row["evidence_ids"]})
+            for parent in row["evidence_ids"]:
+                append_output(conn,tables,batches,"influence",{"subject_kind":"candidate","subject_id":identifier,"evidence_id":parent,
+                     "purpose":"ranking","decision":"included","reason_codes":[]})
+        append_output(conn,tables,batches,"postcode_decision",{"postcode_norm":summary["postcode_norm"],**decision,"candidate_ids":identifiers,
+               **{field:summary[field] for field in ("property_total","named_property_total","unresolved_property_total")}})
+    flush_outputs(conn,tables,batches)

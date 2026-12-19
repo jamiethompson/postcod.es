@@ -57,3 +57,10 @@ grant permission. This leaves V3 behavior and C0 contracts unchanged.
 
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
 - For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.
+
+The [guarded matching-loop scale correction](../spec/pipeline_v4/m3/matching-scale.md)
+groups E joined rows, R candidates and lookup ranked rows once, with one-pass
+influence bookkeeping and 500-row output batches in the touched loops. Frozen
+before/after oracles and PostgreSQL fixtures compare all outputs and full lineage,
+including skew and absent evidence. Whole-relation client buffering and national
+SQL/memory limits remain blockers; full native execution stays gated.

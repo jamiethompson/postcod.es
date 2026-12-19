@@ -1,6 +1,8 @@
 """Postcode-wide denominators and exclusion-aware property support in SQL."""
+from collections import defaultdict
+
 from psycopg import sql
-from .common import Evidence, insert, query, table
+from .common import Evidence, append_output, flush_outputs, query, table
 
 
 def materialize(conn, *, node, lock, root, tables, parents):
@@ -63,6 +65,13 @@ def materialize(conn, *, node, lock, root, tables, parents):
       WHERE p.current_eligible AND l.eligible AND n.count=1 AND d.status='active' GROUP BY p.postcode_norm,l.usrn
       ORDER BY p.postcode_norm COLLATE "C",l.usrn
     """).format(assignment_cte,names,links,directory))
+    batches = {}
+    joined_by_pc = defaultdict(list)
+    eligible_by_street = defaultdict(list)
+    for row in joined:
+        joined_by_pc[row["postcode_norm"]].append(row)
+        if row["postcode_eligible"] and row["link_eligible"] and row["name_count"] == 1:
+            eligible_by_street[row["postcode_norm"], row["usrn"]].append(row)
     summary_by_pc = {row["postcode_norm"]: row for row in summaries}
     for summary in summaries:
         pc = summary["postcode_norm"]
@@ -70,8 +79,13 @@ def materialize(conn, *, node, lock, root, tables, parents):
         reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
         if summary["status"] != "active":
             reasons.add("temporal_mismatch")
-        pc_rows = [row for row in joined if row["postcode_norm"] == pc]
+        pc_rows = joined_by_pc[pc]
+        excluded_parents = set()
         for row in pc_rows:
+            if row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1:
+                excluded_parents.update(row["postcode_evidence"])
+                excluded_parents.update(row["link_evidence"] or [])
+                excluded_parents.update(row["name_evidence"] or [])
             edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
             edges += [("street_link", identifier) for identifier in row["link_evidence"] or []]
             edges += [("street_name", identifier) for identifier in row["name_evidence"] or []]
@@ -96,25 +110,23 @@ def materialize(conn, *, node, lock, root, tables, parents):
         identifier = evidence.derived("postcode_property_summary/1", edges,
             {"postcode_norm": pc, "property_total": summary["property_total"], "named_property_total": summary["named_total"],
              "unresolved_property_total": summary["property_total"] - summary["named_total"], "reason_codes": sorted(reasons)})
-        insert(conn,tables,"postcode_evidence",[{"postcode_norm":pc,"directory_status":summary["status"],"non_geographic":None,
+        append_output(conn,tables,batches,"postcode_evidence",{"postcode_norm":pc,"directory_status":summary["status"],"non_geographic":None,
             "confirmed_streetless":None,"street_mode":"property" if summary["territory"] in ("ENG","WLS","SCT") else "status_only",
             "evidence_complete":complete,"property_total":summary["property_total"],"named_property_total":summary["named_total"],
-            "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]}])
-        influence=[]
-        for parent in sorted({parent for role,parent in edges}):
-            roles = {role for role,identifier in edges if identifier == parent}
-            # A direct directory fact is retained even for a retired outcome.
-            # Merge role-labelled uses before deciding the single influence row;
-            # set traversal order must never choose included versus excluded.
-            excluded = "directory" not in roles and (summary["status"] != "active" or any(
-                row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1
-                for row in pc_rows if parent in row["postcode_evidence"] + (row["link_evidence"] or []) + (row["name_evidence"] or [])))
-            influence.append({"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
+            "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]})
+        roles_by_parent = defaultdict(set)
+        for role, parent in edges:
+            roles_by_parent[parent].add(role)
+        for parent in sorted(roles_by_parent):
+            # Direct directory facts remain included; any invalid direct use
+            # excludes other parents, including parents with another valid use.
+            excluded = "directory" not in roles_by_parent[parent] and (
+                summary["status"] != "active" or parent in excluded_parents)
+            append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
                               "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
-        insert(conn,tables,"influence",influence)
     for support in supports:
         pc, usrn = support["postcode_norm"],support["usrn"]
-        relevant=[row for row in joined if row["postcode_norm"]==pc and row["usrn"]==usrn and row["postcode_eligible"] and row["link_eligible"] and row["name_count"]==1]
+        relevant=eligible_by_street[pc, usrn]
         edges=[(role,parent) for row in relevant for role,field in (("property_assignment","postcode_evidence"),("street_link","link_evidence"),("street_name","name_evidence")) for parent in row[field] or []]
         for row in relevant:
             for context in row["assignment_context"]:
@@ -125,6 +137,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
         claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":support["uprns"],
             "name_key":chosen["name_key"],"display_name":chosen["display_name"],"aliases":sorted({row["display_name"] for row in name_rows})})
         summary=summary_by_pc[pc]
-        insert(conn,tables,"support",[{"postcode_norm":pc,"usrn":usrn,"property_count":support["property_count"],
-            "property_total":summary["property_total"],"unresolved_count":summary["property_total"]-summary["named_total"],"evidence_ids":[claim]}])
+        append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":support["property_count"],
+            "property_total":summary["property_total"],"unresolved_count":summary["property_total"]-summary["named_total"],"evidence_ids":[claim]})
+    flush_outputs(conn,tables,batches)
     evidence.flush(conn,tables)
