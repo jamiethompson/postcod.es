@@ -82,11 +82,51 @@ verification, rights, provenance, completeness or recovery to improve timings.
 
 ## Execution record
 
-No M3 native reader or new CI implementation has been independently executed at
-this revision. The inherited [M2 acceptance](../m2/acceptance.md) remains evidence
-for its exact fixture runtime, not for M3 native formats. Final entries must bind
-commands, environment, fixture/evidence identities, outcomes and limitations to
-exact reviewed commits, including verification of every resolved finding.
+The inherited [M2 acceptance](../m2/acceptance.md) remains evidence for its exact
+fixture runtime. The entries below distinguish newly executed source-reader and
+CI checks from native registry admission, which is not yet implemented.
+
+### Installed CI driver
+
+Quinn independently installed CI implementation
+`a28ca9309c9ef369112e4ae7f94d7719ec0e9c25` in a fresh environment, with only the
+acceptance documentation added in the test checkout
+`018432bd921f1f5c208a032900199b4338445d5a`. The retained application wheel is
+158,142 bytes, SHA-256
+`1aedf46102f10323b8780db15ce1819420b485dc0f0a8c80a75d5e0239bc72ec`.
+All 69 installed module/resource files match the reviewed checkout. The complete
+CI driver, started outside the checkout, passed C0 and **219 tests plus 677
+subtests in 271.95 seconds**, with zero failed or skipped reports. This used
+CPython 3.15.0/Unicode 17.0.0 and local PostgreSQL 18.2/PostGIS 3.6.2; dependency
+closure checked 11 requested distributions/extras. JSON report `passed=896`
+includes both top-level tests and subtests; `collected=219` counts test cases.
+
+Independent review caught that Homebrew's current PostGIS formula is 3.7 while
+the driver supports 3.6. Workflow commit
+`d55b966a0cb5fdd876c65ea6e746fed0810d2d9a` replaces that unpinned extension install
+with the checksum-pinned 3.6.2 source build. Further workflow-only corrections
+make optional feature omissions and runner-path setup explicit. These do not
+alter the locally tested driver or pipeline bytes. **A hosted workflow pass is a
+separate acceptance gate**; the local run does not establish the hosted build.
+
+### Native LIDS decoder
+
+Independent review of runtime
+`5954cdc95f41e92d185fbf4c6716a0aa3aefa8e2` found no outstanding decoder defect.
+`tests/test_v4_native_lids_independent.py` passes **7 tests and 44 subtests** using
+literal source-contract expectations. Combined with the implementation tests,
+**14 tests and 71 subtests pass**. These are source-module tests, not installed
+native CLI ingestion. No national source rows or downloads are used.
+
+The independent cases verify both roles, original cells and duplicate record
+positions, six-/seven-digit USRNs, integer boundaries, valid leap dates, malformed
+calendars, optional versions, confidence refusal, inconsistent numeric reversal,
+wrong identifier namespaces, strict headers/encoding and redacted errors. A
+counted binary stream proves the first record is yielded after two bounded line
+reads and a later oversized row consumes at most 4097 further bytes before
+refusal. Invalid release metadata is rejected with zero CSV reads. Header-only
+CSV behavior remains an explicit decoder/admission distinction. This does not
+prove native source completeness, grants, currentness, reuse or durable restart.
 
 
 ## Independent LIDS contract review — 19 December 2026
