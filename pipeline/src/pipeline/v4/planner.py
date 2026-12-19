@@ -43,8 +43,9 @@ def cache_decision(key, envelope, records, *, upstream_missing):
 
 
 def build_plan(value, *, environment, engine="postgres", cache_records=None, grants_current=False):
-    from .manifest import is_executable
+    from .manifest import is_executable, is_native_lids
     executable = is_executable(value)
+    native_intake_only = any(is_native_lids(item) for item in value['inputs'])
     require(engine == "postgres", "unsupported_engine", "Only the PostgreSQL reference planning intent is defined.", "Use postgres; no second-engine parity has been established.")
     inputs = value["inputs"]
     require({item["envelope"]["product"] for item in inputs} == set(PRODUCTS),
@@ -103,7 +104,8 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None, gra
         add(stage, stage, deps, closure, config, purposes)
     return {"schema": "v4.plan/1", "lock_digest": value["lock_digest"], "environment": environment,
             "engine": engine, "status": "planned", "nodes": nodes,
-            "execution_supported": executable and environment == "lab" and value["profile"] == "fixture",
+            "execution_supported": executable and environment == "lab" and value["profile"] == "fixture" and not native_intake_only,
             "current_grant_state": "checked" if grants_current else "pending",
             "input_physical_checks": ["member_bytes", "csv_schema", "row_values_at_import"],
-            "reason_codes": (["physical_validation_pending"] if executable else ["foundation_only", "physical_validation_pending"])}
+            "reason_codes": ((["native_intake_only"] if native_intake_only else []) +
+                             (["physical_validation_pending"] if executable else ["foundation_only", "physical_validation_pending"]))}

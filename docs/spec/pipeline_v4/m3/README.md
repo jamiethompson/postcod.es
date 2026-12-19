@@ -8,6 +8,12 @@ each affected adapter and its native-format fixtures. The separate
 [CI prerequisite #37](https://github.com/jamiethompson/postcod.es/issues/37)
 can proceed while source evidence is gathered.
 
+The first [LIDS reader](lids-reader.md) implements the independently audited
+December relationship format and connects invented native-format fixtures to
+the existing restartable intake. Native matching and national execution remain
+gated. [Intake receipt verification](streaming.md) now uses bounded source and
+quarantine cursors; independent measurements preserve both receipt digests.
+
 The user authorized autonomous execution on 19 December 2026. Alex leads
 contracts, allocation, review and integration. The initial allocation is Pip on
 source evidence, Quinn on independent verification and Ada on installed CLI CI.

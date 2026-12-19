@@ -82,11 +82,136 @@ verification, rights, provenance, completeness or recovery to improve timings.
 
 ## Execution record
 
-No M3 native reader or new CI implementation has been independently executed at
-this revision. The inherited [M2 acceptance](../m2/acceptance.md) remains evidence
-for its exact fixture runtime, not for M3 native formats. Final entries must bind
-commands, environment, fixture/evidence identities, outcomes and limitations to
-exact reviewed commits, including verification of every resolved finding.
+### Fresh installed native LIDS checkpoint
+
+Alex installed application revision
+`d8ff96d833e6b86cf9cae1813f9e1c0f8bc67c8c` into a fresh isolated environment.
+All 71 installed runtime/resource files matched that checkout byte for byte;
+dependency closure covered 11 requested distributions/extras. The full suite
+passed **237 tests and 743 subtests in 269.77 seconds**, with zero failures or
+skips, using CPython 3.15.0/Unicode 17.0.0, PostgreSQL 18.2 and PostGIS 3.6.2.
+Installed CLI subprocesses ran outside the checkout with no source Python path.
+This includes native LIDS one/two-worker intake, verified reuse and full-build
+refusal. In-process tests use the reviewed checkout modules and are distinct
+from those installed CLI subprocesses.
+
+This receipt predates the subsequent streaming receipt change and additional
+source readers; it does not certify their later executable bytes. Their focused
+and final installed evidence must be recorded separately.
+
+The inherited [M2 acceptance](../m2/acceptance.md) remains evidence for its exact
+fixture runtime. The entries below distinguish newly executed source-reader and
+CI checks from the later invented native-format registry intake checks. Native
+matching and real-source admission remain unimplemented.
+
+### Installed CI driver
+
+Quinn independently installed CI implementation
+`a28ca9309c9ef369112e4ae7f94d7719ec0e9c25` in a fresh environment, with only the
+acceptance documentation added in the test checkout
+`018432bd921f1f5c208a032900199b4338445d5a`. The retained application wheel is
+158,142 bytes, SHA-256
+`1aedf46102f10323b8780db15ce1819420b485dc0f0a8c80a75d5e0239bc72ec`.
+All 69 installed module/resource files match the reviewed checkout. The complete
+CI driver, started outside the checkout, passed C0 and **219 tests plus 677
+subtests in 271.95 seconds**, with zero failed or skipped reports. This used
+CPython 3.15.0/Unicode 17.0.0 and local PostgreSQL 18.2/PostGIS 3.6.2; dependency
+closure checked 11 requested distributions/extras. JSON report `passed=896`
+includes both top-level tests and subtests; `collected=219` counts test cases.
+
+Independent review caught that Homebrew's current PostGIS formula is 3.7 while
+the driver supports 3.6. Workflow commit
+`d55b966a0cb5fdd876c65ea6e746fed0810d2d9a` replaces that unpinned extension install
+with the checksum-pinned 3.6.2 source build. Further workflow-only corrections
+make optional feature omissions and runner-path setup explicit. These do not
+alter the locally tested driver or pipeline bytes. **A hosted workflow pass is a
+separate acceptance gate**; the local run does not establish the hosted build.
+
+### Native LIDS decoder
+
+Independent review of runtime
+`5954cdc95f41e92d185fbf4c6716a0aa3aefa8e2` found no outstanding decoder defect.
+`tests/test_v4_native_lids_independent.py` passes **7 tests and 44 subtests** using
+literal source-contract expectations. Combined with the implementation tests,
+**14 tests and 71 subtests pass**. These are source-module tests, not installed
+native CLI ingestion. No national source rows or downloads are used.
+
+The independent cases verify both roles, original cells and duplicate record
+positions, six-/seven-digit USRNs, integer boundaries, valid leap dates, malformed
+calendars, optional versions, confidence refusal, inconsistent numeric reversal,
+wrong identifier namespaces, strict headers/encoding and redacted errors. A
+counted binary stream proves the first record is yielded after two bounded line
+reads and a later oversized row consumes at most 4097 further bytes before
+refusal. Invalid release metadata is rejected with zero CSV reads. Header-only
+CSV behavior remains an explicit decoder/admission distinction. This does not
+prove native source completeness, grants, currentness, reuse or durable restart.
+
+
+### Native LIDS fixture intake
+
+Quinn independently reviewed intake implementation
+`b43530112b317416bdc51cc6a50884dfbe3a85a0`. The new
+`tests/test_v4_m3_lids_intake_independent.py` passes **8 tests** against an owned
+disposable PostgreSQL 18.2/PostGIS 3.6.2 cluster. Together with the implementation's
+5 intake cases, **13 tests passed in 11.93 seconds**, with no skips. These are
+source-module database checks; they do not establish installed native CLI behavior.
+
+The cases prove that a later January build date retains December native coverage,
+original native cells and distinct positions for duplicate rows; a sidecar-only
+change changes just the affected input and its intake-node identity. Extra,
+hardlinked and escaping sidecars fail before parsing. A cached run with a revoked
+grant refuses before any source audit; full matching and nonfixture execution
+are also refused. Empty required members and declared-count disagreements fail
+resolution. Injecting a late malformed record or corrupting a typed stored value
+aborts admission and removes the transaction's private tables. Restoring the
+member permits resume with verified reuse of previously completed members.
+
+No new intake defect was found at that revision. The fixture publisher/release
+label remains synthetic; the exact pinned versions JSON and December coverage
+establish the source-format vintage. This does not authorize a real source or
+prove cross-source currentness. Installed execution and complete receipt-memory
+bounds remain separate acceptance gates.
+
+
+### Bounded intake receipt verification
+
+Quinn independently reviewed streaming implementation
+`24f3e23615bac183b118f8c7d11c5dc72dc3a47a`. No outstanding defect was found.
+Five independent tests in `tests/test_v4_m3_streaming_independent.py` check the
+ordered encoder and owned-database cursor boundaries. Together with the streaming
+implementation and both native LIDS intake suites, **27 tests and 66 subtests
+passed in 12.11 seconds**, with no failures or skips.
+
+An independently assembled literal JSON stream matches the semantic receipt for
+1,029 reverse-inserted rows with Unicode payloads. The checks also prove lazy
+prefix handling, normalization collision refusal, a duplicate across rows 512/513,
+and a late invalid quarantine count. Failure closes the server cursor without a
+receipt; the connection remains usable and subsequent verification can reuse the
+cursor name. Each quarantine text ordering key rejects non-ASCII characters,
+while Unicode diagnostics and source payloads remain supported. This restriction
+is explicit and matches current internal key producers; it is not a general
+restriction on source names.
+
+Independent fresh-process measurements used invented source rows on Darwin 25.1.0
+arm64, CPython 3.15.0/Unicode 17.0.0 and PostgreSQL 18.2. The baseline loads the
+previous `b435301` materialization verifier, as documented in the measurement
+helper; canonical encoding remains byte-compatible.
+
+| Verifier | Rows | Elapsed seconds | Traced Python peak bytes | Whole-client peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Streaming | 10,000 | 0.6898 | 833,348 | 47,906,816 |
+| Streaming | 100,000 | 6.8473 | 833,301 | 47,857,664 |
+| Previous buffering | 100,000 | 7.3878 | 185,115,256 | 393,478,144 |
+
+Both 100,000-row runs produced 27,688,916 COPY bytes and identical semantic digest
+`129fd63385f9cb0a260d6f945d2bdc46302ac6ec00591afa1ddab610cec181b9`
+and physical digest
+`b6a192e379f00d4fb6e24d9e6201a42233438d62a52b02793fdf57709e9ac237`.
+This supports bounded Python memory for source/quarantine receipt verification,
+subject to the 512-row batch and largest individual payload. It does not bound
+PostgreSQL sort memory, downstream matching, arbitrary JSON row size or national
+execution. Timings are diagnostic single runs; RSS includes the whole client
+process, and PostgreSQL memory, WAL and disk peaks were not measured here.
 
 
 ## Independent LIDS contract review — 19 December 2026

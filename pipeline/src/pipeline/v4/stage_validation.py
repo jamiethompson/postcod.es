@@ -21,6 +21,12 @@ def read_rows(conn,table):
 
 
 def validate(conn,node,lock,tables,ancestors,*,root):
+    if node['stage']=='I':
+        item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
+        if manifest.is_native_lids(item):
+            from .native_lids_intake import validate as validate_native_lids
+            validate_native_lids(conn,root,item,tables)
+            return
     collections={}
     for outputs in [*ancestors.values(),tables]:
         for role,table in outputs.items():
