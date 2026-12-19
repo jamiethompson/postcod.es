@@ -1,0 +1,119 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "fea54c72068a4fca659442b02130dee6",
+    "size": 297316654,
+    "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads?area=GB&format=GeoPackage&redirect",
+    "format": "GeoPackage",
+    "area": "GB",
+    "fileName": "osopenusrn_202612_gpkg.zip"
+  },
+  "inspection": "HTTP byte ranges of central directory and selected schema/metadata; not archive integrity verification",
+  "members": [
+    {
+      "name": "osopenusrn_202612_versions.json",
+      "size": 218,
+      "compressed_size": 129,
+      "crc32": "efd3ae23",
+      "compression": 8
+    },
+    {
+      "name": "osopenusrn_202612.gpkg",
+      "size": 1010790400,
+      "compressed_size": 297315852,
+      "crc32": "ecff1d14",
+      "compression": 8
+    },
+    {
+      "name": "licence.txt",
+      "size": 442,
+      "compressed_size": 295,
+      "crc32": "327c9634",
+      "compression": 8
+    }
+  ],
+  "inspected_members": [
+    {
+      "name": "osopenusrn_202612_versions.json",
+      "size_bytes": 218,
+      "sha256": "c1a5e252cf67ad48981c75eeaefececc55db26c0fdd4f38e2781c17028f2d1bd",
+      "text": "{\r\n    \"filename\": \"osopenusrn_202612\",\r\n    \"productPublicationDate\": \"2026-12\",\r\n    \"sourceProduct1\": {\r\n        \"productName\": \"OS MasterMap Highways Network\",\r\n        \"productPublicationDate\": \"2026-12\"\r\n    }\r\n}",
+      "metadata_decode": "utf-8-sig"
+    },
+    {
+      "name": "osopenusrn_202612.gpkg",
+      "schema_error": "database disk image is malformed",
+      "uncompressed_prefix_size": 4194304,
+      "uncompressed_prefix_sha256": "4b4a670c269760020185732011caf04ba974b0700589a9da2d3637a3ba9184fa"
+    },
+    {
+      "name": "licence.txt",
+      "size_bytes": 442,
+      "sha256": "41e89b74974c31cbb39efec9d78db825107e8fca565611e7098f92c94c6be62e",
+      "text": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n\r\nThe copyright acknowledgements to use for the attribution statement are:\r\n\r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n\r\nWhere you use data relating to Scotland you must also include the following acknowledgement:\r\n\r\nThis product contains data created and maintained by Scottish Local Government.\r\n\r\n",
+      "metadata_decode": "utf-8-sig"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 297316632,
+      "end": 297316653,
+      "sha256": "b1aafced2fa3ec0e64310d7b28c6362d7aa8bba00773e2a1ed1197cf3c3b4fac"
+    },
+    {
+      "start": 297316612,
+      "end": 297316631,
+      "sha256": "4f01210c1af0a97af3c766e199da140e6eac25ee21da7a0734548882ac607538"
+    },
+    {
+      "start": 297316430,
+      "end": 297316631,
+      "sha256": "3e5d19b30d175219deef7e4b5f13fee20c38985ab07848235e3a2626a145fab6"
+    },
+    {
+      "start": 0,
+      "end": 29,
+      "sha256": "77a49c99ecc0fb8f76aef32d7f63ecbd5481d7fb0e1cc9dff20d28912b8ed5ba"
+    },
+    {
+      "start": 30,
+      "end": 60,
+      "sha256": "6e0fd2561bc35350799565bb009bae106c7cbe1ea2f2abfb93a003a88d45702d"
+    },
+    {
+      "start": 61,
+      "end": 189,
+      "sha256": "eefa7675ff815934f678b1b5269acf055186396160d56511991c3fac0317651b"
+    },
+    {
+      "start": 190,
+      "end": 219,
+      "sha256": "5dd4228ceb0fe6f5fa5e86fd81225b1d8ee3aab94a946631b3a002c1eb0eee98"
+    },
+    {
+      "start": 220,
+      "end": 241,
+      "sha256": "030c183f479b3bd405b8bbbae4f8d131c179e379858c7667b9c44e0979728bcf"
+    },
+    {
+      "start": 242,
+      "end": 4194545,
+      "sha256": "c507a3df2f88db48c5eb5a32628d8c536a437c0f0d7adb36d1797e4ae98697be"
+    },
+    {
+      "start": 297316094,
+      "end": 297316123,
+      "sha256": "5aabc07a68b6b07f76c2285eac0190eb998ce5877a7c874f2e63c96065db674b"
+    },
+    {
+      "start": 297316124,
+      "end": 297316134,
+      "sha256": "bf040b088c4b81d3f35647e8f920b67566521a29c5a875b9a906f7c67e60a8b4"
+    },
+    {
+      "start": 297316135,
+      "end": 297316429,
+      "sha256": "87331f0bc232a30a9d9f7740078c19a65cc60ad41813ee747678947261e4639c"
+    }
+  ]
+}

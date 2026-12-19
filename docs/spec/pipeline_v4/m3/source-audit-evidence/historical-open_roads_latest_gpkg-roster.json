@@ -1,0 +1,24 @@
+{
+  "archive": "data/source_files/real/open_roads_latest_gpkg.zip",
+  "archive_size_bytes": 1011946629,
+  "members": [
+    {
+      "name": "Data/oproad_gb.gpkg",
+      "size": 2133966848,
+      "compressed_size": 1011945788,
+      "crc32": "3441b4ee"
+    },
+    {
+      "name": "Doc/licence.txt",
+      "size": 284,
+      "compressed_size": 201,
+      "crc32": "0f8fa40a"
+    },
+    {
+      "name": "Doc/readme.txt",
+      "size": 502,
+      "compressed_size": 246,
+      "crc32": "84573034"
+    }
+  ]
+}

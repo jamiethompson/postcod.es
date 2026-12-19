@@ -1,0 +1,134 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "fea54c72068a4fca659442b02130dee6",
+    "size": 297316654,
+    "url": "https://api.os.uk/downloads/v1/products/OpenUSRN/downloads?area=GB&format=GeoPackage&redirect",
+    "format": "GeoPackage",
+    "area": "GB",
+    "fileName": "osopenusrn_202612_gpkg.zip"
+  },
+  "archive_sha256": "309f9e9f080f007352be5b4f0baf711120c89d27242bc18227ada7bb51f8d99b",
+  "publisher_md5_verified": true,
+  "bytes_transferred": 297316654,
+  "acquisition_seconds": 84.611,
+  "inspection": "Full temporary OS OpenData ZIP required because SQLite schema pages were absent from first4MiB; only metadata SQL queried; original features not queried; temporary archive and GPKG deleted after inspection",
+  "members": [
+    {
+      "name": "osopenusrn_202612_versions.json",
+      "size_bytes": 218,
+      "crc32": "efd3ae23",
+      "sha256": "c1a5e252cf67ad48981c75eeaefececc55db26c0fdd4f38e2781c17028f2d1bd",
+      "text": "{\r\n    \"filename\": \"osopenusrn_202612\",\r\n    \"productPublicationDate\": \"2026-12\",\r\n    \"sourceProduct1\": {\r\n        \"productName\": \"OS MasterMap Highways Network\",\r\n        \"productPublicationDate\": \"2026-12\"\r\n    }\r\n}"
+    },
+    {
+      "name": "osopenusrn_202612.gpkg",
+      "size_bytes": 1010790400,
+      "crc32": "ecff1d14",
+      "sha256": "5137b0c0c98a4f69e934df271063930b956f43d677be9dc7c56e5dad57c672d1",
+      "schema": {
+        "gpkg_contents": [
+          {
+            "table_name": "openUSRN",
+            "data_type": "features",
+            "identifier": "openUSRN",
+            "description": "",
+            "last_change": "2026-11-19T13:52:21.894Z",
+            "min_x": 9242.0,
+            "min_y": 6430.050000000745,
+            "max_x": 655563.0,
+            "max_y": 1216369.923,
+            "srs_id": 27700
+          }
+        ],
+        "gpkg_geometry_columns": [
+          {
+            "table_name": "openUSRN",
+            "column_name": "geometry",
+            "geometry_type_name": "GEOMETRY",
+            "srs_id": 27700,
+            "z": 2,
+            "m": 2
+          }
+        ],
+        "gpkg_spatial_ref_sys": [
+          {
+            "srs_name": "Undefined Cartesian SRS",
+            "srs_id": -1,
+            "organization": "NONE",
+            "organization_coordsys_id": -1,
+            "definition": "undefined",
+            "description": "undefined Cartesian coordinate reference system"
+          },
+          {
+            "srs_name": "Undefined geographic SRS",
+            "srs_id": 0,
+            "organization": "NONE",
+            "organization_coordsys_id": 0,
+            "definition": "undefined",
+            "description": "undefined geographic coordinate reference system"
+          },
+          {
+            "srs_name": "WGS 84 geodetic",
+            "srs_id": 4326,
+            "organization": "EPSG",
+            "organization_coordsys_id": 4326,
+            "definition": "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Latitude\",NORTH],AXIS[\"Longitude\",EAST],AUTHORITY[\"EPSG\",\"4326\"]]",
+            "description": "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid"
+          },
+          {
+            "srs_name": "OSGB36 / British National Grid",
+            "srs_id": 27700,
+            "organization": "EPSG",
+            "organization_coordsys_id": 27700,
+            "definition": "PROJCS[\"OSGB36 / British National Grid\",GEOGCS[\"OSGB36\",DATUM[\"Ordnance_Survey_of_Great_Britain_1936\",SPHEROID[\"Airy 1830\",6377563.396,299.3249646,AUTHORITY[\"EPSG\",\"7001\"]],AUTHORITY[\"EPSG\",\"6277\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4277\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",49],PARAMETER[\"central_meridian\",-2],PARAMETER[\"scale_factor\",0.9996012717],PARAMETER[\"false_easting\",400000],PARAMETER[\"false_northing\",-100000],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"27700\"]]",
+            "description": null
+          }
+        ],
+        "table_columns": {
+          "openUSRN": [
+            {
+              "cid": 0,
+              "name": "id",
+              "type": "INTEGER",
+              "notnull": 1,
+              "dflt_value": null,
+              "pk": 1
+            },
+            {
+              "cid": 1,
+              "name": "geometry",
+              "type": "GEOMETRY",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 2,
+              "name": "usrn",
+              "type": "INTEGER",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            },
+            {
+              "cid": 3,
+              "name": "street_type",
+              "type": "TEXT(35)",
+              "notnull": 0,
+              "dflt_value": null,
+              "pk": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licence.txt",
+      "size_bytes": 442,
+      "crc32": "327c9634",
+      "sha256": "41e89b74974c31cbb39efec9d78db825107e8fca565611e7098f92c94c6be62e",
+      "text": "\r\nORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n\r\nThe copyright acknowledgements to use for the attribution statement are:\r\n\r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n\r\nWhere you use data relating to Scotland you must also include the following acknowledgement:\r\n\r\nThis product contains data created and maintained by Scottish Local Government.\r\n\r\n"
+    }
+  ]
+}

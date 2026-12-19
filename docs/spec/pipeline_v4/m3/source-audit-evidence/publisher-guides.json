@@ -1,0 +1,92 @@
+[
+  {
+    "key": "lids-attributes",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/linked-identifier-data-csv-attributes.md",
+    "url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/linked-identifier-data-csv-attributes",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "lids-role10",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/road_toid_street_usrn_10.md",
+    "url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/road_toid_street_usrn_10",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "lids-role11",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/blpu_uprn_street_usrn_11.md",
+    "url": "https://docs.os.uk/os-downloads/products/buildings-and-infrastructure-portfolio/os-open-linked-identifiers/os-open-linked-identifiers-technical-specification/blpu_uprn_street_usrn_11",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "names-structure",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/product-structure.md",
+    "url": "https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/product-structure",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "names-feature",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/feature-type.md",
+    "url": "https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-technical-specification/feature-type",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "usrn-feature",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-usrn/os-open-usrn-technical-specification/feature-type/os-open-usrn.md",
+    "url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-usrn/os-open-usrn-technical-specification/feature-type/os-open-usrn",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "roads-fields",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-roads/os-open-roads-technical-specification/geopackage-overview/roadlink.md",
+    "url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-roads/os-open-roads-technical-specification/geopackage-overview/roadlink",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "roads-feature",
+    "error": "HTTPError",
+    "attempted_body_url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-roads/os-open-roads-technical-specification/feature-types/roadlink.md",
+    "url": "https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-roads/os-open-roads-technical-specification/feature-types/roadlink",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "ons-licences",
+    "error": "HTTPError",
+    "attempted_body_url": "https://www.ons.gov.uk/methodology/geography/licences",
+    "url": "https://www.ons.gov.uk/methodology/geography/licences",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official page; raw body hash not claimed"
+  },
+  {
+    "key": "os-licence",
+    "error": "HTTPError",
+    "attempted_body_url": "https://www.ordnancesurvey.co.uk/documents/licensing/open-government-licence.pdf",
+    "url": "https://www.ordnancesurvey.co.uk/products/open-data",
+    "body_capture": "unavailable via direct HTTP",
+    "retrieved_date": "2026-12-19",
+    "semantics_review": "browser-rendered official OpenData page; package notices retained separately"
+  }
+]

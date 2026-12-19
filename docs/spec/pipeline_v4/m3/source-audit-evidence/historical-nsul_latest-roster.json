@@ -1,0 +1,378 @@
+{
+  "archive": "data/source_files/real/nsul_latest.zip",
+  "archive_size_bytes": 510483101,
+  "members": [
+    {
+      "name": "Data/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_EE.csv",
+      "size": 1232171370,
+      "compressed_size": 50521289,
+      "crc32": "03cc3e56"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_EM.csv",
+      "size": 956700215,
+      "compressed_size": 38901162,
+      "crc32": "3ae630d9"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_LN.csv",
+      "size": 1639724787,
+      "compressed_size": 52671769,
+      "crc32": "532555c7"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_NE.csv",
+      "size": 538777804,
+      "compressed_size": 20917265,
+      "crc32": "acc9d75d"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_NW.csv",
+      "size": 1447417131,
+      "compressed_size": 55725327,
+      "crc32": "09c5963b"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_SC.csv",
+      "size": 1185165031,
+      "compressed_size": 49499087,
+      "crc32": "2b601431"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_SE.csv",
+      "size": 1753125936,
+      "compressed_size": 70957727,
+      "crc32": "1767c446"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_SW.csv",
+      "size": 1185083958,
+      "compressed_size": 51152732,
+      "crc32": "258d522e"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_WA.csv",
+      "size": 664426866,
+      "compressed_size": 27124861,
+      "crc32": "567c2a5b"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_WM.csv",
+      "size": 1115129412,
+      "compressed_size": 43789772,
+      "crc32": "24f16dad"
+    },
+    {
+      "name": "Data/NSUL_JUL_2025_YH.csv",
+      "size": 1146747103,
+      "compressed_size": 46984739,
+      "crc32": "b05db5bf"
+    },
+    {
+      "name": "Documents/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Documents/BUA names and codes EW as at 04_24.csv",
+      "size": 195333,
+      "compressed_size": 60874,
+      "crc32": "1b130d19"
+    },
+    {
+      "name": "Documents/BUA names and codes EW as at 04_24.xlsx",
+      "size": 193096,
+      "compressed_size": 144956,
+      "crc32": "7f0435f2"
+    },
+    {
+      "name": "Documents/CED_County Electoral Division names and codes EN as at 05_23.csv",
+      "size": 41649,
+      "compressed_size": 12496,
+      "crc32": "24c6cf40"
+    },
+    {
+      "name": "Documents/CED_County Electoral Division names and codes EN as at 05_23.xlsx",
+      "size": 48624,
+      "compressed_size": 44380,
+      "crc32": "155ea4c7"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 12_24.csv",
+      "size": 422,
+      "compressed_size": 192,
+      "crc32": "fc3aed06"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 12_24.xlsx",
+      "size": 12357,
+      "compressed_size": 9537,
+      "crc32": "898b0e75"
+    },
+    {
+      "name": "Documents/CTY County names and codes EN as as 12_24.csv",
+      "size": 531,
+      "compressed_size": 215,
+      "crc32": "8602e5c3"
+    },
+    {
+      "name": "Documents/CTY County names and codes EN as as 12_24.xlsx",
+      "size": 13344,
+      "compressed_size": 10255,
+      "crc32": "297f474e"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.csv",
+      "size": 411,
+      "compressed_size": 214,
+      "crc32": "248815a7"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.xlsx",
+      "size": 12395,
+      "compressed_size": 9448,
+      "crc32": "96da62e3"
+    },
+    {
+      "name": "Documents/HLTHAU_names and codes UK as at 04_19.csv",
+      "size": 1531,
+      "compressed_size": 634,
+      "crc32": "4cb75b2a"
+    },
+    {
+      "name": "Documents/HLTHAU_names and codes UK as at 04_19.xlsx",
+      "size": 13376,
+      "compressed_size": 10563,
+      "crc32": "612225e4"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.csv",
+      "size": 46649,
+      "compressed_size": 6136,
+      "crc32": "d893958d"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.xlsx",
+      "size": 44389,
+      "compressed_size": 38357,
+      "crc32": "88c7ccc4"
+    },
+    {
+      "name": "Documents/LAD names and codes UK as at 12_24.csv",
+      "size": 9129,
+      "compressed_size": 3288,
+      "crc32": "42d717c1"
+    },
+    {
+      "name": "Documents/LAD names and codes UK as at 12_24.xlsx",
+      "size": 21803,
+      "compressed_size": 18666,
+      "crc32": "3cf05fb6"
+    },
+    {
+      "name": "Documents/LEP_names and codes EN as at 04_21 v2.csv",
+      "size": 1189,
+      "compressed_size": 530,
+      "crc32": "01d52726"
+    },
+    {
+      "name": "Documents/LEP_names and codes EN as at 04_21 v2.xlsx",
+      "size": 13884,
+      "compressed_size": 11318,
+      "crc32": "9c90345f"
+    },
+    {
+      "name": "Documents/LOC names and codes UK as at 07_22.csv",
+      "size": 8938,
+      "compressed_size": 2057,
+      "crc32": "1a53bef0"
+    },
+    {
+      "name": "Documents/LOC names and codes UK as at 07_22.xlsx",
+      "size": 14770,
+      "compressed_size": 11779,
+      "crc32": "a7ce39dd"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes EW as at 12_21.csv",
+      "size": 1059819,
+      "compressed_size": 166042,
+      "crc32": "13872630"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes EW as at 12_21.xlsx",
+      "size": 753459,
+      "compressed_size": 496480,
+      "crc32": "873cf625"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes SC as at 12_24.csv",
+      "size": 259904,
+      "compressed_size": 45638,
+      "crc32": "c0f5cb99"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes SC as at 12_24.xlsx",
+      "size": 169978,
+      "compressed_size": 124397,
+      "crc32": "201dc5e1"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes EW as at 12_21.csv",
+      "size": 195007,
+      "compressed_size": 32555,
+      "crc32": "9a614708"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes EW as at 12_21.xlsx",
+      "size": 155335,
+      "compressed_size": 113538,
+      "crc32": "727d1df3"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes SC as at 12_24.csv",
+      "size": 40677,
+      "compressed_size": 13231,
+      "crc32": "9b4cc4eb"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes SC as at 12_24.xlsx",
+      "size": 42989,
+      "compressed_size": 35666,
+      "crc32": "40db712a"
+    },
+    {
+      "name": "Documents/NPARK_National Park names and codes GB as at 08_16.csv",
+      "size": 854,
+      "compressed_size": 345,
+      "crc32": "e76f7349"
+    },
+    {
+      "name": "Documents/NPARK_National Park names and codes GB as at 08_16.xlsx",
+      "size": 12131,
+      "compressed_size": 9440,
+      "crc32": "4ad99572"
+    },
+    {
+      "name": "Documents/PCON_Westminster Parliamentary Constituency names and codes UK as at 12_24.csv",
+      "size": 20147,
+      "compressed_size": 6690,
+      "crc32": "d935e87b"
+    },
+    {
+      "name": "Documents/PCON_Westminster Parliamentary Constituency names and codes UK as at 12_24.xlsx",
+      "size": 35418,
+      "compressed_size": 28237,
+      "crc32": "2dae4b1e"
+    },
+    {
+      "name": "Documents/PCT_names and codes UK as at 04_19.csv",
+      "size": 7681,
+      "compressed_size": 2552,
+      "crc32": "70ea7cf4"
+    },
+    {
+      "name": "Documents/PCT_names and codes UK as at 04_19.xlsx",
+      "size": 21647,
+      "compressed_size": 18559,
+      "crc32": "60e6980e"
+    },
+    {
+      "name": "Documents/PFA_names and codes GB as at 12_21.csv",
+      "size": 1127,
+      "compressed_size": 468,
+      "crc32": "44aa78e3"
+    },
+    {
+      "name": "Documents/PFA_names and codes GB as at 12_21.xlsx",
+      "size": 14025,
+      "compressed_size": 10840,
+      "crc32": "5f98dfaf"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 12_24.csv",
+      "size": 392,
+      "compressed_size": 200,
+      "crc32": "22800aba"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 12_24.xlsx",
+      "size": 12888,
+      "compressed_size": 9823,
+      "crc32": "2e56b81d"
+    },
+    {
+      "name": "Documents/RUC Rural Urban Classification (2021) Indicator names and codes.csv",
+      "size": 319,
+      "compressed_size": 121,
+      "crc32": "95db163a"
+    },
+    {
+      "name": "Documents/RUC Rural Urban Classification (2021) Indicator names and codes.xlsx",
+      "size": 10379,
+      "compressed_size": 7494,
+      "crc32": "942acf24"
+    },
+    {
+      "name": "Documents/SICBL_Sub_ICB Location and Local Health Board names and codes EW as at 04_24.csv",
+      "size": 6236,
+      "compressed_size": 1587,
+      "crc32": "326a00a3"
+    },
+    {
+      "name": "Documents/SICBL_Sub_ICB Location and Local Health Board names and codes EW as at 04_24.xlsx",
+      "size": 16906,
+      "compressed_size": 13996,
+      "crc32": "6a81335d"
+    },
+    {
+      "name": "Documents/TTWA_names and codes UK as at 12_11 v5.csv",
+      "size": 5568,
+      "compressed_size": 2258,
+      "crc32": "fd9783f1"
+    },
+    {
+      "name": "Documents/TTWA_names and codes UK as at 12_11 v5.xlsx",
+      "size": 16958,
+      "compressed_size": 14106,
+      "crc32": "c48f87f8"
+    },
+    {
+      "name": "Documents/WD_Ward names and codes UK as at 12_24.csv",
+      "size": 236485,
+      "compressed_size": 75126,
+      "crc32": "2acb653e"
+    },
+    {
+      "name": "Documents/WD_Ward names and codes UK as at 12_24.xlsx",
+      "size": 239019,
+      "compressed_size": 222422,
+      "crc32": "0f426d5d"
+    },
+    {
+      "name": "User Guide/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "User Guide/NSUL User Guide Jul 2025.odt",
+      "size": 188914,
+      "compressed_size": 132177,
+      "crc32": "d73be231"
+    },
+    {
+      "name": "User Guide/NSUL User Guide Jul 2025.pdf",
+      "size": 307919,
+      "compressed_size": 244394,
+      "crc32": "a22ce5de"
+    }
+  ]
+}

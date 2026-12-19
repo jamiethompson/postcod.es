@@ -1,0 +1,1338 @@
+{
+  "archive": "data/source_files/real/onspd_latest.zip",
+  "archive_size_bytes": 246100908,
+  "members": [
+    {
+      "name": "Data/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Data/multi_csv/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_AB.csv",
+      "size": 20907939,
+      "compressed_size": 1314987,
+      "crc32": "486c7dfc"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_AL.csv",
+      "size": 6132460,
+      "compressed_size": 334886,
+      "crc32": "ae377a20"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_B.csv",
+      "size": 33598716,
+      "compressed_size": 1844527,
+      "crc32": "dc4eb837"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BA.csv",
+      "size": 10971884,
+      "compressed_size": 618198,
+      "crc32": "c6eba0b0"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BB.csv",
+      "size": 10332601,
+      "compressed_size": 592133,
+      "crc32": "24b8d2e2"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BD.csv",
+      "size": 12746682,
+      "compressed_size": 702532,
+      "crc32": "6c261646"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BH.csv",
+      "size": 12134708,
+      "compressed_size": 643270,
+      "crc32": "0f8f5b07"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BL.csv",
+      "size": 7550632,
+      "compressed_size": 429884,
+      "crc32": "17711e1b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BN.csv",
+      "size": 19206249,
+      "compressed_size": 987974,
+      "crc32": "e9862d8d"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BR.csv",
+      "size": 5743234,
+      "compressed_size": 307022,
+      "crc32": "9756a720"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BS.csv",
+      "size": 24917729,
+      "compressed_size": 1352622,
+      "crc32": "e66b2380"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_BT.csv",
+      "size": 31842325,
+      "compressed_size": 1938810,
+      "crc32": "79e3048a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CA.csv",
+      "size": 8834459,
+      "compressed_size": 517666,
+      "crc32": "3122ee2e"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CB.csv",
+      "size": 10540607,
+      "compressed_size": 616240,
+      "crc32": "4f1fef83"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CF.csv",
+      "size": 23003489,
+      "compressed_size": 1248935,
+      "crc32": "7ee789c2"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CH.csv",
+      "size": 13210069,
+      "compressed_size": 738460,
+      "crc32": "cefd17d9"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CM.csv",
+      "size": 15154638,
+      "compressed_size": 856155,
+      "crc32": "407ffcdd"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CO.csv",
+      "size": 9958695,
+      "compressed_size": 575080,
+      "crc32": "27396f97"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CR.csv",
+      "size": 8048277,
+      "compressed_size": 435417,
+      "crc32": "8938b9c1"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CT.csv",
+      "size": 10891446,
+      "compressed_size": 609777,
+      "crc32": "c581d078"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CV.csv",
+      "size": 15639899,
+      "compressed_size": 875632,
+      "crc32": "647e74e3"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_CW.csv",
+      "size": 7714425,
+      "compressed_size": 446752,
+      "crc32": "a09ad02c"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DA.csv",
+      "size": 7123403,
+      "compressed_size": 391345,
+      "crc32": "c04bbb52"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DD.csv",
+      "size": 6114115,
+      "compressed_size": 380762,
+      "crc32": "0d5b531c"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DE.csv",
+      "size": 16545456,
+      "compressed_size": 973187,
+      "crc32": "f8769085"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DG.csv",
+      "size": 4146272,
+      "compressed_size": 259181,
+      "crc32": "44e550a4"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DH.csv",
+      "size": 6275598,
+      "compressed_size": 372038,
+      "crc32": "92b247ce"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DL.csv",
+      "size": 9086959,
+      "compressed_size": 525149,
+      "crc32": "e0284ee6"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DN.csv",
+      "size": 15273687,
+      "compressed_size": 873672,
+      "crc32": "6fadfe03"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DT.csv",
+      "size": 5363124,
+      "compressed_size": 311385,
+      "crc32": "23d95423"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_DY.csv",
+      "size": 7883610,
+      "compressed_size": 448680,
+      "crc32": "7c29e35e"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_E.csv",
+      "size": 15761465,
+      "compressed_size": 816664,
+      "crc32": "fd0b2f61"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_EC.csv",
+      "size": 6805214,
+      "compressed_size": 286024,
+      "crc32": "cd179b19"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_EH.csv",
+      "size": 17835622,
+      "compressed_size": 1053008,
+      "crc32": "16d2e4f9"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_EN.csv",
+      "size": 7128821,
+      "compressed_size": 379295,
+      "crc32": "fc782729"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_EX.csv",
+      "size": 15713547,
+      "compressed_size": 895174,
+      "crc32": "5a393a90"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_FK.csv",
+      "size": 5191664,
+      "compressed_size": 326006,
+      "crc32": "339687d5"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_FY.csv",
+      "size": 5506167,
+      "compressed_size": 314015,
+      "crc32": "6813e6ec"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_G.csv",
+      "size": 25245765,
+      "compressed_size": 1523390,
+      "crc32": "373ef8cf"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_GL.csv",
+      "size": 15778106,
+      "compressed_size": 893671,
+      "crc32": "cce747f0"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_GU.csv",
+      "size": 19621515,
+      "compressed_size": 1033904,
+      "crc32": "f59625ff"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_GY.csv",
+      "size": 1770767,
+      "compressed_size": 30809,
+      "crc32": "4814d832"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HA.csv",
+      "size": 9602915,
+      "compressed_size": 492001,
+      "crc32": "b1dee992"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HD.csv",
+      "size": 5816166,
+      "compressed_size": 333679,
+      "crc32": "0c9a2d60"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HG.csv",
+      "size": 3450377,
+      "compressed_size": 192781,
+      "crc32": "2479bec6"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HP.csv",
+      "size": 11987356,
+      "compressed_size": 648115,
+      "crc32": "487b478a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HR.csv",
+      "size": 4319145,
+      "compressed_size": 258497,
+      "crc32": "0e4ebb57"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HS.csv",
+      "size": 591039,
+      "compressed_size": 38535,
+      "crc32": "fed4fb3d"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HU.csv",
+      "size": 8406271,
+      "compressed_size": 471797,
+      "crc32": "ebf65bdf"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_HX.csv",
+      "size": 4022514,
+      "compressed_size": 225177,
+      "crc32": "a6890849"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_IG.csv",
+      "size": 5521013,
+      "compressed_size": 281020,
+      "crc32": "401ecedf"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_IM.csv",
+      "size": 3201234,
+      "compressed_size": 60302,
+      "crc32": "4f0d4669"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_IP.csv",
+      "size": 14826289,
+      "compressed_size": 862555,
+      "crc32": "50191848"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_IV.csv",
+      "size": 5855736,
+      "compressed_size": 368001,
+      "crc32": "205759ee"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_JE.csv",
+      "size": 1921385,
+      "compressed_size": 34483,
+      "crc32": "30bdd8ad"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_KA.csv",
+      "size": 7657898,
+      "compressed_size": 469627,
+      "crc32": "3e0ea48b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_KT.csv",
+      "size": 12263286,
+      "compressed_size": 637823,
+      "crc32": "b93813a5"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_KW.csv",
+      "size": 1127667,
+      "compressed_size": 71157,
+      "crc32": "b9bd5696"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_KY.csv",
+      "size": 7118841,
+      "compressed_size": 447773,
+      "crc32": "32144e82"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_L.csv",
+      "size": 23568928,
+      "compressed_size": 1251245,
+      "crc32": "1803e6cc"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LA.csv",
+      "size": 7980590,
+      "compressed_size": 459827,
+      "crc32": "7a9edf41"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LD.csv",
+      "size": 1408552,
+      "compressed_size": 85939,
+      "crc32": "d08cb019"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LE.csv",
+      "size": 19100089,
+      "compressed_size": 1096807,
+      "crc32": "9e17a0a7"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LL.csv",
+      "size": 13076883,
+      "compressed_size": 749240,
+      "crc32": "63c8b311"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LN.csv",
+      "size": 6590398,
+      "compressed_size": 395749,
+      "crc32": "6e24a710"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LS.csv",
+      "size": 17565856,
+      "compressed_size": 940736,
+      "crc32": "215c607a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_LU.csv",
+      "size": 5751613,
+      "compressed_size": 322899,
+      "crc32": "68590eba"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_M.csv",
+      "size": 32000401,
+      "compressed_size": 1816758,
+      "crc32": "b9fbd2ac"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_ME.csv",
+      "size": 12343960,
+      "compressed_size": 705132,
+      "crc32": "fc7cf8ea"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_MK.csv",
+      "size": 12652827,
+      "compressed_size": 680704,
+      "crc32": "efca68f0"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_ML.csv",
+      "size": 6380746,
+      "compressed_size": 411742,
+      "crc32": "058214a2"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_N.csv",
+      "size": 16048781,
+      "compressed_size": 832926,
+      "crc32": "f80dc0e8"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NE.csv",
+      "size": 24681336,
+      "compressed_size": 1384040,
+      "crc32": "27221aa3"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NG.csv",
+      "size": 20637274,
+      "compressed_size": 1160223,
+      "crc32": "2773ad72"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NN.csv",
+      "size": 13893257,
+      "compressed_size": 790811,
+      "crc32": "174c137b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NP.csv",
+      "size": 16462991,
+      "compressed_size": 870079,
+      "crc32": "1ecfca1d"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NR.csv",
+      "size": 15503041,
+      "compressed_size": 921806,
+      "crc32": "30c20453"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_NW.csv",
+      "size": 14136280,
+      "compressed_size": 669593,
+      "crc32": "b0aee085"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_OL.csv",
+      "size": 9610322,
+      "compressed_size": 541144,
+      "crc32": "12f24a3c"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_OX.csv",
+      "size": 19296186,
+      "compressed_size": 1062819,
+      "crc32": "341d6ec7"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PA.csv",
+      "size": 6991577,
+      "compressed_size": 435087,
+      "crc32": "2a6d6e2d"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PE.csv",
+      "size": 21562625,
+      "compressed_size": 1247422,
+      "crc32": "9c78c694"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PH.csv",
+      "size": 4026411,
+      "compressed_size": 251093,
+      "crc32": "2f5449c2"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PL.csv",
+      "size": 12362914,
+      "compressed_size": 703424,
+      "crc32": "a665a09f"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PO.csv",
+      "size": 18033976,
+      "compressed_size": 999224,
+      "crc32": "08fa07b4"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_PR.csv",
+      "size": 11079211,
+      "compressed_size": 646979,
+      "crc32": "2e046ee7"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_RG.csv",
+      "size": 24945945,
+      "compressed_size": 1362429,
+      "crc32": "bd537bbe"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_RH.csv",
+      "size": 13340987,
+      "compressed_size": 706410,
+      "crc32": "ed7b0939"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_RM.csv",
+      "size": 8389016,
+      "compressed_size": 463806,
+      "crc32": "f18cabaf"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_S.csv",
+      "size": 27024487,
+      "compressed_size": 1558718,
+      "crc32": "dcd7ff3a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SA.csv",
+      "size": 15809328,
+      "compressed_size": 926251,
+      "crc32": "c4be9fc3"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SE.csv",
+      "size": 18971632,
+      "compressed_size": 951913,
+      "crc32": "4562dcee"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SG.csv",
+      "size": 9309453,
+      "compressed_size": 514726,
+      "crc32": "c7da7594"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SK.csv",
+      "size": 13652259,
+      "compressed_size": 748487,
+      "crc32": "8eb48032"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SL.csv",
+      "size": 9043463,
+      "compressed_size": 482754,
+      "crc32": "f52d7abd"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SM.csv",
+      "size": 3647566,
+      "compressed_size": 196637,
+      "crc32": "beba1b06"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SN.csv",
+      "size": 11753176,
+      "compressed_size": 644566,
+      "crc32": "3a847452"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SO.csv",
+      "size": 21859099,
+      "compressed_size": 1234720,
+      "crc32": "7bf2d437"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SP.csv",
+      "size": 6192178,
+      "compressed_size": 354801,
+      "crc32": "900ef499"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SR.csv",
+      "size": 4778851,
+      "compressed_size": 272469,
+      "crc32": "4bd75b64"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SS.csv",
+      "size": 9382731,
+      "compressed_size": 506593,
+      "crc32": "0c2d109c"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_ST.csv",
+      "size": 12304791,
+      "compressed_size": 714573,
+      "crc32": "cb5d57c2"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SW.csv",
+      "size": 19985569,
+      "compressed_size": 975290,
+      "crc32": "6dacbb9e"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_SY.csv",
+      "size": 9339588,
+      "compressed_size": 545716,
+      "crc32": "7ce5247b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TA.csv",
+      "size": 8107471,
+      "compressed_size": 468684,
+      "crc32": "8b407523"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TD.csv",
+      "size": 2826490,
+      "compressed_size": 175445,
+      "crc32": "af27c799"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TF.csv",
+      "size": 5107365,
+      "compressed_size": 297950,
+      "crc32": "375e3eb4"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TN.csv",
+      "size": 17891208,
+      "compressed_size": 972044,
+      "crc32": "bd5c9eaf"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TQ.csv",
+      "size": 7188623,
+      "compressed_size": 402014,
+      "crc32": "4e23daf6"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TR.csv",
+      "size": 8476106,
+      "compressed_size": 482171,
+      "crc32": "1aab711a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TS.csv",
+      "size": 12486223,
+      "compressed_size": 695951,
+      "crc32": "1dc1a599"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_TW.csv",
+      "size": 11013146,
+      "compressed_size": 541568,
+      "crc32": "b24f5c2c"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_UB.csv",
+      "size": 6312815,
+      "compressed_size": 331511,
+      "crc32": "d7b01005"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_W.csv",
+      "size": 21662036,
+      "compressed_size": 1026402,
+      "crc32": "389f6df0"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WA.csv",
+      "size": 13957616,
+      "compressed_size": 789186,
+      "crc32": "3d16296b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WC.csv",
+      "size": 4040894,
+      "compressed_size": 181765,
+      "crc32": "8e6ba25a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WD.csv",
+      "size": 8659060,
+      "compressed_size": 459489,
+      "crc32": "4ba6be70"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WF.csv",
+      "size": 10026094,
+      "compressed_size": 573775,
+      "crc32": "aff4684a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WN.csv",
+      "size": 5008983,
+      "compressed_size": 291771,
+      "crc32": "41554492"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WR.csv",
+      "size": 6890893,
+      "compressed_size": 396200,
+      "crc32": "cdd0f53a"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WS.csv",
+      "size": 8192083,
+      "compressed_size": 471455,
+      "crc32": "e5c3646e"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_WV.csv",
+      "size": 7693646,
+      "compressed_size": 408615,
+      "crc32": "132fa40b"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_YO.csv",
+      "size": 18829802,
+      "compressed_size": 1089451,
+      "crc32": "9bc1eff4"
+    },
+    {
+      "name": "Data/multi_csv/ONSPD_NOV_2025_UK_ZE.csv",
+      "size": 401277,
+      "compressed_size": 28068,
+      "crc32": "1b018648"
+    },
+    {
+      "name": "Data/ONSPD_NOV_2025_UK.csv",
+      "size": 1448136855,
+      "compressed_size": 80446499,
+      "crc32": "02414556"
+    },
+    {
+      "name": "Data/ONSPD_NOV_2025_UK.txt",
+      "size": 1090942956,
+      "compressed_size": 74530562,
+      "crc32": "f43e9ace"
+    },
+    {
+      "name": "Documents/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Documents/2001 Census Output Area Classification Names and Codes UK.csv",
+      "size": 3591,
+      "compressed_size": 660,
+      "crc32": "24724e96"
+    },
+    {
+      "name": "Documents/2001 Census Output Area Classification Names and Codes UK.xlsx",
+      "size": 10690,
+      "compressed_size": 8066,
+      "crc32": "4290c991"
+    },
+    {
+      "name": "Documents/2011 Census Output Area Classification Names and Codes UK.csv",
+      "size": 5527,
+      "compressed_size": 1287,
+      "crc32": "92a9e669"
+    },
+    {
+      "name": "Documents/2011 Census Output Area Classification Names and Codes UK.xlsx",
+      "size": 14677,
+      "compressed_size": 11030,
+      "crc32": "c0771272"
+    },
+    {
+      "name": "Documents/BUA Built Up Area names and codes EW as at 04_24.csv",
+      "size": 195359,
+      "compressed_size": 60876,
+      "crc32": "5b646518"
+    },
+    {
+      "name": "Documents/BUA Built Up Area names and codes EW as at 04_24.xlsx",
+      "size": 192965,
+      "compressed_size": 144492,
+      "crc32": "5b496db7"
+    },
+    {
+      "name": "Documents/CAL Cancer Alliance names and codes EN as at 04_24.csv",
+      "size": 633,
+      "compressed_size": 304,
+      "crc32": "e2758a9e"
+    },
+    {
+      "name": "Documents/CAL Cancer Alliance names and codes EN as at 04_24.xlsx",
+      "size": 14152,
+      "compressed_size": 11086,
+      "crc32": "4409a813"
+    },
+    {
+      "name": "Documents/CED County Electoral Division names and codes EN as at 05_25.csv",
+      "size": 71513,
+      "compressed_size": 14032,
+      "crc32": "d053fcc8"
+    },
+    {
+      "name": "Documents/CED County Electoral Division names and codes EN as at 05_25.xlsx",
+      "size": 60100,
+      "compressed_size": 54485,
+      "crc32": "d4ddfceb"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 05_25.csv",
+      "size": 425,
+      "compressed_size": 200,
+      "crc32": "f4e61bda"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 05_25.xlsx",
+      "size": 12399,
+      "compressed_size": 9580,
+      "crc32": "29367e84"
+    },
+    {
+      "name": "Documents/CTY County names and codes UK as at 05_25.csv",
+      "size": 745,
+      "compressed_size": 306,
+      "crc32": "1d8103be"
+    },
+    {
+      "name": "Documents/CTY County names and codes UK as at 05_25.xlsx",
+      "size": 13553,
+      "compressed_size": 10472,
+      "crc32": "dd68bbb0"
+    },
+    {
+      "name": "Documents/EDUC education and training area names and codes UK as at 12_16.csv",
+      "size": 2039,
+      "compressed_size": 844,
+      "crc32": "c2f9b967"
+    },
+    {
+      "name": "Documents/EDUC education and training area names and codes UK as at 12_16.xlsx",
+      "size": 13927,
+      "compressed_size": 11108,
+      "crc32": "ff5ae7f7"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.csv",
+      "size": 411,
+      "compressed_size": 214,
+      "crc32": "248815a7"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.xlsx",
+      "size": 12395,
+      "compressed_size": 9448,
+      "crc32": "96da62e3"
+    },
+    {
+      "name": "Documents/HLTH health authority names and codes UK as at 04_19 (OSHLTHAU).csv",
+      "size": 1531,
+      "compressed_size": 634,
+      "crc32": "4cb75b2a"
+    },
+    {
+      "name": "Documents/HLTH health names and codes UK as at 04_19 (OSHLTHAU).xlsx",
+      "size": 13376,
+      "compressed_size": 10563,
+      "crc32": "612225e4"
+    },
+    {
+      "name": "Documents/ICB Integrated Care Board names and codes UK as at 04_23.csv",
+      "size": 2883,
+      "compressed_size": 842,
+      "crc32": "9bd65238"
+    },
+    {
+      "name": "Documents/ICB Integrated Care Board names and codes UK as at 04_23.xlsx",
+      "size": 11926,
+      "compressed_size": 9395,
+      "crc32": "769b6996"
+    },
+    {
+      "name": "Documents/IMD lookup EN as at 12_19.csv",
+      "size": 1960611,
+      "compressed_size": 349454,
+      "crc32": "51297651"
+    },
+    {
+      "name": "Documents/IMD lookup EN as at 12_19.xlsx",
+      "size": 1462321,
+      "compressed_size": 1386864,
+      "crc32": "e24aa72b"
+    },
+    {
+      "name": "Documents/IMD lookup NI as at 12_17.csv",
+      "size": 52876,
+      "compressed_size": 11993,
+      "crc32": "f99fed8a"
+    },
+    {
+      "name": "Documents/IMD lookup NI as at 12_17.xlsx",
+      "size": 49692,
+      "compressed_size": 46614,
+      "crc32": "b968e682"
+    },
+    {
+      "name": "Documents/IMD lookup SC as at 12_20.csv",
+      "size": 1687713,
+      "compressed_size": 255237,
+      "crc32": "cceec686"
+    },
+    {
+      "name": "Documents/IMD lookup SC as at 12_20.xlsx",
+      "size": 1058089,
+      "compressed_size": 1020801,
+      "crc32": "d9c48a10"
+    },
+    {
+      "name": "Documents/IMD lookup WA as at 12_19.csv",
+      "size": 126036,
+      "compressed_size": 24709,
+      "crc32": "cf77fbd3"
+    },
+    {
+      "name": "Documents/IMD lookup WA as at 12_19.xlsx",
+      "size": 102056,
+      "compressed_size": 96706,
+      "crc32": "e7170a70"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.csv",
+      "size": 46652,
+      "compressed_size": 6147,
+      "crc32": "fd70dbe1"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.xlsx",
+      "size": 42962,
+      "compressed_size": 36390,
+      "crc32": "19d0f57c"
+    },
+    {
+      "name": "Documents/LAD Local Authority District names and codes UK as at 04_25.csv",
+      "size": 9133,
+      "compressed_size": 3300,
+      "crc32": "79d19f17"
+    },
+    {
+      "name": "Documents/LAD Local Authority District names and codes UK as at 04_25.xlsx",
+      "size": 22528,
+      "compressed_size": 19130,
+      "crc32": "a8a0ad75"
+    },
+    {
+      "name": "Documents/LEP Local Enterprise Partnership names and codes EN as at 04_21 v2.csv",
+      "size": 1189,
+      "compressed_size": 530,
+      "crc32": "01d52726"
+    },
+    {
+      "name": "Documents/LEP Local Enterprise Partnership names and codes EN as at 04_21 v2.xlsx",
+      "size": 13884,
+      "compressed_size": 11318,
+      "crc32": "9c90345f"
+    },
+    {
+      "name": "Documents/LSOA (2001) names and codes EW & NI as at 02_05.csv",
+      "size": 962636,
+      "compressed_size": 144273,
+      "crc32": "b6d4687a"
+    },
+    {
+      "name": "Documents/LSOA (2001) names and codes EW & NI as at 02_05.xlsx",
+      "size": 738941,
+      "compressed_size": 551868,
+      "crc32": "6962f0af"
+    },
+    {
+      "name": "Documents/LSOA (2011) names and codes UK as at 12_12.csv",
+      "size": 1214552,
+      "compressed_size": 188838,
+      "crc32": "38a2875b"
+    },
+    {
+      "name": "Documents/LSOA (2011) names and codes UK as at 12_12.xlsx",
+      "size": 869689,
+      "compressed_size": 577007,
+      "crc32": "fecd5b47"
+    },
+    {
+      "name": "Documents/LSOA (2021) DZ names and codes SC as at 12_24.csv",
+      "size": 259904,
+      "compressed_size": 45638,
+      "crc32": "c0f5cb99"
+    },
+    {
+      "name": "Documents/LSOA (2021) DZ names and codes SC as at 12_24.xlsx",
+      "size": 169978,
+      "compressed_size": 124397,
+      "crc32": "201dc5e1"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes EW as at 12_21.csv",
+      "size": 993364,
+      "compressed_size": 147723,
+      "crc32": "fdacb657"
+    },
+    {
+      "name": "Documents/LSOA (2021) names and codes EW as at 12_21.xlsx",
+      "size": 719302,
+      "compressed_size": 459772,
+      "crc32": "2e41a613"
+    },
+    {
+      "name": "Documents/LSOA (2021) SDZ names and codes NI as at 03_21.csv",
+      "size": 20168,
+      "compressed_size": 3800,
+      "crc32": "70e1446a"
+    },
+    {
+      "name": "Documents/LSOA (2021) SDZ names and codes NI as at 03_21.xlsx",
+      "size": 32384,
+      "compressed_size": 23381,
+      "crc32": "bcd77e18"
+    },
+    {
+      "name": "Documents/MSOA (2001) names and codes GB as at 11_11.csv",
+      "size": 235059,
+      "compressed_size": 41867,
+      "crc32": "5db5d5b2"
+    },
+    {
+      "name": "Documents/MSOA (2001) names and codes GB as at 11_11.xlsx",
+      "size": 220492,
+      "compressed_size": 164212,
+      "crc32": "b1e6c8ea"
+    },
+    {
+      "name": "Documents/MSOA (2011) names and codes UK as at 12_12.csv",
+      "size": 229117,
+      "compressed_size": 41990,
+      "crc32": "c8af79bd"
+    },
+    {
+      "name": "Documents/MSOA (2011) names and codes UK as at 12_12.xlsx",
+      "size": 183317,
+      "compressed_size": 123534,
+      "crc32": "4e9c4aa0"
+    },
+    {
+      "name": "Documents/MSOA (2021) IZ names and codes SC as at 12_24.csv",
+      "size": 40677,
+      "compressed_size": 13231,
+      "crc32": "9b4cc4eb"
+    },
+    {
+      "name": "Documents/MSOA (2021) IZ names and codes SC as at 12_24.xlsx",
+      "size": 42989,
+      "compressed_size": 35666,
+      "crc32": "40db712a"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes EW as at 12_21.csv",
+      "size": 195007,
+      "compressed_size": 29986,
+      "crc32": "d78375c7"
+    },
+    {
+      "name": "Documents/MSOA (2021) names and codes EW as at 12_21.xlsx",
+      "size": 153436,
+      "compressed_size": 102707,
+      "crc32": "57d8b352"
+    },
+    {
+      "name": "Documents/NHSER NHS England Region names and codes EN as at 04_24.csv",
+      "size": 230,
+      "compressed_size": 142,
+      "crc32": "85a0b6b5"
+    },
+    {
+      "name": "Documents/NHSER NHS England Region names and codes EN as at 04_24.xlsx",
+      "size": 13615,
+      "compressed_size": 10548,
+      "crc32": "77994e33"
+    },
+    {
+      "name": "Documents/NPARK National Park names and codes GB as at 03_23.csv",
+      "size": 700,
+      "compressed_size": 354,
+      "crc32": "85107f59"
+    },
+    {
+      "name": "Documents/NPARK National Park names and codes GB as at 03_23.xlsx",
+      "size": 13619,
+      "compressed_size": 10811,
+      "crc32": "589151f2"
+    },
+    {
+      "name": "Documents/OA22_DZ22_IZ22_SC_LU.csv",
+      "size": 4565422,
+      "compressed_size": 207284,
+      "crc32": "61cf29ad"
+    },
+    {
+      "name": "Documents/OA22_DZ22_IZ22_SC_LU.xlsx",
+      "size": 1763034,
+      "compressed_size": 1317624,
+      "crc32": "50a65b43"
+    },
+    {
+      "name": "Documents/PARNCP Parish_Non_Civil Parish names and codes ew as at 04_25 v2.csv",
+      "size": 583496,
+      "compressed_size": 104855,
+      "crc32": "7c36c542"
+    },
+    {
+      "name": "Documents/PARNCP Parish_Non_Civil Parish names and codes ew as at 04_25 v2.xlsx",
+      "size": 398431,
+      "compressed_size": 369018,
+      "crc32": "b229aa74"
+    },
+    {
+      "name": "Documents/PCO Primary Care organisation names and codes UK as at 04_19.csv",
+      "size": 7681,
+      "compressed_size": 2552,
+      "crc32": "70ea7cf4"
+    },
+    {
+      "name": "Documents/PCO Primary Care organisation names and codes UK as at 04_19.xlsx",
+      "size": 21647,
+      "compressed_size": 18559,
+      "crc32": "60e6980e"
+    },
+    {
+      "name": "Documents/PCON Westminster Parliamentary Constituency names and codes UK as at 12_24.csv",
+      "size": 20147,
+      "compressed_size": 6690,
+      "crc32": "d935e87b"
+    },
+    {
+      "name": "Documents/PCON Westminster Parliamentary Constituency names and codes UK as at 12_24.xlsx",
+      "size": 35418,
+      "compressed_size": 28237,
+      "crc32": "2dae4b1e"
+    },
+    {
+      "name": "Documents/PFA Police Force Area names and codes UK as at 12_23.csv",
+      "size": 1148,
+      "compressed_size": 489,
+      "crc32": "08669c72"
+    },
+    {
+      "name": "Documents/PFA Police Force Area names and codes UK as at 12_23.xlsx",
+      "size": 13993,
+      "compressed_size": 10823,
+      "crc32": "6a9e2f2c"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 05_25.csv",
+      "size": 395,
+      "compressed_size": 209,
+      "crc32": "b69e3844"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 05_25.xlsx",
+      "size": 12887,
+      "compressed_size": 9831,
+      "crc32": "45dcd048"
+    },
+    {
+      "name": "Documents/RUC01 Urban Rural (2001) Indicator names and codes UK.csv",
+      "size": 2707,
+      "compressed_size": 629,
+      "crc32": "890fb825"
+    },
+    {
+      "name": "Documents/RUC01 Urban Rural (2001) Indicator names and codes UK.xlsx",
+      "size": 10494,
+      "compressed_size": 7415,
+      "crc32": "fe475cd8"
+    },
+    {
+      "name": "Documents/RUC11 Rural Urban (2011) Indicator names and codes GB as at 12_16.csv",
+      "size": 829,
+      "compressed_size": 294,
+      "crc32": "9a3efa80"
+    },
+    {
+      "name": "Documents/RUC11 Rural Urban (2011) Indicator names and codes GB as at 12_16.xlsx",
+      "size": 9980,
+      "compressed_size": 6909,
+      "crc32": "ec415e8b"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes EW as at 05_25.csv",
+      "size": 377,
+      "compressed_size": 147,
+      "crc32": "5e4ffdea"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes EW as at 05_25.xlsx",
+      "size": 8731,
+      "compressed_size": 6251,
+      "crc32": "3d6102a1"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes SC as at 05_25.csv",
+      "size": 149,
+      "compressed_size": 112,
+      "crc32": "c156f077"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes SC as at 05_25.xlsx",
+      "size": 11213,
+      "compressed_size": 8533,
+      "crc32": "31679f42"
+    },
+    {
+      "name": "Documents/SICBL Sub_ICB Location and Local Health Board names and codes UK as at 04_24.csv",
+      "size": 8668,
+      "compressed_size": 2196,
+      "crc32": "af9ba394"
+    },
+    {
+      "name": "Documents/SICBL Sub_ICB Location and Local Health Board names and codes UK as at 04_24.xlsx",
+      "size": 16024,
+      "compressed_size": 13221,
+      "crc32": "8fcbf963"
+    },
+    {
+      "name": "Documents/SSR Standard Statistical Region names and codes UK as at 12_05 (STREG).csv",
+      "size": 202,
+      "compressed_size": 156,
+      "crc32": "478f58cc"
+    },
+    {
+      "name": "Documents/SSR Standard Stristical Region names and codes UK as at 12_05 (STREG).xlsx",
+      "size": 11516,
+      "compressed_size": 8585,
+      "crc32": "2d451c7c"
+    },
+    {
+      "name": "Documents/TTWA Travel to Work Area names and codes UK as at 12_11 v5.csv",
+      "size": 5568,
+      "compressed_size": 2258,
+      "crc32": "fd9783f1"
+    },
+    {
+      "name": "Documents/TTWA Travel to Work Area names and codes UK as at 12_11 v5.xlsx",
+      "size": 16958,
+      "compressed_size": 14106,
+      "crc32": "c48f87f8"
+    },
+    {
+      "name": "Documents/WD Ward names and codes UK as at 05_25.csv",
+      "size": 237008,
+      "compressed_size": 75397,
+      "crc32": "8faa554e"
+    },
+    {
+      "name": "Documents/WD Ward names and codes UK as at 05_25.xlsx",
+      "size": 240118,
+      "compressed_size": 223885,
+      "crc32": "9924f726"
+    },
+    {
+      "name": "Documents/WDCAS CAS ward names and codes UK as at 01_03.csv",
+      "size": 226361,
+      "compressed_size": 82149,
+      "crc32": "0f7839fd"
+    },
+    {
+      "name": "Documents/WDCAS CAS ward names and codes UK as at 01_03.xlsx",
+      "size": 286937,
+      "compressed_size": 265969,
+      "crc32": "b775f56e"
+    },
+    {
+      "name": "Documents/WDSTL Statistical ward names and codes UK as at 2005.csv",
+      "size": 191711,
+      "compressed_size": 68263,
+      "crc32": "4baf157a"
+    },
+    {
+      "name": "Documents/WDSTL Statistical ward names and codes UK as at 2005.xlsx",
+      "size": 250580,
+      "compressed_size": 236360,
+      "crc32": "bc64d99d"
+    },
+    {
+      "name": "User Guide/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "User Guide/ONSPD User Guide Nov 2025.odt",
+      "size": 375310,
+      "compressed_size": 307348,
+      "crc32": "4f9c7b7a"
+    },
+    {
+      "name": "User Guide/ONSPD User Guide Nov 2025.pdf",
+      "size": 748728,
+      "compressed_size": 544764,
+      "crc32": "1f9c88b4"
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "audit_date": "2026-12-19",
+  "captured_by": "Pip",
+  "time_semantics": "UTC timestamps are creation times of local evidence capture files, not supplier publication timestamps or source epochs. Later documentation corrections retain the original capture-file creation time.",
+  "files": [
+    {
+      "file": "LIDS-downloads.json",
+      "size_bytes": 3327,
+      "sha256": "2690cdcc4b508edaca98f7435b86cbd271095f4f531a72543023a02b8dfcc1b8",
+      "capture_file_created_at_utc": "2026-12-19T13:49:41.427977+00:00"
+    },
+    {
+      "file": "LIDS-lids-2026-12_csv_BLPU-UPRN-Street-USRN-11-schema.json",
+      "size_bytes": 4809,
+      "sha256": "d7bdeac53091be122874054db2352fd06f5149ba58b8c838a8540dc1aa57cc6b",
+      "capture_file_created_at_utc": "2026-12-19T13:51:34.190310+00:00"
+    },
+    {
+      "file": "LIDS-lids-2026-12_csv_Road-TOID-Street-USRN-10-schema.json",
+      "size_bytes": 4716,
+      "sha256": "d56b35d4f9e0a0c5f842fa4a0a045e3393a2686628867caa1cfe2a9581d50ab3",
+      "capture_file_created_at_utc": "2026-12-19T13:51:38.367627+00:00"
+    },
+    {
+      "file": "LIDS-product.json",
+      "size_bytes": 1228,
+      "sha256": "fd18e2d1ae0a13dec9ca820c75fcf20b3282f255ace42740943e3943db5b1c93",
+      "capture_file_created_at_utc": "2026-12-19T13:56:03.125348+00:00"
+    },
+    {
+      "file": "NSUL-current-item.json",
+      "size_bytes": 3041,
+      "sha256": "6f5ebb6871dc7c93452ae3551bbb69601592d6867290ce3e3c397400d447149a",
+      "capture_file_created_at_utc": "2026-12-19T13:51:42.208988+00:00"
+    },
+    {
+      "file": "NSUL-current-roster.json",
+      "size_bytes": 11252,
+      "sha256": "3c7f3158bb151e732d24015b4352a367f7b2c14b6daae0abba3079a583ab8a03",
+      "capture_file_created_at_utc": "2026-12-19T13:53:01.573683+00:00"
+    },
+    {
+      "file": "NSUL-current-schema.json",
+      "size_bytes": 15408,
+      "sha256": "c311186720a8b5b5e056483f1b783631919ab6e5c0821a6d3742693e436416df",
+      "capture_file_created_at_utc": "2026-12-19T13:54:23.382722+00:00"
+    },
+    {
+      "file": "ONSPD-current-item.json",
+      "size_bytes": 3855,
+      "sha256": "398eb16d459cc5ea62e6cf14f0d1a3eda55690977d8bd314f1ab0745728e0d7a",
+      "capture_file_created_at_utc": "2026-12-19T13:51:42.055231+00:00"
+    },
+    {
+      "file": "ONSPD-current-roster.json",
+      "size_bytes": 36985,
+      "sha256": "575a78acbc749cc61bae79207d65734ae22ed7f81931e456861adc6447c65067",
+      "capture_file_created_at_utc": "2026-12-19T13:53:00.194448+00:00"
+    },
+    {
+      "file": "ONSPD-current-schema.json",
+      "size_bytes": 13986,
+      "sha256": "60cb616e6e1ea17525dfd4db5130137909984bf1a174293bbf85c58f4d0d471d",
+      "capture_file_created_at_utc": "2026-12-19T13:54:04.440859+00:00"
+    },
+    {
+      "file": "OpenNames-current-tile-shape.json",
+      "size_bytes": 1284,
+      "sha256": "5e0ec9806f745bbece74983ac158d6f1aabd211b73d753d170b22fa319843860",
+      "capture_file_created_at_utc": "2026-12-19T13:56:06.351043+00:00"
+    },
+    {
+      "file": "OpenNames-downloads.json",
+      "size_bytes": 687,
+      "sha256": "5001ea1d1380cdc8ff8447ec18d70cf331c255e655bc15fc245090e36f70bb53",
+      "capture_file_created_at_utc": "2026-12-19T13:49:41.769578+00:00"
+    },
+    {
+      "file": "OpenNames-opname_csv_gb-schema.json",
+      "size_bytes": 126841,
+      "sha256": "33f75b4210aeb8b0816a87b80b845f866d220da8399462508b4eb5c06c531203",
+      "capture_file_created_at_utc": "2026-12-19T13:52:09.820848+00:00"
+    },
+    {
+      "file": "OpenNames-product.json",
+      "size_bytes": 1056,
+      "sha256": "fabbf5aaf7ac3b06e142eb8982e0b142b9f5d566154b855f4133458c8b8d21b4",
+      "capture_file_created_at_utc": "2026-12-19T13:56:01.606611+00:00"
+    },
+    {
+      "file": "OpenRoads-current-gpkg-schema.json",
+      "size_bytes": 13094,
+      "sha256": "0b3351f16d0ea016a5678d4c3934cbb66857119f3835f8bc215656db082cb7ab",
+      "capture_file_created_at_utc": "2026-12-19T14:06:28.020543+00:00"
+    },
+    {
+      "file": "OpenRoads-downloads.json",
+      "size_bytes": 1004,
+      "sha256": "ebb77a38f6014fc8f40704859a5ae7bbfe86cbc34d6fc091879b8ca720eea253",
+      "capture_file_created_at_utc": "2026-12-19T13:49:41.958421+00:00"
+    },
+    {
+      "file": "OpenRoads-oproad_gpkg_gb-schema.json",
+      "size_bytes": 4234,
+      "sha256": "9c2b82ab2e28820c817fa507d2723bd331fdaccdc567a774cc9388c62e7f0ae0",
+      "capture_file_created_at_utc": "2026-12-19T13:52:22.339011+00:00"
+    },
+    {
+      "file": "OpenRoads-product.json",
+      "size_bytes": 948,
+      "sha256": "57cb67798e11002400bc19ae0cc99782cd5df6cfe043d73724f7ff9cb98a2e9f",
+      "capture_file_created_at_utc": "2026-12-19T13:56:02.143903+00:00"
+    },
+    {
+      "file": "OpenUSRN-current-gpkg-schema.json",
+      "size_bytes": 5931,
+      "sha256": "b94fba7d9178cb93966a1d00a45e7120e11a8ded7e285ef58da54c08b415bf83",
+      "capture_file_created_at_utc": "2026-12-19T13:56:43.985163+00:00"
+    },
+    {
+      "file": "OpenUSRN-downloads.json",
+      "size_bytes": 237,
+      "sha256": "9c2bc02435b3a8db1457e6208be3095215f48ce65f7714f21fad5831d0aadbe4",
+      "capture_file_created_at_utc": "2026-12-19T13:49:41.572890+00:00"
+    },
+    {
+      "file": "OpenUSRN-osopenusrn_202612_gpkg-schema.json",
+      "size_bytes": 4072,
+      "sha256": "cb868a6404038e426fa7860692f4ad6a0eb3aec777562cfa85094112e5d2d8ac",
+      "capture_file_created_at_utc": "2026-12-19T13:52:16.237217+00:00"
+    },
+    {
+      "file": "OpenUSRN-product.json",
+      "size_bytes": 947,
+      "sha256": "de3fc9eee544fd7b5999fbcfe76ecc7fa7cdfd78639248e35656579dca0ac20d",
+      "capture_file_created_at_utc": "2026-12-19T13:56:02.635598+00:00"
+    },
+    {
+      "file": "README.md",
+      "size_bytes": 5410,
+      "sha256": "e6965ecf1e46c1f1c610cbce7a1eff9ab3e2c3b4486d25484c0430985d8ed57a",
+      "capture_file_created_at_utc": "2026-12-19T14:03:26.494768+00:00"
+    },
+    {
+      "file": "historical-lids-2026-02_csv_BLPU-UPRN-Street-USRN-11-roster.json",
+      "size_bytes": 707,
+      "sha256": "87bc0626e81ec8ceb4ae29cac8ff865d9655b4a995ca0999fb08c3ac57644bae",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.640159+00:00"
+    },
+    {
+      "file": "historical-lids-2026-02_csv_Road-TOID-Street-USRN-10-roster.json",
+      "size_bytes": 704,
+      "sha256": "5f951a00bf53b67e3f3969ebc7a034a70cdd2268514cbc818e52d03b9d412f8c",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.639847+00:00"
+    },
+    {
+      "file": "historical-native-metadata.json",
+      "size_bytes": 4713,
+      "sha256": "9f35e9f7a6298583af2370616d679613c5085a64a2abc877ca8d702925362de3",
+      "capture_file_created_at_utc": "2026-12-19T13:58:21.683910+00:00"
+    },
+    {
+      "file": "historical-nsul_latest-roster.json",
+      "size_bytes": 10028,
+      "sha256": "69aa6eca5b342cac3367c20f1285c2811265103f619709acc1b12f792243120d",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.636546+00:00"
+    },
+    {
+      "file": "historical-onspd_latest-roster.json",
+      "size_bytes": 35699,
+      "sha256": "225ca4f75d1c5bf9ba0664a4195af5830de0549056b62b7ad45f342ce36259f6",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.636085+00:00"
+    },
+    {
+      "file": "historical-open_names_latest_csv-roster.json",
+      "size_bytes": 102595,
+      "sha256": "cb4efbe3036f86f7a60171f11c2dd70ebc0fd4e80cfce656403864abca5c3c2e",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.639096+00:00"
+    },
+    {
+      "file": "historical-open_roads_latest_gpkg-roster.json",
+      "size_bytes": 504,
+      "sha256": "312a3276a5be5ce3d25af575ca03afa5c3c243bd3c5c1573c5d2eb06e9bd7900",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.639641+00:00"
+    },
+    {
+      "file": "historical-open_usrn_latest_gpkg-roster.json",
+      "size_bytes": 517,
+      "sha256": "f882332880a324e6ee12da2bdb181f8869c7051b2e3ae28f4c98a7e0e5a77a8c",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.639446+00:00"
+    },
+    {
+      "file": "historical-schema.json",
+      "size_bytes": 38464,
+      "sha256": "90a1f153f48ca6c0a6934ec0a5e64b82f101e1961470fefee0ccd170923fc3ce",
+      "capture_file_created_at_utc": "2026-12-19T13:50:30.635020+00:00"
+    },
+    {
+      "file": "inspect_archive_metadata.py",
+      "size_bytes": 5780,
+      "sha256": "48a3c06d98e91879d4a083675969a6c3307501bf6f95283b62435735435c4892",
+      "capture_file_created_at_utc": "2026-12-19T14:03:26.476801+00:00"
+    },
+    {
+      "file": "inspect_geopackage_metadata.py",
+      "size_bytes": 3728,
+      "sha256": "8f8abed6b1d5dbb857b136191e7a69832b23dc191153ac60e5cdf5f383e86af7",
+      "capture_file_created_at_utc": "2026-12-19T14:03:26.478787+00:00"
+    },
+    {
+      "file": "publisher-guides.json",
+      "size_bytes": 5607,
+      "sha256": "793a9f7e19a18a603525fe6f6320b4b6fd65fbb7e2d7088d5cba3ca69980d6f6",
+      "capture_file_created_at_utc": "2026-12-19T13:57:20.186005+00:00"
+    }
+  ]
+}

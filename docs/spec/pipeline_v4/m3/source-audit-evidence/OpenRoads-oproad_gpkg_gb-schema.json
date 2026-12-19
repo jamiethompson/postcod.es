@@ -1,0 +1,119 @@
+{
+  "retrieved_date": "2026-12-19",
+  "listing": {
+    "md5": "0c7a04d0698268aeda5a717444f646d8",
+    "size": 1010630367,
+    "url": "https://api.os.uk/downloads/v1/products/OpenRoads/downloads?area=GB&format=GeoPackage&redirect",
+    "format": "GeoPackage",
+    "area": "GB",
+    "fileName": "oproad_gpkg_gb.zip"
+  },
+  "inspection": "HTTP byte ranges of central directory and selected schema/metadata; not archive integrity verification",
+  "members": [
+    {
+      "name": "Data/oproad_gb.gpkg",
+      "size": 2164875264,
+      "compressed_size": 1010629526,
+      "crc32": "04d9609d",
+      "compression": 8
+    },
+    {
+      "name": "Doc/licence.txt",
+      "size": 284,
+      "compressed_size": 201,
+      "crc32": "1d3a0be4",
+      "compression": 8
+    },
+    {
+      "name": "Doc/readme.txt",
+      "size": 502,
+      "compressed_size": 246,
+      "crc32": "84573034",
+      "compression": 8
+    }
+  ],
+  "inspected_members": [
+    {
+      "name": "Data/oproad_gb.gpkg",
+      "schema_error": "database disk image is malformed",
+      "uncompressed_prefix_size": 4194304,
+      "uncompressed_prefix_sha256": "0917f0dd8daf9d6726c6b3db84afd29d91a05c13d0e6be99b8819fef2b8a1938"
+    },
+    {
+      "name": "Doc/licence.txt",
+      "size_bytes": 284,
+      "sha256": "87bc66eb7e0daa3977ab6fe07084e6ae616910867ab2e0ce067249449bdf7990",
+      "text": "\r\n                         ORDNANCE SURVEY DATA LICENCE\r\n\r\nYour use of OS OpenData is subject to the terms at http://os.uk/opendata/licence.\r\n \r\nThe copyright acknowledgements to use for the attribution statement are:\r\n \r\nContains OS data \u00a9 Crown Copyright and database rights 2026.\r\n",
+      "metadata_decode": "cp1252"
+    },
+    {
+      "name": "Doc/readme.txt",
+      "size_bytes": 502,
+      "sha256": "19afb3fe47d88301ee7b083fd73ba1750cc83e366bb987f14cbc1dbf20d5550a",
+      "text": "Notes on the Supply of Ordnance Survey Digital Data\r\n---------------------------------------------------\r\n\r\n   Directory Structure\r\n   -------------------\r\n\r\n   The directory structure is shown below:\r\n\r\n\t\t\t  root\r\n\t\t\t   |\r\n\t\t      ------------\r\n\t\t     |            |\r\n\t\t   data          doc \r\n\r\n\r\n   The DATA directory contains the data files.\r\n\r\n   The DOC directory will contain the following ASCII text files:\r\n\t  o licence.txt - important licence information.\r\n\t  o readme.txt - this file.\r\n\r\n\r\n\r\n",
+      "metadata_decode": "utf-8-sig"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 1010630345,
+      "end": 1010630366,
+      "sha256": "e4dd45736b156d49ebde158b14ddf75aa803eac2389dbbdebdd44f04bd795e59"
+    },
+    {
+      "start": 1010630325,
+      "end": 1010630344,
+      "sha256": "5c27b77fea2125dbf0a54e20754d5012dc54f43735cd1c6ae53a9037991cbef4"
+    },
+    {
+      "start": 1010630159,
+      "end": 1010630344,
+      "sha256": "27be55c26b1b4dc1898e13b8d72d959d4687ff9b83658785d35a5d26e13fd6ad"
+    },
+    {
+      "start": 0,
+      "end": 29,
+      "sha256": "e7b2f765f590164957dce0c03a6657bfd774cc169c97cd770a2b64fb234af44e"
+    },
+    {
+      "start": 30,
+      "end": 48,
+      "sha256": "d8ddade2b6cbc39e78c24cd9b02b9b1165d521c219582d4d691ef50dbb436f86"
+    },
+    {
+      "start": 49,
+      "end": 4194352,
+      "sha256": "1a6639024d5933e9f8d838cda5902cb7cffc64b78ca8069deea2e6a08ae625b2"
+    },
+    {
+      "start": 1010629591,
+      "end": 1010629620,
+      "sha256": "021329bd98b269dba11411d692ef853de4eae3af1384fa5735ef4605a346bc9f"
+    },
+    {
+      "start": 1010629621,
+      "end": 1010629635,
+      "sha256": "10625d6ab043147c5c5493d6488a950acbf267b76d4ef58a17d45779e9462d0b"
+    },
+    {
+      "start": 1010629636,
+      "end": 1010629836,
+      "sha256": "b9b8a54a91904ff97234be18bfcb511f02ecad25454c55e1cc2f3a8ca997106e"
+    },
+    {
+      "start": 1010629853,
+      "end": 1010629882,
+      "sha256": "65fea3807ad102146dfd0959c84ff9c7c1fb45f4c396bd7170f443813b129e00"
+    },
+    {
+      "start": 1010629883,
+      "end": 1010629896,
+      "sha256": "dcf368324659c70d4dbd86a77418ed4cd0ee93a104c00b4a95198a9c5361d348"
+    },
+    {
+      "start": 1010629897,
+      "end": 1010630142,
+      "sha256": "1dc48b0504169464f668061b7c2ea78f26624905c65c502fa14cd50a44546d3e"
+    }
+  ]
+}

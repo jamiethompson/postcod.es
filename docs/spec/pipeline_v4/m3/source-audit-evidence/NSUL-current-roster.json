@@ -1,0 +1,413 @@
+{
+  "url": "https://www.arcgis.com/sharing/rest/content/items/03c840334eb3496a97574abe1f86af10/data",
+  "size_bytes": 556963001,
+  "members": [
+    {
+      "name": "Data/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_EE.csv",
+      "size": 1011042271,
+      "compressed_size": 54953375,
+      "crc32": "79742d82"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_EM.csv",
+      "size": 786189678,
+      "compressed_size": 43311832,
+      "crc32": "47ee3b8a"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_LN.csv",
+      "size": 1335169608,
+      "compressed_size": 56627513,
+      "crc32": "99ecac6e"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_NE.csv",
+      "size": 438324123,
+      "compressed_size": 22896317,
+      "crc32": "8065d18d"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_NW.csv",
+      "size": 1179769996,
+      "compressed_size": 59484639,
+      "crc32": "d213e1e0"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SC.csv",
+      "size": 951315570,
+      "compressed_size": 51049992,
+      "crc32": "d70db30e"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SE.csv",
+      "size": 1436272396,
+      "compressed_size": 77583103,
+      "crc32": "fe5700d5"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SW.csv",
+      "size": 971337297,
+      "compressed_size": 56668164,
+      "crc32": "0636bd61"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_WA.csv",
+      "size": 545592549,
+      "compressed_size": 30626940,
+      "crc32": "86ea49c5"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_WM.csv",
+      "size": 913177997,
+      "compressed_size": 47812852,
+      "crc32": "fe64fd0f"
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_YH.csv",
+      "size": 937139563,
+      "compressed_size": 52109283,
+      "crc32": "b21a8b7a"
+    },
+    {
+      "name": "Documents/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "Documents/BUA names and codes EW as at 04_24.csv",
+      "size": 195333,
+      "compressed_size": 60874,
+      "crc32": "1b130d19"
+    },
+    {
+      "name": "Documents/BUA names and codes EW as at 04_24.xlsx",
+      "size": 193096,
+      "compressed_size": 144956,
+      "crc32": "7f0435f2"
+    },
+    {
+      "name": "Documents/CED County Electoral Division names and codes EN as at 05_25.csv",
+      "size": 71513,
+      "compressed_size": 14032,
+      "crc32": "d053fcc8"
+    },
+    {
+      "name": "Documents/CED County Electoral Division names and codes EN as at 05_25.xlsx",
+      "size": 60100,
+      "compressed_size": 54485,
+      "crc32": "d4ddfceb"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 12_25.csv",
+      "size": 425,
+      "compressed_size": 200,
+      "crc32": "f4e61bda"
+    },
+    {
+      "name": "Documents/CTRY Country names and codes UK as at 12_25.xlsx",
+      "size": 12399,
+      "compressed_size": 9580,
+      "crc32": "29367e84"
+    },
+    {
+      "name": "Documents/CTY County names and codes EW as at 12_25.csv",
+      "size": 783,
+      "compressed_size": 306,
+      "crc32": "f4cbe566"
+    },
+    {
+      "name": "Documents/CTY County names and codes EW as at 12_25.xlsx",
+      "size": 13696,
+      "compressed_size": 10619,
+      "crc32": "c6a78672"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.csv",
+      "size": 411,
+      "compressed_size": 214,
+      "crc32": "248815a7"
+    },
+    {
+      "name": "Documents/EER names and codes UK as at 12_10.xlsx",
+      "size": 12395,
+      "compressed_size": 9448,
+      "crc32": "96da62e3"
+    },
+    {
+      "name": "Documents/HLTH_names and codes UK as at 04_19.csv",
+      "size": 1531,
+      "compressed_size": 634,
+      "crc32": "4cb75b2a"
+    },
+    {
+      "name": "Documents/HLTH_names and codes UK as at 04_19.xlsx",
+      "size": 13376,
+      "compressed_size": 10563,
+      "crc32": "612225e4"
+    },
+    {
+      "name": "Documents/IMD lookup EN as at 12_25.csv",
+      "size": 1878707,
+      "compressed_size": 278398,
+      "crc32": "0d7cbcce"
+    },
+    {
+      "name": "Documents/IMD lookup EN as at 12_25.xlsx",
+      "size": 1249129,
+      "compressed_size": 1167039,
+      "crc32": "02a11e94"
+    },
+    {
+      "name": "Documents/IMD lookup WA as at 12_25.csv",
+      "size": 78203,
+      "compressed_size": 18976,
+      "crc32": "469eb1c1"
+    },
+    {
+      "name": "Documents/IMD lookup WA as at 12_25.xlsx",
+      "size": 75649,
+      "compressed_size": 71657,
+      "crc32": "18c31789"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.csv",
+      "size": 46649,
+      "compressed_size": 6136,
+      "crc32": "d893958d"
+    },
+    {
+      "name": "Documents/ITL125_ITL225_ITL325_LAU125_LAD24_UK_LU.xlsx",
+      "size": 44389,
+      "compressed_size": 38357,
+      "crc32": "88c7ccc4"
+    },
+    {
+      "name": "Documents/LAD Local Authority District names and codes UK as at 12_25.csv",
+      "size": 9133,
+      "compressed_size": 3300,
+      "crc32": "79d19f17"
+    },
+    {
+      "name": "Documents/LAD Local Authority District names and codes UK as at 12_25.xlsx",
+      "size": 22528,
+      "compressed_size": 19130,
+      "crc32": "a8a0ad75"
+    },
+    {
+      "name": "Documents/LEP_names and codes EN as at 04_21 v2.csv",
+      "size": 1189,
+      "compressed_size": 530,
+      "crc32": "01d52726"
+    },
+    {
+      "name": "Documents/LEP_names and codes EN as at 04_21 v2.xlsx",
+      "size": 13884,
+      "compressed_size": 11318,
+      "crc32": "9c90345f"
+    },
+    {
+      "name": "Documents/LSOA21 2021 LSOA names and codes EW as at 12_21.csv",
+      "size": 1059819,
+      "compressed_size": 166042,
+      "crc32": "13872630"
+    },
+    {
+      "name": "Documents/LSOA21 2021 LSOA names and codes EW as at 12_21.xlsx",
+      "size": 753459,
+      "compressed_size": 496480,
+      "crc32": "873cf625"
+    },
+    {
+      "name": "Documents/LSOA21 2022 DZ names and codes SC as at 12_24.csv",
+      "size": 259904,
+      "compressed_size": 45638,
+      "crc32": "c0f5cb99"
+    },
+    {
+      "name": "Documents/LSOA21 2022 DZ names and codes SC as at 12_24.xlsx",
+      "size": 169978,
+      "compressed_size": 124397,
+      "crc32": "201dc5e1"
+    },
+    {
+      "name": "Documents/MSOA21 2021 MSOA names and codes EW as at 12_21.csv",
+      "size": 195007,
+      "compressed_size": 32555,
+      "crc32": "9a614708"
+    },
+    {
+      "name": "Documents/MSOA21 2021 MSOA names and codes EW as at 12_21.xlsx",
+      "size": 155335,
+      "compressed_size": 113538,
+      "crc32": "727d1df3"
+    },
+    {
+      "name": "Documents/MSOA21 2022 IZ names and codes SC as at 12_24.csv",
+      "size": 40677,
+      "compressed_size": 13231,
+      "crc32": "9b4cc4eb"
+    },
+    {
+      "name": "Documents/MSOA21 IZ (2022) names and codes SC as at 12_24.xlsx",
+      "size": 42989,
+      "compressed_size": 35666,
+      "crc32": "40db712a"
+    },
+    {
+      "name": "Documents/NPARK_National Park names and codes GB as at 08_16.csv",
+      "size": 854,
+      "compressed_size": 345,
+      "crc32": "e76f7349"
+    },
+    {
+      "name": "Documents/NPARK_National Park names and codes GB as at 08_16.xlsx",
+      "size": 12131,
+      "compressed_size": 9440,
+      "crc32": "4ad99572"
+    },
+    {
+      "name": "Documents/OAC21 2021 Census Output Area Classification names and codes UK.csv",
+      "size": 4959,
+      "compressed_size": 1111,
+      "crc32": "4a9dceff"
+    },
+    {
+      "name": "Documents/PCON_Westminster Parliamentary Constituency names and codes UK as at 12_24.csv",
+      "size": 20147,
+      "compressed_size": 6690,
+      "crc32": "d935e87b"
+    },
+    {
+      "name": "Documents/PCON_Westminster Parliamentary Constituency names and codes UK as at 12_24.xlsx",
+      "size": 35418,
+      "compressed_size": 28237,
+      "crc32": "2dae4b1e"
+    },
+    {
+      "name": "Documents/PFA Police Force Area names and codes UK as at 12_23.csv",
+      "size": 1148,
+      "compressed_size": 489,
+      "crc32": "08669c72"
+    },
+    {
+      "name": "Documents/PFA Police Force Area names and codes UK as at 12_23.xlsx",
+      "size": 13993,
+      "compressed_size": 10823,
+      "crc32": "6a9e2f2c"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 12_25.csv",
+      "size": 395,
+      "compressed_size": 209,
+      "crc32": "b69e3844"
+    },
+    {
+      "name": "Documents/RGN Region names and codes EN as at 12_25.xlsx",
+      "size": 12887,
+      "compressed_size": 9831,
+      "crc32": "45dcd048"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes EW as at 05_25.csv",
+      "size": 377,
+      "compressed_size": 147,
+      "crc32": "5e4ffdea"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes EW as at 05_25.xlsx",
+      "size": 8731,
+      "compressed_size": 6251,
+      "crc32": "3d6102a1"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes SC as at 05_25.csv",
+      "size": 149,
+      "compressed_size": 112,
+      "crc32": "c156f077"
+    },
+    {
+      "name": "Documents/RUC21 Rural Urban (2021) Indicator names and codes SC as at 05_25.xlsx",
+      "size": 11213,
+      "compressed_size": 8533,
+      "crc32": "31679f42"
+    },
+    {
+      "name": "Documents/SICBL Sub_ICB Location and Local Health Board names and codes UK as at 04_26.csv",
+      "size": 8392,
+      "compressed_size": 2132,
+      "crc32": "d4f22f36"
+    },
+    {
+      "name": "Documents/SICBL Sub_ICB Location and Local Health Board names and codes UK as at 04_26.xlsx",
+      "size": 18481,
+      "compressed_size": 15647,
+      "crc32": "f41f3c8c"
+    },
+    {
+      "name": "Documents/TTWA_names and codes UK as at 12_11 v5.csv",
+      "size": 5568,
+      "compressed_size": 2258,
+      "crc32": "fd9783f1"
+    },
+    {
+      "name": "Documents/TTWA_names and codes UK as at 12_11 v5.xlsx",
+      "size": 16958,
+      "compressed_size": 14106,
+      "crc32": "c48f87f8"
+    },
+    {
+      "name": "Documents/WD Ward names and codes UK as at 05_26.csv",
+      "size": 237728,
+      "compressed_size": 75762,
+      "crc32": "9e8bd57d"
+    },
+    {
+      "name": "Documents/WD Ward names and codes UK as at 05_26.xlsx",
+      "size": 242224,
+      "compressed_size": 226948,
+      "crc32": "2a6bb94f"
+    },
+    {
+      "name": "User Guide/",
+      "size": 0,
+      "compressed_size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "name": "User Guide/NSUL User Guide E128 September 2026.odt",
+      "size": 190971,
+      "compressed_size": 134335,
+      "crc32": "1bd007de"
+    },
+    {
+      "name": "User Guide/NSUL User Guide E128 September 2026.pdf",
+      "size": 382249,
+      "compressed_size": 313062,
+      "crc32": "4ca6e59d"
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 556962979,
+      "end": 556963000,
+      "sha256": "a2473f143b06a033ddacb292af4247bdd396cdebf64d3f59860ea1af6b5ba89c"
+    },
+    {
+      "start": 556962959,
+      "end": 556962978,
+      "sha256": "84ea14c50f4295fddc70910d1c0585ff700006746a59fc81fb9134768185db1e"
+    },
+    {
+      "start": 556954188,
+      "end": 556962978,
+      "sha256": "69525b6e6ce1dbf073f8e1c84834e09819e8338488560aff3b5176ca7dbf60e9"
+    }
+  ]
+}

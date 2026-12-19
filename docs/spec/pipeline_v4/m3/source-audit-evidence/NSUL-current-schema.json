@@ -1,0 +1,636 @@
+{
+  "url": "https://www.arcgis.com/sharing/rest/content/items/03c840334eb3496a97574abe1f86af10/data",
+  "inspected_members": [
+    {
+      "name": "Data/NSUL_E128_SEP_2026_EE.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_EM.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_LN.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_NE.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_NW.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SC.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SE.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_SW.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_WA.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_WM.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "Data/NSUL_E128_SEP_2026_YH.csv",
+      "header_bytes_sha256": "0599c37e9099d92522ae18fa400ef57071031d23c1f766a6b5f83a847b72697b",
+      "bom": true,
+      "line_ending": "CRLF",
+      "columns": [
+        "UPRN",
+        "GRIDGB1E",
+        "GRIDGB1N",
+        "PCDS",
+        "OA21CD",
+        "CTY26CD",
+        "CED25CD",
+        "LAD26CD",
+        "WD26CD",
+        "HLTH19CD",
+        "CTRY26CD",
+        "RGN26CD",
+        "PCON24CD",
+        "EER20CD",
+        "TTWA15CD",
+        "ITL25CD",
+        "NPARK16CD",
+        "LSOA21CD",
+        "MSOA21CD",
+        "WZ11CD",
+        "SICBL26CD",
+        "BUA24CD",
+        "BUASD11CD",
+        "RUC21IND",
+        "OAC21IND",
+        "LEP21CD1",
+        "LEP21CD2",
+        "PFA23CD",
+        "IMD25IND"
+      ]
+    },
+    {
+      "name": "User Guide/NSUL User Guide E128 September 2026.odt",
+      "size_bytes": 190971,
+      "sha256": "bfd5605fec12dc937ab04152a1434afa4d982f82a1ae2f8abf5999d5ed56ae4a",
+      "schema_guide_only": true
+    },
+    {
+      "name": "User Guide/NSUL User Guide E128 September 2026.pdf",
+      "size_bytes": 382249,
+      "sha256": "170b3a1d6c5f405d77931070c8a66263d1962c3e8feb2c926a3a748e67882c8c",
+      "schema_guide_only": true
+    }
+  ],
+  "range_reads": [
+    {
+      "start": 556962979,
+      "end": 556963000,
+      "sha256": "a2473f143b06a033ddacb292af4247bdd396cdebf64d3f59860ea1af6b5ba89c"
+    },
+    {
+      "start": 556962959,
+      "end": 556962978,
+      "sha256": "84ea14c50f4295fddc70910d1c0585ff700006746a59fc81fb9134768185db1e"
+    },
+    {
+      "start": 556954188,
+      "end": 556962978,
+      "sha256": "69525b6e6ce1dbf073f8e1c84834e09819e8338488560aff3b5176ca7dbf60e9"
+    },
+    {
+      "start": 35,
+      "end": 64,
+      "sha256": "6e3da7da2c36b6c243ff0faefa2613f8fb8f637bfa8138e039a766db39635a1d"
+    },
+    {
+      "start": 65,
+      "end": 94,
+      "sha256": "11d4482ee4731ea5e9e6b675afc65b4050c80b60299522e34b1ca45cdc1b8ba5"
+    },
+    {
+      "start": 95,
+      "end": 4190,
+      "sha256": "ee55e32a89edcefac7a4eab5c3f11e041f2dad557533a9ff9a412f277c98a4e5"
+    },
+    {
+      "start": 54953470,
+      "end": 54953499,
+      "sha256": "c986d876eeb8abe2b98be7b8c2c55af75872cdc306dbbfa6ea5caad518e33f08"
+    },
+    {
+      "start": 54953500,
+      "end": 54953529,
+      "sha256": "8d5ed9e7abbfd0dbdc670679f29ecd214362f7903e703115752a75965572883d"
+    },
+    {
+      "start": 54953530,
+      "end": 54957625,
+      "sha256": "3138f575907874cb28283c9c745f65e3084bd375d6e363ade0e27957b4c3ec6f"
+    },
+    {
+      "start": 98265362,
+      "end": 98265391,
+      "sha256": "418615ae287c905994c0a61101e970d7eb55bb2e7d2a4f689befd73da16cf3d0"
+    },
+    {
+      "start": 98265392,
+      "end": 98265421,
+      "sha256": "cc206f4f8f934f6b7e3213863f474fb2db74b2209a6e3e11b3eb8a3cf08c58a9"
+    },
+    {
+      "start": 98265422,
+      "end": 98269517,
+      "sha256": "ff541a2a014e7fdb9d83388a327ef87c6e01fca06ce7295ea3c937ae507ba4ac"
+    },
+    {
+      "start": 154892935,
+      "end": 154892964,
+      "sha256": "ccf5040256f57d5afb3cf69d169736c220547d695cc01d31b8c87e7c9a504ace"
+    },
+    {
+      "start": 154892965,
+      "end": 154892994,
+      "sha256": "7479eab32e221df1c4ac52076d4c203a24e33cfc207095570c7ce9323c70cc9f"
+    },
+    {
+      "start": 154892995,
+      "end": 154897090,
+      "sha256": "46ffb33ce62077ddb26b36553b91af725763ffbb33bf22100542a29e859aebe6"
+    },
+    {
+      "start": 177789312,
+      "end": 177789341,
+      "sha256": "1a239b8b2a7c1ddf7a26bd6f453433c2c49675c224b7355d913abc0cefc01d75"
+    },
+    {
+      "start": 177789342,
+      "end": 177789371,
+      "sha256": "2d30946c420d1f6eb12d7d4ca54b582fa2eb95610e9634038176f9fdd74f1e5a"
+    },
+    {
+      "start": 177789372,
+      "end": 177793467,
+      "sha256": "49726233cd844697db7377676ed66a3c9285e900954e90f1ed9a0943a107afa0"
+    },
+    {
+      "start": 237274011,
+      "end": 237274040,
+      "sha256": "bb1a6e4ccddcef002fbef61674deb92b6d807d9386e07a70c70d5ede61a9ba19"
+    },
+    {
+      "start": 237274041,
+      "end": 237274070,
+      "sha256": "284764f1de80c4fb37e0445a3323f031f8117f27eb2060e1c7b7f42b815e3c0f"
+    },
+    {
+      "start": 237274071,
+      "end": 237278166,
+      "sha256": "8ae4a88cf2067cb75a8da7fc39a682a35428c03093f2bb092c1391cbfab82d3c"
+    },
+    {
+      "start": 288324063,
+      "end": 288324092,
+      "sha256": "8c37e9857900400fa5bd1e60a38ba518b553887f130436676b076b19572aa692"
+    },
+    {
+      "start": 288324093,
+      "end": 288324122,
+      "sha256": "8b147408da324cf6320d63b017c69610b0c74a2c0728a1bf6fa423507548d129"
+    },
+    {
+      "start": 288324123,
+      "end": 288328218,
+      "sha256": "9810743d0a76e684bdb24ee9a95f30c8b0f0abf012a5341ab70093781f893196"
+    },
+    {
+      "start": 365907226,
+      "end": 365907255,
+      "sha256": "e263593a54361e45f6e749b62f387b9e1dcc68cf791c7c4960c2141fa35ddffa"
+    },
+    {
+      "start": 365907256,
+      "end": 365907285,
+      "sha256": "91e3b2ee3787a1f9b7a0a133d8a9a5bd3555c488b64e82315ee434c4b6520f32"
+    },
+    {
+      "start": 365907286,
+      "end": 365911381,
+      "sha256": "207ff69ed8f06ab9c133d30c3b78bc87efe9640face29a01f7ee840002d6bdef"
+    },
+    {
+      "start": 422575450,
+      "end": 422575479,
+      "sha256": "8877e3f5b078412fb235ac35303b65ff9258c9c66b9fce0cec157e20c0c31ce3"
+    },
+    {
+      "start": 422575480,
+      "end": 422575509,
+      "sha256": "82f5bd6499591e4145b9e30164f0b18e4a52824cf8cdf0be65e69f2cda82bec2"
+    },
+    {
+      "start": 422575510,
+      "end": 422579605,
+      "sha256": "84fca1e6f2f8fa2b2b868334fb5f5fec68ebd659e737a38d6fd445a482b9e8c8"
+    },
+    {
+      "start": 453202450,
+      "end": 453202479,
+      "sha256": "a2363f990f07eef8587bbd00bd36a7cf3cb46f11404a9b20c7ef2ddb7a38c748"
+    },
+    {
+      "start": 453202480,
+      "end": 453202509,
+      "sha256": "f32c77fb1fc2ede1a0e27906d4c587d596c37cd51bd8e5e71ffb17fb069ffd65"
+    },
+    {
+      "start": 453202510,
+      "end": 453206605,
+      "sha256": "25751f35155810ed67bc0466fc5c0946a031f7a50be138e51f67b6b3375c3adb"
+    },
+    {
+      "start": 501015362,
+      "end": 501015391,
+      "sha256": "ae2410d47748d4907cff2de03bf5e0bed513c561d25163e037b9322c91b175c9"
+    },
+    {
+      "start": 501015392,
+      "end": 501015421,
+      "sha256": "ee3576cb5087817700a556b92594983ecf8f07c9c91ae1a20ae193c00df1c549"
+    },
+    {
+      "start": 501015422,
+      "end": 501019517,
+      "sha256": "e802c7d82ab76874caecd37e20df5826a611ee54fded1d39c98588cf985cc631"
+    },
+    {
+      "start": 556506631,
+      "end": 556506660,
+      "sha256": "795901fe1b17aa90d55ea63c651516714db63aded6db6644f685b5efafbe729c"
+    },
+    {
+      "start": 556506661,
+      "end": 556506710,
+      "sha256": "c97ead10b159d7fa129d72b1116681675f7e28a227c49e74192f10837a2d7fbc"
+    },
+    {
+      "start": 556506711,
+      "end": 556641045,
+      "sha256": "206041c4eaa40ee409594d9092d007142831b67c284b0541a310636ad1ad533f"
+    },
+    {
+      "start": 556641046,
+      "end": 556641075,
+      "sha256": "bef4a6e7dce7a080c4de5f030d25ce96bbeb33aaef3cdfc2b3416b851fa732b9"
+    },
+    {
+      "start": 556641076,
+      "end": 556641125,
+      "sha256": "23b82bb08cc721f0d55ce36c934e72ac8964143a90aa8ef7d7e9c4a4a5dfb691"
+    },
+    {
+      "start": 556641126,
+      "end": 556954187,
+      "sha256": "6951d7492d64f81545da1d31fae0cb6851a382de3a6376b5b9545889218d1d9a"
+    }
+  ]
+}
