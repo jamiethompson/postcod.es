@@ -47,6 +47,35 @@ The supplier's `country_context` is checked against declared fixture scope and
 grant territories. This within-or-nearest label remains context; it is not proof
 of geometric containment or an authorization to process national source data.
 
+Explicit `GY`, `JE`, `IM` and `GIR` postal domains in either a full postcode or
+outward district are unsupported by this GB-only native intake contract. They
+fail with sanitized `unsupported_source_territory` before source COPY retention;
+the surrounding transaction rolls back the complete member. A broader fixture
+scope or grant does not extend the reader's source capability. The same shared
+check refuses a previously admitted incompatible cache during source reuse
+validation. This separates explicit postal-domain evidence from the supplier's
+within-or-nearest GB country context without asserting a country conflict.
+Ordinary GB postcode prefixes do not determine England/Wales/Scotland permission:
+the supplied context must independently occur in both scope and grant. BT
+exclusions keep their existing sanitized handling.
+
+The territory correction changes the I-transform fingerprint and requires a new
+resolved lock; an old lock must not acquire the new behavior under its old
+identity. Ordering and row coordinates remain deterministic. Eight invented
+full-postcode/district combinations that previously passed the GB context check
+now fail; supported GB cross-border context still passes with both permissions.
+Fixture tests cover fresh member rollback, refusal of matching legacy cache
+payloads, sanitized errors and independent scope/grant denial on both paths.
+
+The focused territory-correction run against a fresh installed wheel passed
+33 tests and 107 subtests, with no failures or skips, in 31.49 seconds. It includes
+the native reader, native intake, independent Names reader/intake tests and the
+installed full-build refusal. The 819-tile cold/failure/resume test was explicitly
+deselected; this focused correction does not claim that separate acceptance.
+All 78 installed runtime/resource files matched the checkout and all 11 locked
+dependency checks passed under CPython 3.15.0/Unicode 17 and owned PostgreSQL 18
+with PostGIS 3.6. No source downloads were used.
+
 The reader preserves the first headerless record, optional first-record BOM and
 quoted multiline text. Provenance is `(input_id, row_number)`, where `row_number`
 counts logical records from one; original member names remain in the input

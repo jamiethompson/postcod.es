@@ -60,6 +60,14 @@ def read_member(root, item, *, receipt=None):
 def validate_scope(typed, scope, grant):
     if typed['excluded']:
         return
+    # Explicit island/SPECIAL postal domains cannot inherit GB permission from
+    # a supplier within-or-nearest country label. This adapter supports GB only;
+    # do not guess ENG/WLS/SCT from ordinary GB postcode prefixes.
+    postal_key = typed['postcode_norm'] or typed['postcode_district'] or ''
+    require(not postal_key.startswith(('GY', 'JE', 'IM', 'GIR')),
+            'unsupported_source_territory',
+            'An Open Names postal domain is incompatible with the supported GB source contract.',
+            'Use separately reviewed source evidence for island or special postal domains.')
     # Country is supplier within-or-nearest context, not geometric containment.
     # Check declared context permissions without turning it into territory evidence.
     territory = {'ENG': 'GB-ENG', 'WLS': 'GB-WLS', 'SCT': 'GB-SCT'}[typed['country_context']]
