@@ -84,7 +84,8 @@ verification, rights, provenance, completeness or recovery to improve timings.
 
 The inherited [M2 acceptance](../m2/acceptance.md) remains evidence for its exact
 fixture runtime. The entries below distinguish newly executed source-reader and
-CI checks from native registry admission, which is not yet implemented.
+CI checks from the later invented native-format registry intake checks. Native
+matching and real-source admission remain unimplemented.
 
 ### Installed CI driver
 
@@ -127,6 +128,32 @@ reads and a later oversized row consumes at most 4097 further bytes before
 refusal. Invalid release metadata is rejected with zero CSV reads. Header-only
 CSV behavior remains an explicit decoder/admission distinction. This does not
 prove native source completeness, grants, currentness, reuse or durable restart.
+
+
+### Native LIDS fixture intake
+
+Quinn independently reviewed intake implementation
+`b43530112b317416bdc51cc6a50884dfbe3a85a0`. The new
+`tests/test_v4_m3_lids_intake_independent.py` passes **8 tests** against an owned
+disposable PostgreSQL 18.2/PostGIS 3.6.2 cluster. Together with the implementation's
+5 intake cases, **13 tests passed in 11.93 seconds**, with no skips. These are
+source-module database checks; they do not establish installed native CLI behavior.
+
+The cases prove that a later January build date retains December native coverage,
+original native cells and distinct positions for duplicate rows; a sidecar-only
+change changes just the affected input and its intake-node identity. Extra,
+hardlinked and escaping sidecars fail before parsing. A cached run with a revoked
+grant refuses before any source audit; full matching and nonfixture execution
+are also refused. Empty required members and declared-count disagreements fail
+resolution. Injecting a late malformed record or corrupting a typed stored value
+aborts admission and removes the transaction's private tables. Restoring the
+member permits resume with verified reuse of previously completed members.
+
+No new intake defect was found at that revision. The fixture publisher/release
+label remains synthetic; the exact pinned versions JSON and December coverage
+establish the source-format vintage. This does not authorize a real source or
+prove cross-source currentness. Installed execution and complete receipt-memory
+bounds remain separate acceptance gates.
 
 
 ## Independent LIDS contract review — 19 December 2026
