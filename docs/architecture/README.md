@@ -32,7 +32,10 @@ version evidence and uses the existing registry for invented native-format
 intake; national execution and native matching remain in progress.
 The [native directory projection](../spec/pipeline_v4/m3/native-directory-projection.md)
 keeps supplier-only fields in evidence while projecting the existing directory
-contract. It is a component checkpoint; full native execution remains gated.
+contract. Its Python parent collection groups histories once by postcode and
+writes directory rows in batches of at most 500; duplicate, retired and future
+histories remain traceable. The linked checkpoint records operation counts and
+reordered-read digest checks. Full native execution remains gated.
 The [native property-pair projection](../spec/pipeline_v4/m3/native-property-projection.md)
 keeps unassigned properties as explicit evidence without inventing postcodes or
 votes, and retains duplicate-record parents behind deduplicated pairs.
