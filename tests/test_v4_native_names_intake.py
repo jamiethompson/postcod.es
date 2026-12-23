@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'pipeline/src'))
 sys.path.insert(0, str(ROOT / 'scripts/v4_registry'))
 import harness
-from pipeline.v4 import canonical as c, manifest, service, native_names_intake
+from pipeline.v4 import canonical as c, manifest, service, native_names_intake, policy
 from pipeline.v4.adapters import native_names
 from pipeline.v4.errors import V4Error
 from pipeline.v4.executor import run_lock
@@ -214,7 +214,9 @@ class NativeNamesIntakeTests(unittest.TestCase):
         # Even broader permissions cannot make unsupported source combinations valid.
         scope = deepcopy(self.request['scope'])
         grant = deepcopy(self.request['grants'][0])
-        scope['territories'] = grant['territories'] = ['GB-ENG', 'GG', 'IM', 'JE', 'SPECIAL']
+        scope['territories'] = grant['territories'] = ['GB-ENG', 'GY', 'IM', 'JE', 'SPECIAL']
+        policy.validate_scope(scope)
+        policy.validate_grant(grant)
         for district in ('GY1', 'JE1', 'IM1', 'GIR'):
             for full_postcode in (False, True):
                 row = record(POSTCODE_DISTRICT=district, NAME1='out-of-domain-private-name')
