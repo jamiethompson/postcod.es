@@ -78,3 +78,40 @@ Jamie's standing guidance, recorded by Kevin in [coordination issue #13](https:/
 - Distinguish `postcode_norm` (compact lookup key) from `postcode` (display), and `property_count` (one street's supporting properties) from `property_total` (all postcode properties, including unresolved ones).
 - Retain established `uprn` and `usrn`; spell out unfamiliar abbreviations. Prefer descriptive implementation names over diagram stage letters, and explicit units such as `distance_m` and `lease_timeout_ms`.
 - Name tests after the behavior they prove. Flag ambiguous names during review. Rename preproduction fields consistently across code, tests and docs. Check for actual consumers before adding aliases or migration work. Prefer a clean install and rebuild from original inputs when simpler; keep the pinned V3 checkout and M0 evidence as the M4 comparison baseline. This does not authorize deletion of inputs, work in progress or recorded evidence.
+
+## 10. Scale Is a Design and Review Requirement
+
+This is a national data pipeline. Every developer and reviewer brief, including
+replacement-agent handoffs, must carry the relevant scale and the question:
+**If this receives ten times as many files, rows or distinct keys, what work is
+repeated, and how often?** Alex owns enforcement before implementation and merge.
+
+- Known workloads are different: M0 checked **26,760,151,616 bytes across 18
+  historical files**; V3 recorded an approximately **43-million-row LIDS
+  import**; native Names has **819 tiles**. These are context, not interchangeable
+  benchmarks or proof of national V4 acceptance. See [scale evidence and current
+  gaps](docs/agent/scale.md). At 43 million rows, an extra 0.1 ms of serial work
+  per row costs about 72 minutes.
+- Before changing a busy path, state expected files, rows, distinct keys,
+  duplicate/join fan-out and worst group size; mark unknowns. In a few sentences,
+  identify work performed once per run, file, batch and record, including what
+  must fit in client and database memory. Do not assume national relations fit
+  in Python collections or a single JSON parameter.
+- Review repeated scans, database round trips, decoding, schema loading,
+  hashing and provenance traversal inside loops. Include validation, cache
+  hits, authorization, recovery and the total number of helper invocations.
+  Preserve live permission, integrity, provenance and determinism checks.
+- Where growth is unclear, use at least two fixture sizes and count the costly
+  operations. Vary file count and row count separately where relevant, and test
+  skewed groups as well as many distinct keys. Compare answers and complete
+  lineage for the same admitted source identities. Report memory assumptions,
+  batch bounds and remaining limits; operation counts are not elapsed timings.
+- The reviewer must challenge the busiest loop and whole-path cost. If 10x
+  data causes 100x work, explain a required output-size lower bound or fix it
+  before merge. Avoidable quadratic scans, per-row network round trips and
+  unbounded national buffering are design defects, not M4 tuning tasks. A
+  guarded fixture-only checkpoint must explicitly record unresolved national
+  blockers; it cannot be called scalable or enable native execution.
+- Keep this proportionate: a short scale note in the existing task and review
+  is enough. No new framework or arbitrary timing threshold. M4 measures and
+  tunes an already credible design; it does not excuse obvious growth defects.
