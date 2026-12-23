@@ -114,16 +114,18 @@ def validate(conn, root, item, tables, *, scope, grant):
         sql.Identifier(*tables['quarantine']))
     with conn.cursor(name='v4_native_names_source', row_factory=dict_row) as source, \
             conn.cursor(name='v4_native_names_quarantine', row_factory=dict_row) as quarantine:
+        source.itersize = quarantine.itersize = 512
         source.execute(source_query); quarantine.execute(quarantine_query)
+        stored_source, stored_quarantine = iter(source), iter(quarantine)
         for record in read_member(root, item):
             validate_scope(record[2], scope, grant)
             if record[2]['excluded']:
-                actual, expected = quarantine.fetchone(), quarantine_row(item, record)
+                actual, expected = next(stored_quarantine, None), quarantine_row(item, record)
             else:
-                actual, expected = source.fetchone(), source_row(item, record)
+                actual, expected = next(stored_source, None), source_row(item, record)
             require(actual is not None and canonical.canonical_bytes(actual) == canonical.canonical_bytes(expected),
                     'provenance_broken', 'Native Open Names materialization differs from its original member.',
                     'Rebuild the complete source and sanitized exclusion receipts.', 4)
-        require(source.fetchone() is None and quarantine.fetchone() is None,
+        require(next(stored_source, None) is None and next(stored_quarantine, None) is None,
                 'provenance_broken', 'Native Open Names materialization has extra records.',
                 'Rebuild the complete source and sanitized exclusion receipts.', 4)

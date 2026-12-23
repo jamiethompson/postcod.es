@@ -49,6 +49,14 @@ The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
 uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
 transactional admission while retaining native SQLite cells losslessly.
 
+Native member-to-table verification uses explicit 512-row server-cursor
+iteration, including the final extra-row check. Names and ONS keep separate
+source and sanitized quarantine streams. The [validation measurements](../spec/pipeline_v4/m3/native-intake-performance.md#bounded-native-validation-fetches)
+compare actual FETCH traffic and complete receipts at 10,000 and 100,000 rows;
+member integrity and live permission checks remain required. This bounds cursor
+buffers by row size, while national matching memory and PostgreSQL sort costs
+remain unmeasured.
+
 The [native Open Names intake boundary](../spec/pipeline_v4/m3/open-names-intake.md)
 checks explicit postal domains separately from supplier country context on fresh
 admission and cached reuse. Island and special domains remain unsupported by this

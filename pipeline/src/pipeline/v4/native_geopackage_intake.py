@@ -132,11 +132,13 @@ def validate(conn, root, item, tables):
         sql.Identifier(*tables['source']))
     with conn.cursor(name='v4_native_geopackage_source', row_factory=dict_row) as source, \
             closing(read_member(root, item, connection=conn)) as records:
+        source.itersize = 512
         source.execute(query)
+        stored = iter(source)
         for record in records:
-            actual = source.fetchone()
+            actual = next(stored, None)
             require(actual is not None and canonical.canonical_bytes(actual) == canonical.canonical_bytes(source_row(item, record)),
                     'provenance_broken', 'Native GeoPackage materialization differs from its original member.',
                     'Rebuild the complete source relation from its immutable member.', 4)
-        require(source.fetchone() is None, 'provenance_broken', 'Native GeoPackage materialization has extra records.',
+        require(next(stored, None) is None, 'provenance_broken', 'Native GeoPackage materialization has extra records.',
                 'Rebuild the complete source relation from its immutable member.', 4)

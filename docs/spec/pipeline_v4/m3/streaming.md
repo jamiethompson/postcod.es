@@ -10,6 +10,17 @@ The ordered encoder checks every adjacent pair **after NFC normalization**, reje
 
 `materialization.verify_relation` uses a transaction-scoped PostgreSQL server cursor with a fixed 512-row batch for `source` and `quarantine`. It validates contract constraints, hashes chunks incrementally, counts rows and closes that cursor before the existing ordered binary COPY pass. Failures return no receipt and close the cursor. Column types/nullability, durable-table checks, binary COPY hashing and relation-specific constraints remain enforced.
 
+Native member-to-table validation also sets each named cursor's `itersize` to
+512 and consumes one iterator through the final extra-row check. Calling
+`fetchone()` on a named cursor sends one `FETCH` per row; changing only
+`itersize` would not batch those calls. Names and ONS retain independent source
+and sanitized quarantine iterators, each with its own 512-row bound. Reusing the
+same iterator at EOF detects extras already buffered in a partial batch as well
+as extras in the next batch. Original member byte/hash/stat/count reconciliation,
+record-by-record scope checks and admission transactions remain required. See
+[the measured validation change](native-intake-performance.md#bounded-native-validation-fetches)
+for operation counts, receipt parity and remaining limits.
+
 This path requires ASCII text order keys: `source.input_id`, and `quarantine.input_id`, `source_record`, `rule_id`. Existing intake uses digest identifiers, `row:N` coordinates and internal rule identifiers. PostgreSQL `COLLATE "C"` and canonical NFC order agree for these values. Non-ASCII keys fail explicitly. Non-key source text, JSON and quarantine diagnostic text still support Unicode normalization. Other relations retain the existing complete normalized sort because unrestricted text can change relative order under NFC; for example decomposed `é` sorts before `z` in raw bytes but normalized `é` sorts after it.
 
 Client memory is bounded by a cursor batch plus the largest row and canonical row chunk, rather than total relation size. PostgreSQL still owns the ordered query and may sort or spill; this change does not claim constant server memory, cap individual JSON row sizes, or make downstream matching stages bounded. Native source reading, COPY and source validation already stream in the native intake path; fixture-only validation and later stage closure logic retain their existing behavior.
