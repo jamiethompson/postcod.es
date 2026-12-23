@@ -23,7 +23,7 @@ FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties
                     "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
                     "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
                     "os_open_roads": "fixture_roads.py"}
-STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "engines/ingest.py"),
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "native_names_intake.py", "engines/ingest.py"),
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
@@ -46,7 +46,7 @@ def semantic_module_digest(identifier):
     prefix = "pipeline/src/pipeline/v4/"
     supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
                  "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py",
-                 "adapters/native_lids.py", "adapters/native_ons.py"}
+                 "adapters/native_lids.py", "adapters/native_ons.py", "adapters/native_names.py"}
     supported.update(name for modules in STAGE_MODULES.values() for name in modules)
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
@@ -99,6 +99,29 @@ def is_native_lids(item):
 def is_native_ons(item):
     return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-ons-parser/1"
 
+
+
+def is_native_names(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-open-names-parser/1"
+
+
+def native_names_parser_descriptor(header_sha256):
+    c.digest(header_sha256)
+    modules = {"identity.py", "adapters/native_names.py"}
+    resources = ("contracts/native_open_names_local_types.json", "contracts/native_open_names_members.json")
+    return {"schema": "v4.native-open-names-parser/1", "implementation": "open-names-october-2026-csv/1",
+            "product": "os_open_names", "release": {"publication_month": "2026-10"},
+            "header_member": "Doc/OS_Open_Names_Header.csv", "header_sha256": header_sha256,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)],
+            "resources": [{"name": name, "sha256": hashlib.sha256(files("pipeline.v4").joinpath(name).read_bytes()).hexdigest()}
+                          for name in resources]}
+
+
+def native_names_mapping():
+    from .adapters.native_names import HEADER
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "text", "nullable": False} for name in sorted(HEADER)]}
 
 def native_ons_parser_descriptor(product):
     from .adapters.native_ons import expected_release
@@ -200,6 +223,20 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
         product = item["envelope"]["product"]
+        if is_native_names(item):
+            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
+            require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
+                    "target_scope_forbidden", "Native Open Names execution currently requires invented fixture authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require(through == "I", "execution_unsupported", "Native Open Names currently supports intake only.",
+                    "Use v4 ingest for invented native-format fixtures; later matching is not implemented.")
+            require(item["mapping"] == native_names_mapping() and item["selection"] == {
+                        "schema": "v4.selection/1", "fields": sorted(item["acquisition"]["expected_header"]),
+                        "partitions": [], "languages": []}, "unsupported_adapter",
+                    "Native Open Names requires the full audited mapping and selection.", "Select every audited native column.")
+            require(value["as_of"] >= "2026-10-01", "temporal_alignment_unsupported",
+                    "The Open Names publication follows the requested as-of date.", "Preserve the October publication vintage.")
+            continue
         if is_native_ons(item):
             grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
@@ -341,7 +378,7 @@ def validate_input(item, *, resolved):
     c.text(envelope["product"]); c.text(envelope["role"])
     require(envelope["product"] in rights.PRODUCTS, detail="Unknown or unsupported input product/role.")
     require(item["role"] == envelope["product"] + "." + envelope["role"], detail="The global input role must bind product and native member role.")
-    c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else ""))
+    c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else " header_path" if is_native_names(item) else ""))
     acquisition = item["acquisition"]
     c.relative_member(acquisition["path"]); c.instant(acquisition["retrieved_utc"])
     if is_native_lids(item):
@@ -350,6 +387,18 @@ def validate_input(item, *, resolved):
         require(acquisition["path"] != acquisition["versions_path"], detail="CSV and versions must be distinct members.")
         require(acquisition["expected_header"] == list(HEADER) and envelope["crs"] is None,
                 detail="Native LIDS requires the audited header and no spatial CRS.")
+    if is_native_names(item):
+        from .adapters.native_names import HEADER, MEMBERS
+        c.relative_member(acquisition["header_path"])
+        require(acquisition["header_path"].endswith("/Doc/OS_Open_Names_Header.csv"),
+                detail="Open Names requires the original shared header member name.")
+        require(envelope["product"] == "os_open_names" and acquisition["expected_header"] == list(HEADER)
+                and envelope["crs"] == "EPSG:27700", detail="Open Names requires its audited header and coordinate CRS.")
+        require(envelope["member"] in MEMBERS, "source_roster_mismatch", "An Open Names tile is not in the audited roster.",
+                "Declare every original tile once.")
+        require(envelope["source_release"] == "2026-10" and envelope["coverage"] == {
+                    "start": None, "end": None, "source_epoch": "2026-10-01"}, "temporal_alignment_unsupported",
+                "Open Names requires the exact October publication vintage.", "Preserve the audited release metadata.")
     if is_native_ons(item):
         from .adapters.native_ons import ONSPD_HEADER, NSUL_HEADER, ONSPD_MEMBERS, NSUL_MEMBERS, expected_release
         product = envelope["product"]
@@ -382,7 +431,9 @@ def validate_input(item, *, resolved):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
     parser = item["parser"]
-    if is_native_ons(item):
+    if is_native_names(item):
+        expected_parser = native_names_parser_descriptor(parser.get("header_sha256"))
+    elif is_native_ons(item):
         expected_parser = native_ons_parser_descriptor(envelope["product"])
     elif is_native_lids(item):
         expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
@@ -424,6 +475,11 @@ def check_roster(root, namespace, inputs):
               else [item["acquisition"]["path"]])]
     expected = set(paths)
     require(len(expected) == len(paths), "duplicate_file_identity", "Multiple input roles reference the same storage member.", "Bind each native member once.")
+    shared_headers = {item["acquisition"]["header_path"] for item in inputs if is_native_names(item)}
+    require(len(shared_headers) <= 1 and not (shared_headers & expected), "duplicate_file_identity",
+            "Open Names requires one shared header distinct from all data and other metadata members.",
+            "Reference the same original header member from every native tile.")
+    expected |= shared_headers
     require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
             "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
     directory = (root / namespace).resolve()
@@ -447,8 +503,10 @@ def check_roster(root, namespace, inputs):
 
 def audit_member(root, item):
     path = safe_path(root, item["acquisition"]["path"])
-    if is_native_ons(item) or is_native_lids(item):
-        if is_native_ons(item):
+    if is_native_names(item) or is_native_ons(item) or is_native_lids(item):
+        if is_native_names(item):
+            from .native_names_intake import read_member
+        elif is_native_ons(item):
             from .native_ons_intake import read_member
         else:
             from .native_lids_intake import read_member
@@ -478,6 +536,7 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         require(grant["id"] not in grants, detail="Duplicate grant identifier.")
         grants[grant["id"]] = grant
     roles, identities = set(), set()
+    grant_inputs = {identifier: [] for identifier in grants}
     for item in value["inputs"]:
         validate_input(item, resolved=resolved)
         role = item["role"]
@@ -489,9 +548,21 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         identities.add(identity)
         require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
         require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
-        if check_rights:
-            rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
-                            envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+        grant_inputs[item["grant_id"]].append(item)
+    if check_rights:
+        for identifier, inputs in grant_inputs.items():
+            rights.evaluate_inputs(grants[identifier], inputs, profile=value["profile"],
+                                   environment=environment, scope=value["scope"])
+    names = [item for item in value["inputs"] if item["envelope"]["product"] == "os_open_names"]
+    native_names = [item for item in names if is_native_names(item)]
+    if native_names:
+        from .adapters.native_names import validate_members
+        require(len(native_names) == len(names), "source_roster_mismatch",
+                "Native and synthetic Open Names schemas cannot be mixed.", "Declare the complete audited native roster.")
+        validate_members([item["envelope"]["member"] for item in native_names])
+        require(len({(item["acquisition"]["header_path"], item["parser"]["header_sha256"]) for item in native_names}) == 1,
+                "source_roster_mismatch", "Every Open Names tile must reference the same original header bytes.",
+                "Bind one shared header path and digest across the complete tile roster.")
     for product in ("onspd", "nsul"):
         selected = [item for item in value["inputs"] if item["envelope"]["product"] == product]
         native = [item for item in selected if is_native_ons(item)]
@@ -516,25 +587,25 @@ def validate_current_grants(value, *, environment, records):
     if records is None:
         return
     require(isinstance(records, dict))
+    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_inputs = {}
     for item in value["inputs"]:
-        identifier = item["grant_id"]
+        grant_inputs.setdefault(item["grant_id"], []).append(item)
+    for identifier, inputs in grant_inputs.items():
         require(identifier in records, "grant_review_required", "A referenced grant has no current registry revision.", "Register an authoritative reviewed grant revision before admission.", 3)
         current = records[identifier]
-        rights.validate_grant(current)
+        rights.evaluate_inputs(current, inputs, profile=value["profile"], environment=environment, scope=value["scope"])
         require(current["id"] == identifier)
-        rights.evaluate(current, profile=value["profile"], environment=environment, scope=value["scope"],
-                        envelope=item["envelope"], role=item["role"], selected_fields=item["acquisition"]["expected_header"])
-        locked = next(grant for grant in value["grants"] if grant["id"] == identifier)
-        require(current == locked, "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
+        require(current == grants[identifier], "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
                 "Review the changed grant and resolve a new immutable lock; never silently rewrite the old lock.", 3)
 
 
 def semantic_lock(value):
-    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_digests = {grant["id"]: c.canonical_digest(grant) for grant in value["grants"]}
     envelope = {"schema": "v4.lock/1", "profile": value["profile"], "as_of": value["as_of"],
                 "scope_digest": c.canonical_digest(value["scope"]), "policy_digest": c.canonical_digest(value["policy"]),
                 "inputs": sorted(({"role": item["role"], "input_id": item["input_id"],
-                                   "grant_digest": c.canonical_digest(grants[item["grant_id"]])} for item in value["inputs"]), key=lambda item: item["role"].encode()),
+                                   "grant_digest": grant_digests[item["grant_id"]]} for item in value["inputs"]), key=lambda item: item["role"].encode()),
                 "config_digest": c.canonical_digest(value["config"])}
     validate_envelope(envelope)
     return envelope

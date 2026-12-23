@@ -66,6 +66,24 @@ def validate_grant(grant):
 def evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None):
     """One operation-clock evaluation, repeated on resolution and every plan."""
     validate_grant(grant)
+    _evaluate(grant, profile=profile, environment=environment, scope=scope, envelope=envelope,
+              role=role, selected_fields=selected_fields, now=now)
+
+
+def evaluate_inputs(grant, inputs, *, profile, environment, scope):
+    """Validate one declaration once, checking every input at its operation clock.
+
+    This grouping lives for one call only. It retains no permission decision,
+    source roster or validated declaration between authorization operations.
+    """
+    validate_grant(grant)
+    for item in inputs:
+        _evaluate(grant, profile=profile, environment=environment, scope=scope,
+                  envelope=item["envelope"], role=item["role"],
+                  selected_fields=item["acquisition"]["expected_header"])
+
+
+def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None):
     now = operation_time() if now is None else now
     require(isinstance(now, datetime) and now.tzinfo is not None)
     code = {"deny": "grant_denied", "review": "grant_review_required", "qa_only": "grant_scope_mismatch", "revoked": "grant_revoked"}.get(grant["decision"])
