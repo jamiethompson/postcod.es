@@ -29,12 +29,12 @@ small, deliberately constructed test dataset with a known expected result. A
 **snapshot** is a particular release of a dataset; its publication date may
 differ from the dates of the information it contains.
 
-As of **19 December 2026**:
+The current delivery boundary is as follows.
 
 - The complete PostgreSQL build works on small, invented test datasets. These
   fixtures exercise matching, ranking, evidence tracking and recovery.
 - Readers for the supported native supplier formats are implemented. Native
-  LIDS and ONS intake is merged. Names and spatial intake are under final review
+  LIDS and ONS intake is merged. Names and spatial intake are under review
   in [#51](https://github.com/jamiethompson/postcod.es/pull/51) and
   [#52](https://github.com/jamiethompson/postcod.es/pull/52).
 - Connecting admitted native records to matching is still in progress under
@@ -113,6 +113,20 @@ total at all.
 The exact count, conflict and ranking rules are in the
 [matching contract](spec/pipeline_v4/contracts/matching-v1.md).
 
+### What happens when three streets tie?
+
+Suppose High Street, Market Road and Park Lane have one property each. We show
+four decimal places, so three equal shares of `0.3333` leave `0.0001` to assign.
+The first street in the agreed tie order gets that last unit. The shares then
+add up to exactly `1.0000`.
+
+Suppose the supplier also calls High Street **Stryd Fawr**. Sorting by the
+displayed words would move it from first to last when someone switches to Welsh.
+That could even move the extra fraction to Market Road. The rule we need to
+verify in [#50](https://github.com/jamiethompson/postcod.es/issues/50) is that
+both labels refer to one street with a stable sorting key. Changing language
+should change the label and leave the votes, position and share alone.
+
 ## Why a plausible street name may still be withheld
 
 A link can be well-formed and still be unsuitable evidence. A road number such
@@ -137,6 +151,16 @@ initial Great Britain path refuses BT lookups before checking membership.
 Crown Dependency directory status and street coverage are separate capabilities.
 The [territory rules](spec/pipeline_v4/contracts/territories-v1.md) explain those
 boundaries. Automatic prefill remains disabled.
+
+### What does a nearby road tell us?
+
+For eligible Great Britain postcodes with no named property votes, the fixture
+build checks road segments within 150 metres of the postcode point. It measures
+the shortest straight line to the road. A bypass 20 metres away can be closer
+than the residential street 80 metres away that actually serves the properties.
+We keep these distances for private checks. They cannot add a street to the
+public answer. Before a large run we still need to decide how useful this
+check is and how to avoid comparing every point with every road.
 
 ## How we explain and reproduce an answer
 
@@ -180,6 +204,23 @@ an integrity failure; explicit recovery must reproduce the expected answer and
 evidence before a replacement is accepted. See the
 [execution and recovery contract](spec/pipeline_v4/m2/execution.md) for the
 commands and exact checks.
+
+## Why a small build can hide a big problem
+
+The 819-tile example tests recovery across many files. A file containing
+millions of records tests something else. Even a tenth of a millisecond of
+extra work per record adds about 72 minutes across 43 million records.
+That is the size of a reported historical import, not a measured V4 runtime.
+
+A second trap comes at the end of the build. We can read source files in small
+batches and still run out of memory if we collect every evidence record in a
+list to calculate the final fingerprint. The order and exact bytes matter.
+We can feed those bytes to the calculation a batch at a time, checking that
+the resulting fingerprint and release identifier stay identical.
+
+We check file count, record count and unusually large groups separately.
+The [scale notes](agent/scale.md) explain what we have measured and which
+limits remain open.
 
 ## How development and review fit together
 
