@@ -101,3 +101,6 @@ The [guarded matching-loop scale correction](matching-scale.md) removes repeated
 E/R/lookup scans and batches touched output writes. Complete before/after lineage
 comparisons cover many keys and skew; whole-relation memory and national SQL
 limits remain explicit blockers.
+
+The [bounded receipt and final identity design](memory-design.md) records the
+#59 review checkpoint and remaining national memory blockers.
