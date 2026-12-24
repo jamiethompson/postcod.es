@@ -40,15 +40,37 @@ conflicts. Unknown validity remains unresolved. The native build stays gated.
 See [the growth checks](property-recovery-evidence.md) for duplicate-heavy
 and many-road cases and the limits of the evidence.
 
-For eligible observations sharing one match key, E carries each observation's
-language with its display and applies the configured N language order before the
-existing bytewise spelling and evidence tie-break. Thus a monolingual English
-observation on another road cannot displace an explicitly supplied Welsh display
-when Welsh is preferred. Unknown or unlisted languages follow listed languages.
-This chooses among supplied labels; it neither invents a translation nor moves
-source evidence between roads. Candidate identity, support count and share are
-unchanged. E remains dependent on the N node identity and its ordered preferences.
-The existing grouped name stream gains one scalar per name and one constant-time
-language lookup in its existing minimum scan; query counts and name fanout stay
-unchanged (1,000 names for 1,000 properties by 1,000 roads). National skew and
-memory acceptance remain unknown.
+## Choosing a display when several records agree on the key
+
+One whole road supplies High Street and Stryd Fawr. A second road on the
+same USRN supplies only High Street, perhaps with A123 in its spare slot.
+Both support the same key. Welsh first must show Stryd Fawr. Previously
+matching dropped the language and chose High Street by spelling. No
+translation is inferred for the second road. Each keeps its original parent.
+
+Matching now takes the first available language in the configured order,
+then the bytewise spelling and evidence ID. A supplied language without
+a preference follows all listed languages. An untagged native label keeps
+`und`, which can itself be requested. The selected language and its one-based
+`language_priority` are recorded in native support facts. Synthetic fixture
+names have no supplied language and retain their original evidence bytes.
+
+A second choice happens when two **different** USRNs at the postcode have
+the same key. Ranking uses the recorded priorities before expanding the
+property IDs. Both street supports and their own displays remain intact.
+A single candidate keeps the union of properties, the `multiple_ids` warning
+and a null public USRN. In the test it receives two of three properties
+and share 0.6667 under either preference. Neither spelling nor language
+enters candidate identity or the order for distributing the last share unit.
+
+Changing the ordered preferences changes the Names node key. Matching,
+spatial checks, ranking and lookup depend on that key. The planning test
+verifies invalidation without adding a second language setting. Native
+evidence digests can change because the selected display is now explained.
+
+The language order is built once per matching stage. A name gains one
+scalar in the existing grouped query. The shared-street test still reads
+1,000 names for 1,000 properties and 1,000 road records. Ranking sorts
+support rows inside PostgreSQL before expanding property IDs. It adds no
+round trips per street. The size of the largest group and possible database
+spill on national data remain unknown.

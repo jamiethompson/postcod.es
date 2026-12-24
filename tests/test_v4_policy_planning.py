@@ -253,6 +253,19 @@ class LocalPlanningTests(unittest.TestCase):
         self.assertEqual(first["lock_digest"], second["lock_digest"])
         self.assertEqual([n["node_key"] for n in first["nodes"]], [n["node_key"] for n in second["nodes"]])
 
+    def test_language_order_invalidates_names_and_downstream_display_decisions(self):
+        def keys(languages):
+            request = deepcopy(self.spec)
+            request["config"]["N"]["parameters"]["languages"] = languages
+            lock = self.resolve(refresh_request(request))
+            plan = self.plan(lock, name=languages[0] + ".json")
+            return {node["role"]: node["node_key"] for node in plan["nodes"]}
+
+        english = keys(["en", "cy"])
+        welsh = keys(["cy", "en"])
+        changed = {role for role in english if english[role] != welsh[role]}
+        self.assertEqual(changed, {"P", "N", "E", "S", "R", "L"})
+
     def test_names_change_preserves_property_support_and_unrelated_grant_changes_are_scoped(self):
         first = self.plan(self.resolve())
         changed = deepcopy(self.spec); changed["config"]["N"]["parameters"]["aliases"] = ["STREET=>ST"]

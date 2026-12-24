@@ -90,3 +90,7 @@ V4 checks [translated name claims](../spec/pipeline_v4/m3/native-names-correctio
 across all roads for a street. Matching then reads the names once per postcode
 and street, retaining the evidence for disputed properties. See the
 [measured example](../spec/pipeline_v4/m3/property-recovery-evidence.md#one-street-shared-by-many-properties).
+
+[Language preference](../spec/pipeline_v4/m3/native-names-corrections.md#choosing-a-display-when-several-records-agree-on-the-key)
+applies when matching combines records for a street and when ranking
+combines street identifiers. Lookup carries that display through unchanged.

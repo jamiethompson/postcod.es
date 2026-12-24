@@ -73,7 +73,7 @@ class MatchingScaleTests(unittest.TestCase):
                     assignment_context=[dict(assignment_evidence=['history'+pc+str(j)], directory_evidence=['directory'+pc])],
                     usrn=j if valid else None, link_eligible=valid, link_reasons=[], link_evidence=['link'+pc+str(j), 'directory'+pc],
                     name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)] if valid else [],
-                    name_rows=[dict(name_key='ROAD', display_name='Road', language='en', evidence_id='name'+pc+str(j))]))
+                    name_rows=[dict(name_key='ROAD', display_name='Road', language=None, evidence_id='name'+pc+str(j))]))
                 if valid:
                     supports.append(dict(postcode_norm=pc, usrn=j, property_count=1, uprns=[j]))
         for row in joined:
