@@ -14,7 +14,16 @@ collapsing identical observations. A conflict in a single lifetime or an overlap
 still fails. All source parents, including future and retired observations,
 remain attached to the selected history.
 
-Matching merges three postcode-ordered queries. Rows lacking directory membership
+Matching merges three queries ordered by postcode. One supplies property
+assignments and their history. Another counts properties and votes. The third
+groups properties by postcode and USRN before joining the names for that
+USRN. A thousand properties sharing one street need only one copy of the
+street's names in that postcode. If a disputed assignment uses the street,
+retain its excluded influence even when other properties support the street.
+Each additional postcode using the street still needs its own evidence.
+See [the counts inside each row](property-recovery-evidence.md#one-street-shared-by-many-properties).
+
+Rows lacking directory membership
 can still affect assignment history but do not produce an invented postcode.
 Ranking merges candidates with summaries in the same order. Ten times as many
 keys means ten times as many merge visits for a fixed number of rows per key.
@@ -44,8 +53,8 @@ A changed executable fingerprint legitimately changes node identities.
 The naming stage reads 500 source rows at a time. PostgreSQL groups identical
 identifiers, links and labels before joining. A repeated USRN, road link and
 label therefore retain all their parents without first producing every possible
-combination of those duplicates. The client processes one USRN and whole-road
-group at a time. A single group can still have a large number of observations.
+combination of those duplicates. The client compares all whole roads linked to one USRN
+before reducing translated labels to match keys. A single group can still have a large number of observations.
 Synthetic geometry is decoded by batch in source order. Native geometry keeps
 its original verified EWKB. [The memory review](memory-design.md) covers
 verification and the remaining limits.

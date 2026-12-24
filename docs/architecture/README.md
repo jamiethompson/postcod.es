@@ -85,3 +85,8 @@ V4 native Names correction: postcode alternative labels must normalize to the pr
 postcode and identifier before territory routing. Whitespace-only alternative names
 are typed as absent (raw untagged cells remain preserved); blank primary names and
 orphan language tags fail with redacted errors. V3 behavior is unchanged.
+
+V4 checks [translated name claims](../spec/pipeline_v4/m3/native-names-corrections.md)
+across all roads for a street. Matching then reads the names once per postcode
+and street, retaining the evidence for disputed properties. See the
+[measured example](../spec/pipeline_v4/m3/property-recovery-evidence.md#one-street-shared-by-many-properties).

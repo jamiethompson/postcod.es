@@ -1,6 +1,6 @@
 # Property matching and recovery checks
 
-The measurements below used executable revision `86f1299`. These are local,
+The original measurements used executable revision `86f1299` unless specified. These are local,
 invented fixtures on macOS arm64 with Python 3.15.0, Unicode 17, PostgreSQL
 18.2 and PostGIS 3.6.2. The [memory review](memory-design.md) describes the
 implementation. All comparisons below use the same admitted identities on
@@ -26,9 +26,44 @@ The matching tests cover separate key growth and skew. The updated
 [translation decision](native-names-corrections.md) deliberately changes
 malformed or bilingual native input behavior.
 
+## One street shared by many properties
+
+Compare `17ae6b1` with `70f64f6` using the fixture in
+`test_shared_street_names_are_read_once_per_postcode_and_keep_excluded_uses`.
+Each property at LN1 1AA links to USRN 500. Each distinct whole-road ID
+supplies Quay Road. For the disputed case add a link from property 50000
+to USRN 102. The diagnostic also runs 100 by 100 without that extra link.
+
+| Properties | Name records | Disputed properties | Name records read before → after | Name parents before deduplication, before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 100 | 0 | 10,000 → 100 | 10,000 → 100 |
+| 100 | 1,000 | 0 | 100,000 → 1,000 | 100,000 → 1,000 |
+| 1,000 | 100 | 0 | 100,000 → 100 | 100,000 → 100 |
+| 100 | 100 | 1 | 10,000 → 100 | 9,900 → 100 |
+| 1,000 | 1,000 | 0 | 1,000,000 → 1,000 | 1,000,000 → 1,000 |
+
+Count both nested name arrays in the three matching queries and count
+street-name parents passed to the support builder. Each array now holds
+one entry per name across all rows for this postcode and USRN. The extra
+outer row holds the street group. The disputed property contributes no vote.
+The other 99 keep all 100 parents and the postcode retains the exclusions.
+
+For each case we compared input IDs and 46 relation counts and hashes,
+including all evidence, parent links and influences. Sort the complete rows
+serialized with `json.dumps(row, sort_keys=True, default=str)` and hash
+that list with `canonical_digest`. All comparisons matched. These inputs
+exercise matching. Conflicting translated inputs intentionally change as
+described in [the Names rules](native-names-corrections.md).
+
+Run the cases in table order in one fresh process per revision. Peak process
+resident memory on macOS fell from 965,246,976 to 200,048,640 bytes. This
+includes fixture construction, fetching results and comparison work. It
+excludes the database server. Groups with many assignments, many postcodes
+per street or unusually large evidence records still need measurement.
+
 ## One road compared with many roads
 
-The experiment counts calls to the actual parser, whole-road group handler
+The experiment counts calls to the actual parser, USRN group handler
 and normalized key function. After the exclusion correction, the counter
 wraps the single routing pass for each decoded row. It uses one populated test tile plus 818 fixed
 one-record tiles during resolution. The selected tile is decoded at resolution
@@ -112,7 +147,7 @@ installed CLI selected, run the following from the repository root.
 
 ```sh
 python -m pytest -q -s tests/test_v4_m2_store.py tests/test_v4_bounded_closure.py \
-  tests/test_v4_matching_scale.py tests/test_v4_streaming.py \
+  tests/test_v4_matching_scale.py tests/test_v4_m2_transforms.py tests/test_v4_streaming.py \
   tests/test_v4_native_names_voting.py tests/test_v4_policy_planning.py
 ```
 

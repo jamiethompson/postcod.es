@@ -54,7 +54,17 @@ loop, including callers. Alex checks the whole path before integration. Replacem
 agents receive the same scale context. No new framework, benchmark service or
 arbitrary elapsed-time threshold is needed for these checks.
 
-## Current blockers and limits
+## Matching follow-up on 24 December 2026
+
+At `70f64f6`, 1,000 properties at one postcode sharing a USRN with 1,000
+name observations passed 1,000 name references to the support builder.
+Previously they passed a million. Always count the contents of array columns,
+even when the query returns few rows. [The five comparisons](../spec/pipeline_v4/m3/property-recovery-evidence.md#one-street-shared-by-many-properties)
+cover the same input identities and complete outputs. The largest group,
+repeated file checks across cache operations and national memory requirements
+remain open. Full native execution stays gated.
+
+## Earlier review findings
 
 As of 19 December 2026, review of matching-stack revision `70cb84f` found:
 
