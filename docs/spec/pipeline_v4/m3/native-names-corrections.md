@@ -1,8 +1,10 @@
 # Native Names corrections
 
 Postcode alternative labels must normalize to the primary postcode and identifier
-before territory routing. Blank primary names and orphan tags fail with redacted
-errors; untagged whitespace alternatives are absent in typed data but preserved raw.
+before territory routing. With no second spelling, a BT primary retains the
+existing sanitized exclusion even if the ID differs. Admitted rows reject
+blank primary names and orphan tags with redacted errors. Untagged whitespace
+alternatives are absent in typed data but preserved raw on admitted records.
 
 Selection considers usable named labels before route-only alternatives. An explicit
 pair uses the bytewise minimum normalized usable label as its preference-independent

@@ -205,6 +205,29 @@ class NativeNamesIntakeTests(unittest.TestCase):
         allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
         native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
 
+    def test_matching_alternative_and_bt_exclusion_survive_intake_and_replay(self):
+        from pipeline.v4.engines.common import create_tables, rows
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        postcode = record(ID='AB12AA', NAME1='AB1 2AA', TYPE='other',
+                          LOCAL_TYPE='Postcode', POSTCODE_DISTRICT='')
+        path.write_bytes(tile_bytes([postcode | {'NAME2':'ab1  2aa'},
+                                     postcode | {'NAME1':'BT1 2AA', 'NAME2':'   '}]))
+        item = self.names_items(self.resolve())[0]
+        tables = {'source': ('v4_work', 'mixed_names_source'),
+                  'quarantine': ('v4_work', 'mixed_names_excluded')}
+        with self.store.connect() as conn:
+            create_tables(conn, tables)
+            for operation in (native_names_intake.materialize, native_names_intake.validate):
+                operation(conn, self.root, item, tables,
+                          scope=self.request['scope'], grant=self.request['grants'][0])
+            source, = rows(conn, tables['source'])
+            exclusion, = rows(conn, tables['quarantine'])
+            self.assertEqual(source['fields']['typed']['postcode_norm'], 'AB12AA')
+            self.assertEqual(source['fields']['native']['NAME2'], 'ab1  2aa')
+            self.assertEqual(exclusion['source_record'], 'row:2')
+            self.assertNotIn('BT1', repr((source, exclusion)))
+
     def test_contradictory_postcode_alternative_refuses_fresh_and_replay_redacted(self):
         from pipeline.v4.engines.common import create_tables
         item = self.names_items(self.request)[0]

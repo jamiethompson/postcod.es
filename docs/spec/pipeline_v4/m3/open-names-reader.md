@@ -42,9 +42,14 @@ are checked without translating unknowns into English. Published language tokens
 `eng`, `cym`, `gla` become internal `en`, `cy`, `gd` once in this importer; a
 supplied name with blank language becomes `und`. An absent alternative name
 retains null alternative language. Original cells remain unchanged in evidence.
-Blank optional names, districts and rectangles remain missing. Full postcodes and
-districts beginning BT are excluded before a native payload is yielded; generator
-locals discard that payload. Country is explicit GB context, never inferred from
+Blank optional names, districts and rectangles remain missing. The decoder
+routes a row once, before building its retained fields. For a Postcode feature,
+a nonblank alternative must agree with both the identifier and primary name
+after normalization. A contradiction produces a redacted error on fresh intake
+and replay. With no alternative, a BT primary or district retains the original
+sanitized exclusion even if the supplied ID differs. Only the logical record
+coordinate and exclusion metadata survive. Admitted postcode IDs must always
+agree with the primary. Ordinary road and place names are outside this rule. Country is explicit GB context, never inferred from
 an outward district. Its supplier meaning is within-or-nearest, so it does not
 prove geographic containment or grant a territory right.
 

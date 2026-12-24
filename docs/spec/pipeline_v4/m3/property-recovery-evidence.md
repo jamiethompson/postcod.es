@@ -1,6 +1,6 @@
 # Property matching and recovery checks
 
-The combined executable and tests are at `86f1299`. These are local,
+The measurements below used executable revision `86f1299`. These are local,
 invented fixtures on macOS arm64 with Python 3.15.0, Unicode 17, PostgreSQL
 18.2 and PostGIS 3.6.2. The [memory review](memory-design.md) describes the
 implementation. All comparisons below use the same admitted identities on
@@ -29,7 +29,8 @@ malformed or bilingual native input behavior.
 ## One road compared with many roads
 
 The experiment counts calls to the actual parser, whole-road group handler
-and normalized key function. It uses one populated test tile plus 818 fixed
+and normalized key function. After the exclusion correction, the counter
+wraps the single routing pass for each decoded row. It uses one populated test tile plus 818 fixed
 one-record tiles during resolution. The selected tile is decoded at resolution
 and twice more for its two COPY passes. The other tiles are absent from the
 component projection. The small fixed road geometry fixture remains present.

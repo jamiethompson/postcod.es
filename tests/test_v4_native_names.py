@@ -84,6 +84,18 @@ class NativeNamesTests(unittest.TestCase):
                 list(self.reader(tile_bytes([row | {"NAME2": alternative}])))
             self.assertNotIn(alternative, str(caught.exception))
 
+    def test_bt_primary_without_a_second_spelling_stays_redacted(self):
+        row = record(ID="AB12AA", NAME1="BT1 2AA", TYPE="other",
+                     LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")
+        for blank in ("", "   "):
+            self.assertEqual(list(self.reader(tile_bytes([row | {"NAME2": blank}]))),
+                             [(1, None, {"excluded": True})])
+        for second in ("AB1 2AA", "BT1 2AA", "JE1 1AA"):
+            with self.subTest(second=second), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([row | {"NAME2": second}])))
+            for text in (row["ID"], row["NAME1"], second):
+                self.assertNotIn(text, str(caught.exception))
+
     def test_blank_names_and_orphan_language_tags(self):
         for changes in ({"NAME1": "  "}, {"NAME2": "  ", "NAME2_LANG": "eng"}):
             with self.subTest(changes=changes), self.assertRaises(V4Error):

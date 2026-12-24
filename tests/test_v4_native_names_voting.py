@@ -107,7 +107,7 @@ class NativeNamesVotingTests(unittest.TestCase):
                             counts[field] += 1
                             return original(*args, **kwargs)
                         return counted
-                    with patch.object(native_names, "parse_row", count_calls("parse", native_names.parse_row)), \
+                    with patch.object(native_names, "_route", count_calls("parse", native_names._route)), \
                          patch.object(names, "write_names", count_calls("groups", names.write_names)), \
                          patch.object(names, "name_key", count_calls("keys", names.name_key)):
                         streets, evidence = self.project(supplied, roads=roads, names_only=True)

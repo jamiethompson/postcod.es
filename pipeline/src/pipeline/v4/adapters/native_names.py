@@ -71,11 +71,14 @@ def _route(cells):
             detail="An Open Names postcode identifier has a conflicting local type.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
-    if postcode_norm is not None:
+    excluded = (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT")
+    # A BT primary with no alternative still takes the original sanitized
+    # exclusion path. A supplied second postcode must agree with both fields.
+    if postcode_norm is not None and (not excluded or cells[4].strip()):
         require(_postcode(cells[0]) == postcode_norm
                 and (not cells[4].strip() or _postcode(cells[4]) == postcode_norm),
                 detail="The Open Names postcode names and identifier disagree.")
-    if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):
+    if excluded:
         return {"excluded": True}
     require(country in COUNTRIES, "territory_country_unknown",
             "An Open Names country is outside the supported GB source contract.",
@@ -85,8 +88,8 @@ def _route(cells):
                               and POSTCODE.fullmatch(district + "0AA") is not None),
             detail="An Open Names outward district has invalid syntax.")
     if postcode_norm is not None:
-        require(district == "" and _postcode(cells[0]) == postcode_norm,
-                detail="The Open Names postcode identifier, name or district fields disagree.")
+        require(district == "",
+                detail="A full Open Names postcode cannot also carry a district.")
     return {"excluded": False, "postcode_norm": postcode_norm,
             "postcode": None if postcode_norm is None else postcode_norm[:-3] + " " + postcode_norm[-3:],
             "postcode_district": district or None, "country_context": COUNTRIES[country]}
@@ -107,8 +110,10 @@ def parse_row(row):
             and all(isinstance(value, str) for value in row.values()),
             detail="The Open Names record does not match its audited text fields.")
     typed = _route([row[key] for key in HEADER])
-    if typed["excluded"]:
-        return typed
+    return typed if typed["excluded"] else _parse_admitted(row, typed)
+
+
+def _parse_admitted(row, typed):
     require(all(row[key].strip() for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
             detail="A mandatory Open Names text field is blank.")
     require(row["TYPE"] in PLACE_TYPES and len(row["NAME1"]) <= 250 and len(row["NAME2"]) <= 250,
@@ -207,7 +212,7 @@ def read_rows(stream, *, member, release, header):
                 yield number, None, typed
             else:
                 native = dict(zip(HEADER, cells))
-                typed = parse_row(native)
+                typed = _parse_admitted(native, typed)
                 del cells
                 yield number, native, typed
                 del native
