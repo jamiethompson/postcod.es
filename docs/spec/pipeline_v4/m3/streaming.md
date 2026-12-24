@@ -83,3 +83,15 @@ work; database sorting grows with ordering cost. Python retains a cursor batch
 and a row; PostgreSQL owns sorting and spill space. Non-NFC replay adds one COPY
 and one database relation, never a Python national collection. These changes
 are a bounded correction, not national or full-819 acceptance evidence.
+
+The correction's fixture checks compare the complete same-input capability
+ descriptor and release identity with the previous full-array coverage oracle,
+then check canonical coverage parity at 513 and 5,130 lineage rows. A diagnostic
+`tracemalloc` run around coverage hashing alone observed 280,489 and 552,675
+peak Python bytes respectively (same local Python/PostgreSQL environment as the
+correction tests). Input construction and the baseline full-array oracle were
+outside the measurement. These are allocation observations, not elapsed-time
+claims or national acceptance. Each run uses one ordered named cursor, batches
+of 512, and one canonical encoding per row; 10x rows produce 10x encodings and
+approximately 10x cursor batches. A 1,026-row non-NFC notices fixture also checks
+replay across batch boundaries, semantic equivalence, and temporary cleanup.
