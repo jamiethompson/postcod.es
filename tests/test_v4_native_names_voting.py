@@ -28,7 +28,7 @@ class NativeNamesVotingTests(unittest.TestCase):
         cls.lab = cls.cluster.__enter__()
         cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
 
-    def project(self, supplied, reverse=False, *, roads=3, names_only=False):
+    def project(self, supplied, reverse=False, *, roads=3, names_only=False, cross_road=False):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name).resolve()
@@ -43,6 +43,8 @@ class NativeNamesVotingTests(unittest.TestCase):
             'lids_11': ['IDENTIFIER_1,IDENTIFIER_2\n1,101\n2,102\n3,103\n'],
             'lids_10': ['IDENTIFIER_1,IDENTIFIER_2\n' + ''.join(f'osgb{1000000000000000+i},{100+i}\n' for i in range(1, roads+1))],
         }
+        if cross_road:
+            replacements['lids_10'][0] += 'osgb1000000000000004,101\n'
         if roads != 3:
             replacements['os_open_usrn'] = ['usrn,street_type\n' + ''.join(
                 f'{101+i},1\n' for i in range(roads))]
@@ -170,6 +172,37 @@ class NativeNamesVotingTests(unittest.TestCase):
                         serialized = json.dumps(result['L']['lineage'], ensure_ascii=False)
                         for label in ('Stryd Fawr', 'High Street', 'Unrelated Road'):
                             self.assertIn(label, serialized)
+
+    def test_cross_road_incompatible_pairs_withhold_vote(self):
+        supplied = [record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+                    record(ID='osgb1000000000000004', NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Newydd', NAME2_LANG='cym'),
+                    record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                    record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+        for reverse in (False, True):
+            for result in self.project(supplied, reverse=reverse, cross_road=True).values():
+                self.assertFalse(any(row['usrns'] == [101] for row in result['R']['ranked']))
+                self.assertFalse(any(row['usrn'] == 101 for row in result['L']['street']))
+                summary = next(row for row in result['E']['postcode_evidence'] if row['postcode_norm'] == 'LN11AA')
+                self.assertIn('conflicting_names', summary['reason_codes'])
+                self.assertEqual(summary['property_total'], 3)
+                self.assertEqual(summary['unresolved_property_total'], 1)
+                self.assertEqual(sorted(row['rank'] for row in result['L']['street'] if row['postcode_norm'] == 'LN11AA'), [1, 2])
+                serialized = json.dumps(result['L']['lineage'], ensure_ascii=False)
+                for label in ('High Street', 'Stryd Fawr', 'Stryd Newydd'):
+                    self.assertIn(label, serialized)
+
+    def test_unusable_alternative_does_not_change_paired_display(self):
+        for reverse in (False, True):
+            result = self.project([
+                record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+                record(NAME1='High Street', NAME1_LANG='eng', NAME2='A123', NAME2_LANG='cym'),
+                record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')], reverse=reverse)
+            for preferences, output in result.items():
+                street = next(row for row in output['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+                self.assertEqual(street['street_name'], 'Stryd Fawr' if preferences[0] == 'cy' else 'High Street')
+                self.assertEqual(street['property_count'], 1)
+                self.assertEqual(str(street['support_share']), '0.3334')
 
     def test_welsh_road_and_route_alternative_keep_one_vote_and_both_source_parents(self):
         outputs = self.project([

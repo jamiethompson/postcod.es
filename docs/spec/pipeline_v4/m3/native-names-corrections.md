@@ -35,3 +35,15 @@ conflicts. Unknown validity remains unresolved. The native build stays gated.
 
 See [the growth checks](property-recovery-evidence.md) for duplicate-heavy
 and many-road cases and the limits of the evidence.
+
+R8 corrections: pair compatibility is checked across every whole-road claim for
+one USRN before reducing labels to a match key. Incompatible explicit pairs
+remain conflicting even when their preferred display label matches. No shared
+label establishes transitive equivalence. Single-label witnesses are identified
+by distinct eligible labels, so an unusable route alternative cannot override a
+paired display; merging witnesses remains confined to their original whole road.
+Original source slots and source parents remain available through provenance.
+
+The scan builds pair sets once per joined row and adds no per-group database
+calls or pairwise comparisons. Memory remains bounded by the existing batch and
+largest USRN group; national group skew and memory acceptance remain unknown.

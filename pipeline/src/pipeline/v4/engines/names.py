@@ -100,7 +100,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
         ORDER BY usrn, whole_road_toid COLLATE "C", display_name COLLATE "C", name_selection
     """)
     evidence.parents = [tables["evidence"]]
-    groups = ((key, list(group)) for key, group in groupby(joined, itemgetter("usrn", "whole_road_toid")))
+    groups = ((key, list(group)) for key, group in groupby(joined, itemgetter("usrn")))
     batches = {}
     for chunk in grouped_batches(groups):
         evidence.load_grants(parent for _, group in chunk for row in group
@@ -144,8 +144,8 @@ def write_roads(conn, tables, evidence, roads, native_spatial_inputs, functions)
 
 
 def write_names(conn, tables, evidence, batches, joined, aliases):
-    # The join is ordered by (USRN, whole road). Never infer translations
-    # across roads or transitively through a shared name.
+    # Check all pair claims for the USRN before reducing to a match key.
+    # A shared label never establishes transitive translation equivalence.
     pairs = set()
     supplied = []
     for row in joined:
@@ -167,7 +167,10 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
         parents = set(target["name_parents"])
         retained = []
         for row in joined:
-            if (row["native_name"] and len(row["name_selection"]["slots"]) == 1
+            if (row["native_name"] and row["whole_road_toid"] == target["whole_road_toid"]
+                    and len({name_key(slot["display_name"], aliases)
+                             for slot in row["name_selection"]["slots"]
+                             if plausible(slot["display_name"])}) == 1
                     and name_key(row["display_name"], aliases) in pair):
                 parents.update(row["name_parents"])
             else:
