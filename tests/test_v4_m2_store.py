@@ -19,7 +19,7 @@ from pipeline.v4.store import PostgresStore,engine_fingerprint,normalize_postgis
 import harness
 from v4_m2_store_fixture import database,register_grants
 from v4_policy_fixture import make_request
-from psycopg import sql
+from psycopg import sql, errors
 from psycopg.types.json import Jsonb
 
 
@@ -108,7 +108,16 @@ class StoreTests(unittest.TestCase):
                              (replacement['materialization_id'],key))
             return original_incident(key,identifier,code,receipt)
         from pipeline.v4 import materialization
-        with patch.object(materialization,'verify_relation',side_effect=V4Error('cache_integrity_mismatch','damage','rebuild',4)), patch.object(self.store,'incident',side_effect=replace_then_record):
+        def blocked_replacement(*args, **kwargs):
+            # The protected admission observation must block a second writer
+            # throughout physical verification, before rollback releases it.
+            with self.assertRaises(errors.LockNotAvailable):
+                with self.store.connect() as other:
+                    other.execute("SET LOCAL lock_timeout='100ms'")
+                    other.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                                  (replacement['materialization_id'],self.node['node_key']))
+            raise V4Error('cache_integrity_mismatch','damage','rebuild',4)
+        with patch.object(materialization,'verify_relation',side_effect=blocked_replacement), patch.object(self.store,'incident',side_effect=replace_then_record):
             with self.assertRaises(V4Error):
                 self.store.cached(self.node,self.lock)
         with self.store.connect() as conn:

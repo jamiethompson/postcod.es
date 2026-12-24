@@ -167,11 +167,11 @@ class PostgresStore:
         from .identity import identity_digest
         require(identity_digest(node['envelope'])==node['node_key'],'cache_integrity_mismatch','A node envelope differs from its full digest.','Investigate the immutable node registry.',4)
         current=conn.execute('SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s FOR SHARE',(node['node_key'],)).fetchone()
-        if _observation is not None:
-            _observation['materialization_id']=str(materialization_id if materialization_id is not None else current[0]) if materialization_id is not None or current else None
         if materialization_id is None:
             if current is None: return None
             materialization_id=current[0]
+        if _observation is not None:
+            _observation['materialization_id']=str(materialization_id)
         blocked=conn.execute('SELECT i.code FROM v4_meta.node_admission a JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s',(node['node_key'],)).fetchone()
         if not historical:
             require(not blocked or blocked[0]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
