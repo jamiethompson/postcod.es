@@ -57,10 +57,17 @@ class NativeNamesTests(unittest.TestCase):
         expected = [value["name"] for value in evidence["members"]
                     if value["name"].startswith("Data/") and value["name"].endswith(".csv")]
         self.assertEqual(list(native_names.MEMBERS), expected)
+        self.assertEqual(native_names.MEMBER_SET, frozenset(expected))
         native_names.validate_members(expected[::-1])
         for bad in (expected[:-1], expected + [expected[0]], expected[:-1] + ["Data/ZZ00.csv"]):
             with self.subTest(size=len(bad)), self.assertRaises(V4Error):
                 native_names.validate_members(bad)
+
+    def test_non_text_tile_identities_are_rejected_as_unknown_members(self):
+        for member in (None, [], {'member': 'Data/HP40.csv'}):
+            with self.subTest(member=member), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([record()]), member=member))
+            self.assertEqual(caught.exception.code, 'source_roster_mismatch')
 
     def test_headerless_tiles_preserve_first_record_unicode_and_logical_multiline_positions(self):
         first = record(NAME1='Heol “Dŵr”,\nO’Brien', NAME1_LANG="cym", NAME2="Water Road", NAME2_LANG="eng")

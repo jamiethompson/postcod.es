@@ -102,6 +102,78 @@ class NativeNamesIntakeTests(unittest.TestCase):
     def names_items(value):
         return [item for item in value['inputs'] if manifest.is_native_names(item)]
 
+    def test_names_resources_are_read_once_per_pass_and_each_descriptor_is_checked(self):
+        tiles = self.names_items(self.request)
+        # identity.py is also used by unrelated inputs and transforms.
+        resources = {'native_names.py', 'native_open_names_members.json', 'native_open_names_local_types.json'}
+        original = Path.read_bytes
+
+        def counted(path):
+            if path.name in resources:
+                reads[path.name] += 1
+            return original(path)
+
+        # A prefix is deliberately incomplete. Even a refused roster should
+        # read the two packaged contracts just once, then reject the gap.
+        for size in (10, 100, len(tiles)):
+            inputs = [i for i in self.request['inputs'] if not manifest.is_native_names(i)] + tiles[:size]
+            request = {**self.request, 'inputs': inputs}
+            reads = dict.fromkeys(resources, 0)
+            with self.subTest(size=size), patch.object(Path, 'read_bytes', counted):
+                if size == len(tiles):
+                    manifest.validate_shared(request, environment='lab', resolved=False)
+                else:
+                    with self.assertRaises(V4Error) as caught:
+                        manifest.validate_shared(request, environment='lab', resolved=False)
+                    self.assertEqual(caught.exception.code, 'source_roster_mismatch')
+                self.assertEqual(reads, dict.fromkeys(resources, 1))
+
+        altered = deepcopy(self.request)
+        other_parser = manifest.native_names_parser_descriptor('a' * 64)
+        for item in self.names_items(altered)[::2]:
+            item['parser'] = other_parser
+            item['envelope']['parser_digest'] = c.canonical_digest(other_parser)
+        reads = dict.fromkeys(resources, 0)
+        with patch.object(Path, 'read_bytes', counted), self.assertRaises(V4Error) as caught:
+            manifest.validate_shared(altered, environment='lab', resolved=False)
+        self.assertEqual(caught.exception.code, 'source_roster_mismatch')
+        self.assertEqual(reads, dict.fromkeys(resources, 1))
+
+        reads = dict.fromkeys(resources, 0)
+        with patch.object(Path, 'read_bytes', counted):
+            manifest.validate_input(tiles[-1], resolved=False)
+        self.assertEqual(reads, dict.fromkeys(resources, 1))
+
+        last = tiles[-1]
+        # A self-consistent digest of an altered declaration is still invalid.
+        last['parser']['resources'][0]['sha256'] = '0' * 64
+        last['envelope']['parser_digest'] = c.canonical_digest(last['parser'])
+        with self.assertRaises(V4Error) as caught:
+            manifest.validate_shared(self.request, environment='lab', resolved=False)
+        self.assertEqual(caught.exception.code, 'schema_mismatch')
+
+    def test_each_authorization_rechecks_packaged_resources_and_the_physical_roster(self):
+        lock = self.resolve()
+        original = Path.read_bytes
+
+        def changed(path):
+            body = original(path)
+            return body + b' ' if path.name == 'native_open_names_members.json' else body
+
+        with self.store.connect() as conn:
+            register_grants(conn, lock)
+            self.store.authorize(conn, lock)
+            with patch.object(Path, 'read_bytes', changed), self.assertRaises(V4Error) as caught:
+                self.store.authorize(conn, lock)
+            self.assertEqual(caught.exception.code, 'schema_mismatch')
+            extra = self.root / 'inputs' / 'unexpected.csv'
+            extra.write_bytes(b'')
+            with self.assertRaises(V4Error) as caught:
+                self.store.authorize(conn, lock)
+            self.assertEqual(caught.exception.code, 'unexpected_part')
+            extra.unlink()
+            self.store.authorize(conn, lock)
+
     def test_missing_duplicate_unexpected_and_mixed_tiles_refuse_before_source_reads(self):
         for mutation in ('missing', 'duplicate', 'unexpected', 'mixed'):
             request = deepcopy(self.request)

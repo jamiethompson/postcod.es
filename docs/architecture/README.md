@@ -94,3 +94,7 @@ and street, retaining the evidence for disputed properties. See the
 [Language preference](../spec/pipeline_v4/m3/native-names-corrections.md#choosing-a-display-when-several-records-agree-on-the-key)
 applies when matching combines records for a street and when ranking
 combines street identifiers. Lookup carries that display through unchanged.
+
+The [Names authorization measurements](../spec/pipeline_v4/m3/authorization-scaling.md#what-repeats-inside-one-names-check)
+distinguish the packaged list of expected filenames from the live check of
+the files on disk. Every authorization still checks the complete directory.

@@ -82,3 +82,56 @@ directory. A change to another member or to the active grant must still be
 visible at the required boundary. A future change needs to separate validation
 of immutable definitions from these live checks and demonstrate the same
 refusals. Simply remembering the previous permission result would be unsafe.
+
+## What repeats inside one Names check
+
+The packaged tile list tells the reader which filenames belong to this
+release. The physical roster is what is actually in the input folder.
+They serve different purposes. The reader keeps the ordered list and indexes
+the same names in a set for individual lookups. The validator calculates
+the expected reader description once per call, including the hashes of the
+two Python modules and two packaged contracts. Each tile must still match
+that description with its own valid header digest. The complete roster must
+then agree on one shared header. Even alternating digests cannot trigger a
+fresh read of the contracts per tile.
+
+The following counts compare `f862389` with the focused correction. Use
+`NativeNamesIntakeTests` in `tests/test_v4_native_names_intake.py` to resolve
+the invented request and register the grant in a disposable PostgreSQL lab.
+Wrap `Path.read_bytes`, `native_names_parser_descriptor`, `validate_input`,
+`policy._evaluate` and `check_roster` during two consecutive calls to
+`store.authorize`. Both calls gave the following counts **per call**.
+
+| Work for 819 Names tiles among 826 inputs | Before | After |
+| --- | ---: | ---: |
+| Expected Names descriptor builds | 819 | 1 |
+| Bytes read from the packaged tile list | 12,746,916 | 15,564 |
+| Local-type contract reads | 819 | 1 |
+| Native Names reader module reads | 819 | 1 |
+| Identity module reads including 10 other uses | 829 | 11 |
+| Checks of individual input declarations | 826 | 826 |
+| Input permission evaluations across declared and current grants | 1,652 | 1,652 |
+| Physical directory walks | 1 | 1 |
+
+Three additional calls without counters took 0.322, 0.325 and 0.320 seconds
+before the change and 0.234, 0.230 and 0.236 seconds afterwards. These local
+times include other machine activity. They are diagnostic samples only.
+The tests also use incomplete lists of 10 and 100 tiles. Both still fail,
+after one read of each packaged contract. A changed packaged resource on
+the next authorization, an extra file and a changed final declaration with
+its own recomputed digest all fail.
+
+The adapter source changed, so an old parser fingerprint will fail and the
+request must be resolved against the reviewed reader. To isolate the change
+in validation, load the previous manifest implementation against the **same**
+current reader files. The canonical resolved locks and all 835 planned nodes
+matched. The previous and current readers produced identical records at all
+821 logical positions, including one sanitized exclusion. Ordered output,
+permission rules and the original files are unchanged.
+
+Ten times as many tiles means ten times as many membership checks and
+descriptor comparisons. The set holds one entry per packaged name and the
+validator keeps one expected description. No national data rows enter either.
+Every new probe still checks the complete definition and directory. Ten times
+as many probes over ten times as many files still entails a hundred times
+as many file visits. Full native execution remains gated.
