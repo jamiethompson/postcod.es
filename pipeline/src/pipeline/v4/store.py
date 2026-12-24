@@ -49,6 +49,7 @@ class PostgresStore:
         saved=conn.execute('SELECT manifest FROM v4_meta.input_lock WHERE lock_digest=%s',(lock['lock_digest'],)).fetchone()[0]
         require(c.canonical_bytes(saved)==c.canonical_bytes(lock['lock']),'lock_digest_mismatch','Registered lock metadata differs.','Restore the immutable lock.')
         grants={record['id']:record for record in lock['grants']}
+        grant_digests={key:c.canonical_digest(grant) for key,grant in grants.items()}
         for item in lock['inputs']:
             source=item['envelope']
             conn.execute('''INSERT INTO v4_meta.source_file(input_id,role,member,layer,source,source_release,bytes,member_hash,schema_digest,input_envelope)
@@ -58,9 +59,9 @@ class PostgresStore:
             require(c.canonical_bytes(existing)==c.canonical_bytes(source),'schema_mismatch','Registered source identity is inconsistent.','Investigate the immutable input registry.')
             grant=grants[item['grant_id']]
             conn.execute('INSERT INTO v4_meta.lock_input VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
-                         (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)))
+                         (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],grant_digests[grant['id']]))
             membership=conn.execute('SELECT input_id,grant_id,grant_revision,grant_digest FROM v4_meta.lock_input WHERE lock_digest=%s AND role=%s',(lock['lock_digest'],item['role'])).fetchone()
-            require(membership==(item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)),'provenance_broken','A registered lock membership conflicts with its immutable declaration.','Investigate the retained input and grant records.',4)
+            require(membership==(item['input_id'],grant['id'],grant['revision'],grant_digests[grant['id']]),'provenance_broken','A registered lock membership conflicts with its immutable declaration.','Investigate the retained input and grant records.',4)
         conn.execute('''INSERT INTO v4_meta.run(run_id,profile,checkout,lock_hash,machine_fingerprint,engine_fingerprint,actor,state)
             VALUES(%s,%s,%s,%s,%s,%s,%s,'running')''',
             (run_id,lock['profile'],checkout,lock['lock_digest'],Jsonb({'python':platform.python_version(),'unicode':c.UNICODE_VERSION}),Jsonb(engine_fingerprint(conn)),actor))
@@ -158,7 +159,7 @@ class PostgresStore:
             pending.extend(conn.execute('SELECT parent_node_key,parent_materialization_id FROM v4_meta.materialization_parent WHERE materialization_id=%s',(receipt,)).fetchall())
         return result
 
-    def verified(self,conn,node,lock,_visited=None,*,materialization_id=None,historical=False):
+    def verified(self,conn,node,lock,_visited=None,*,materialization_id=None,historical=False,_observation=None):
         _visited={} if _visited is None else _visited
         visit_key=(node['node_key'],str(materialization_id),historical)
         if visit_key in _visited: return _visited[visit_key]
@@ -166,6 +167,8 @@ class PostgresStore:
         from .identity import identity_digest
         require(identity_digest(node['envelope'])==node['node_key'],'cache_integrity_mismatch','A node envelope differs from its full digest.','Investigate the immutable node registry.',4)
         current=conn.execute('SELECT materialization_id,state FROM v4_meta.node_admission WHERE node_key=%s FOR SHARE',(node['node_key'],)).fetchone()
+        if _observation is not None:
+            _observation['materialization_id']=str(materialization_id if materialization_id is not None else current[0]) if materialization_id is not None or current else None
         if materialization_id is None:
             if current is None: return None
             materialization_id=current[0]
@@ -279,14 +282,12 @@ class PostgresStore:
                      (run_id,result['role'],result['node_key'],result['materialization_id'],result['decision']))
 
     def cached(self,node,lock):
-        identifier=None
+        observation={}
         try:
             with self.connect() as conn:
-                self.authorize(conn,lock)
-                row=conn.execute('SELECT materialization_id FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()
-                identifier=str(row[0]) if row else None
-                return self.verified(conn,node,lock)
+                return self.verified(conn,node,lock,_observation=observation)
         except V4Error as error:
+            identifier=observation.get('materialization_id')
             if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch','provenance_broken','lineage_mismatch'):
                 self.incident(node['node_key'],identifier,'cache_integrity_mismatch',{'failure_code':error.code})
                 raise V4Error('cache_integrity_mismatch','The committed materialization failed physical validation.','Use explicit --rebuild to compare a replacement while retaining history.',4) from None

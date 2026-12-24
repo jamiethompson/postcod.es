@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'pipeline/src'))
@@ -66,6 +67,54 @@ class StoreTests(unittest.TestCase):
     def commit(self,claim,*,decision='allow'):
         with self.store.connect() as conn:
             return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
+
+    def test_cache_probe_authorizes_once_and_locks_one_admission(self):
+        for populated in (False, True):
+            if populated:
+                claim=self.store.acquire(self.run,self.node,owner='probe')
+                self.commit(claim)
+            queries=[]
+            original_connect=self.store.connect
+            from contextlib import contextmanager
+            @contextmanager
+            def traced():
+                with original_connect() as conn:
+                    class Connection:
+                        def execute(inner, query, *args, **kwargs):
+                            queries.append(str(query))
+                            return conn.execute(query,*args,**kwargs)
+                        def __getattr__(inner, name):
+                            return getattr(conn,name)
+                    yield Connection()
+            with patch.object(self.store,'connect',traced), patch.object(self.store,'authorize',wraps=self.store.authorize) as authorize:
+                result=self.store.cached(self.node,self.lock)
+            self.assertEqual(authorize.call_count,1)
+            self.assertEqual(sum('SELECT materialization_id,state FROM v4_meta.node_admission' in query for query in queries),1)
+            self.assertEqual(result is not None,populated)
+
+    def test_failed_probe_incident_retains_observed_replica_after_replacement(self):
+        claim=self.store.acquire(self.run,self.node,owner='first')
+        first=self.commit(claim)
+        claim=self.store.acquire(self.run,self.node,owner='replacement')
+        replacement=self.commit(claim)
+        with self.store.connect() as conn:
+            conn.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                         (first['materialization_id'],self.node['node_key']))
+        original_incident=self.store.incident
+        def replace_then_record(key,identifier,code,receipt):
+            # A second session replaces admission after the failed probe rolls back.
+            with self.store.connect() as conn:
+                conn.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                             (replacement['materialization_id'],key))
+            return original_incident(key,identifier,code,receipt)
+        from pipeline.v4 import materialization
+        with patch.object(materialization,'verify_relation',side_effect=V4Error('cache_integrity_mismatch','damage','rebuild',4)), patch.object(self.store,'incident',side_effect=replace_then_record):
+            with self.assertRaises(V4Error):
+                self.store.cached(self.node,self.lock)
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT materialization_id::text,state FROM v4_meta.node_admission WHERE node_key=%s',(self.node['node_key'],)).fetchone(),
+                             (replacement['materialization_id'],'admitted'))
+            self.assertEqual(conn.execute('SELECT materialization_id::text FROM v4_meta.materialization_incident').fetchone()[0],first['materialization_id'])
 
     def test_ingest_verifier_pins_bytes_and_reconciles_exclusions(self):
         from unittest.mock import patch

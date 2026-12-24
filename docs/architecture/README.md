@@ -42,3 +42,7 @@ grant permission. This leaves V3 behavior and C0 contracts unchanged.
 
 - Legacy docs under `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/` are historical.
 - For V3 changes, use the V3 docs and this architecture section. For explicitly scoped V4 work, start with the versioned V4 working contracts and preserve the V3 boundary.
+
+V4 cache probes retain the same protected replica observation through verification
+and incident attribution. See [operation-local cache and rights work](../spec/pipeline_v4/m2/README.md#operation-local-cache-and-rights-work)
+for unchanged identities, live-check boundaries and remaining roster scaling limits.

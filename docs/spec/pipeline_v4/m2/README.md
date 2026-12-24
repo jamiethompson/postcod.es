@@ -166,3 +166,40 @@ M3 native adapters remain the next delivery boundary. M2 does not establish
 native-source compatibility, national quality/performance, production permissions,
 calibration, sealing or activation. Original inputs, C0 contracts, handover bytes,
 V3 runtime and M0 comparison evidence remain preserved.
+
+### Operation-local cache and rights work
+
+A cache probe authorizes once before reading the current admission under `FOR
+SHARE`. Verification and a subsequent damage incident retain that exact replica
+identity. After rollback, the incident may quarantine only that replica if it is
+still current; a concurrent replacement remains admitted. Recursive ancestor
+verification and write-boundary authorization remain live checks. Missing
+admission also performs one authorization and one protected admission read.
+
+Within one validated grant evaluation, permitted roles use one local membership
+set; ordered declarations remain unchanged. Planning computes one full grant
+digest per grant for all rights slices, and registration computes one per grant
+for its membership receipts. The policy closure still separately hashes its
+complete policy/grants declaration. Nothing persists across operations, so grant
+edits and operation clocks remain visible. Node and plan identities are unchanged.
+
+The 100/1,000-role fixture measures one membership construction and 100/1,000
+membership requests, plus one full grant digest for rights slices at each size;
+it compares complete plans. Instrumented string equality counts are 100/1,000 for membership lookups
+after declaration validation; the ordered declaration itself is retained. These
+are operation counts, not timings. Grant bytes hashed equal the canonical declaration
+size once per plan, with separate policy-closure hashing. Role-set memory is O(roles).
+
+This is a guarded local correction, not file-count scaling acceptance. With F
+independent input probes, full-lock authorization still validates F inputs per
+probe, hence O(F²) input visits before recursive ancestors and write checks.
+A hit previously duplicated that work inside the root probe; so did a miss.
+Both now do it once. Ancestor traversal, whole-lock structural validation,
+source-byte checks and admission/write boundaries still need a reviewed separation
+of immutable structure from live permission and source checks. At 10× files the
+remaining roster work can still grow 100×. Increasing rows separately increases
+source-byte and physical verification work; national memory remains unresolved.
+The historical 18-file/26.76 GB receipt, roughly 43-million-row LIDS report and
+819-tile Names fixture are separate references. Current national counts, fan-out,
+worst groups and memory budget remain unknown. Consolidated 819-tile recovery and
+one/two-worker acceptance belong to integration and were not run for this patch.
