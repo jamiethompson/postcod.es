@@ -200,10 +200,22 @@ partially accepted source. Successfully completed members can be checked and
 reused on a later attempt. A resume is therefore more than starting at a saved
 line number; it verifies what it is about to trust.
 
-For example, the complete Names fixture has 819 tiles. The recovery test
-deliberately changes the final tile during import. The first 818 completed tiles
-remain available, the failing tile is rolled back, and a resumed run checks the
-earlier work before completing the restored tile.
+### What is a tile?
+
+Imagine laying a square grid over Great Britain. In the
+[OS Open Names CSV download](https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-names/os-open-names-getting-started-guide/obtaining-os-open-names-data),
+a **tile** is one 20 km by 20 km square. Ordnance Survey supplies 819 CSV
+files, one for each square in the download. The filename is a grid reference,
+such as `HP40.csv`. Inside are rows for individual features such as streets,
+places and postcodes. A city tile can have many more rows than a rural tile
+of exactly the same size.
+
+Our recovery test uses all 819 filenames with a few invented records in each.
+We deliberately change the final file during import. The first 818 completed
+files remain available. The failing import rolls back, and a resumed run
+checks the earlier work before completing the restored file.
+
+### What if a stored copy changes?
 
 The system checks the exact stored copy it intends to reuse. If another
 worker wants to replace that copy, it must wait until verification finishes.
