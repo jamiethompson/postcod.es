@@ -253,6 +253,19 @@ class LocalPlanningTests(unittest.TestCase):
         self.assertEqual(first["lock_digest"], second["lock_digest"])
         self.assertEqual([n["node_key"] for n in first["nodes"]], [n["node_key"] for n in second["nodes"]])
 
+    def test_language_order_invalidates_names_and_downstream_display_decisions(self):
+        def keys(languages):
+            request = deepcopy(self.spec)
+            request["config"]["N"]["parameters"]["languages"] = languages
+            lock = self.resolve(refresh_request(request))
+            plan = self.plan(lock, name=languages[0] + ".json")
+            return {node["role"]: node["node_key"] for node in plan["nodes"]}
+
+        english = keys(["en", "cy"])
+        welsh = keys(["cy", "en"])
+        changed = {role for role in english if english[role] != welsh[role]}
+        self.assertEqual(changed, {"P", "N", "E", "S", "R", "L"})
+
     def test_names_change_preserves_property_support_and_unrelated_grant_changes_are_scoped(self):
         first = self.plan(self.resolve())
         changed = deepcopy(self.spec); changed["config"]["N"]["parameters"]["aliases"] = ["STREET=>ST"]
@@ -335,3 +348,65 @@ class LeaseContractTests(unittest.TestCase):
         with self.assertRaises(V4Error) as caught:
             validate_fence(lease, lease, now=datetime(2026, 12, 18, 1, tzinfo=timezone.utc))
         self.assertEqual(caught.exception.exit_code, 6)
+
+class OperationLocalRightsTests(unittest.TestCase):
+    def test_role_membership_and_grant_hashing_grow_linearly(self):
+        from pipeline.v4 import policy, planner
+        from unittest.mock import patch
+        for size in (100, 1000):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as directory:
+                value = make_request(Path(directory))
+                original = value['inputs']
+                value['inputs'] = []
+                for index in range(size):
+                    item = deepcopy(original[index % len(original)])
+                    item['role'] = f'role{index:04d}'
+                    item['input_id'] = c.canonical_digest(item['role'])
+                    value['inputs'].append(item)
+                grant = value['grants'][0]
+                grant['roles'] = [item['role'] for item in value['inputs']]
+                value['lock_digest'] = 'a' * 64
+                counts = {'sets': 0, 'lookups': 0}
+                class Membership(set):
+                    def __init__(self, entries):
+                        super().__init__(entries)
+                        if entries is grant['roles']:
+                            counts['sets'] += 1
+                    def __contains__(self, role):
+                        counts['lookups'] += 1
+                        return super().__contains__(role)
+                with patch.object(policy, 'set', Membership, create=True):
+                    policy.evaluate_inputs(grant, value['inputs'], profile='fixture', environment='lab', scope=value['scope'])
+                self.assertEqual(counts['sets'], 1)
+                self.assertEqual(counts['lookups'], size)
+                comparisons = []
+                class Role(str):
+                    __hash__ = str.__hash__
+                    def __eq__(self, other):
+                        comparisons.append(1)
+                        return str.__eq__(self, other)
+                validate = policy.validate_grant
+                ordered_roles = grant['roles']
+                def validated_roles(declaration):
+                    validate(declaration)
+                    declaration['roles'] = [Role(role) for role in ordered_roles]
+                try:
+                    with patch.object(policy, 'validate_grant', validated_roles):
+                        policy.evaluate_inputs(grant, value['inputs'], profile='fixture', environment='lab', scope=value['scope'])
+                finally:
+                    grant['roles'] = ordered_roles
+                self.assertEqual(len(comparisons), size)
+                expected = planner.build_plan(value, environment='lab')
+                hashed = []
+                digest = c.canonical_digest
+                def tracked(obj):
+                    if obj is grant:
+                        hashed.append(len(c.canonical_bytes(obj)))
+                    return digest(obj)
+                with patch.object(c, 'canonical_digest', tracked):
+                    actual = planner.build_plan(value, environment='lab')
+                self.assertEqual(actual, expected)
+                self.assertEqual(hashed, [len(c.canonical_bytes(grant))])
+                # The policy closure separately hashes the entire policy/grants object.
+                grant['revision'] = '2'
+                self.assertNotEqual(planner.build_plan(value, environment='lab'), actual)

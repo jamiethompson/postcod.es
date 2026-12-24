@@ -1,9 +1,7 @@
 """SQL set-union votes, deterministic integer shares and closed decision states."""
-from collections import defaultdict
-
 from psycopg import sql
 from ..identity import identity_digest
-from .common import append_output, flush_outputs, query, table
+from .common import append_output, flush_outputs, postcode_groups, stream as query, table
 
 
 def decide(summary, candidate_count, multiple_ids=False):
@@ -35,16 +33,23 @@ def decide(summary, candidate_count, multiple_ids=False):
 def materialize(conn, *, node, lock, root, tables, parents):
     # Evidence facts bind the exact typed support; SQL unions UPRNs before scoring
     # equivalent names under multiple street identifiers.
+    # Pick one supported display before expanding property IDs so preference
+    # comparisons scale with street supports and never move their parents.
     candidates=query(conn,sql.SQL("""
       WITH support AS (
         SELECT s.postcode_norm,s.usrn,e.evidence_id,e.facts->>'name_key' name_key,
-          e.facts->>'display_name' display_name,e.facts->'aliases' aliases,(u.value)::bigint uprn
+          e.facts->>'display_name' display_name,e.facts->'uprns' uprns,
+          first_value(e.facts->>'display_name') OVER (
+            PARTITION BY s.postcode_norm,e.facts->>'name_key'
+            ORDER BY (e.facts->>'language_priority')::integer NULLS LAST,
+              (e.facts->>'display_name') COLLATE "C",e.evidence_id) preferred_name
         FROM {} s CROSS JOIN LATERAL jsonb_array_elements_text(s.evidence_ids) id(value)
-        JOIN {} e ON e.evidence_id=id.value CROSS JOIN LATERAL jsonb_array_elements_text(e.facts->'uprns') u(value)),
-      grouped AS(SELECT postcode_norm,name_key,min(display_name COLLATE "C") display_name,count(DISTINCT uprn) property_count,
+        JOIN {} e ON e.evidence_id=id.value),
+      grouped AS(SELECT postcode_norm,name_key,preferred_name display_name,count(DISTINCT u.value::bigint) property_count,
         jsonb_agg(DISTINCT usrn ORDER BY usrn) usrns,jsonb_agg(DISTINCT evidence_id ORDER BY evidence_id) evidence_ids,
         jsonb_agg(DISTINCT display_name ORDER BY display_name) aliases
-        FROM support GROUP BY postcode_norm,name_key), ranked AS (
+        FROM support CROSS JOIN LATERAL jsonb_array_elements_text(uprns) u(value)
+        GROUP BY postcode_norm,name_key,preferred_name), ranked AS (
         SELECT *,row_number() OVER(PARTITION BY postcode_norm ORDER BY property_count DESC,name_key COLLATE "C",(usrns->>0)::bigint) rank,
           sum(property_count) OVER(PARTITION BY postcode_norm) total FROM grouped),
       shares AS(SELECT *,floor(property_count*10000::numeric/total)::bigint units,
@@ -56,11 +61,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
     """).format(table(parents["E"]["support"]),table(parents["E"]["evidence"])))
     summaries=query(conn,sql.SQL('SELECT * FROM {} ORDER BY postcode_norm COLLATE "C"').format(table(parents["E"]["postcode_evidence"])))
     batches = {}
-    candidates_by_pc = defaultdict(list)
-    for row in candidates:
-        candidates_by_pc[row["postcode_norm"]].append(row)
-    for summary in summaries:
-        matched=candidates_by_pc[summary["postcode_norm"]]
+    for summary, matched in postcode_groups(summaries, candidates):
         if summary["directory_status"]!="active" or summary["street_mode"]!="property" or not summary["evidence_complete"]:
             matched=[]
         decision=decide(summary,len(matched),any(len(row["usrns"])>1 for row in matched))

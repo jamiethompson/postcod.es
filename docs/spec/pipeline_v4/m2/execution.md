@@ -166,3 +166,19 @@ The stored numeric-set validator checks list shape and each positive signed
 `usrns=[[]]` now fails with exit 4, exactly one integrity incident and quarantined
 admission; no raw Python type error escapes. All eight store tests pass against
 disposable PostgreSQL (15.33 seconds at this checkpoint).
+
+## Permission deadlines during a write
+
+The database holds each current grant revision under a shared lock while the
+writer verifies its work. Time can still pass. Immediately before recording a
+materialization and after the last writer check, compare the locked grants with
+a fresh clock reading. Do the same after hashing coverage and again after
+linking the candidate to the run, inside the same transaction. Reaching
+`review_due` or `valid_until` rolls back the write, including the admission
+pointer or candidate link. A previously admitted result remains in place.
+
+Each check reads the clock once and checks each distinct grant once. It adds no
+directory walks, input parsing or database queries. Output identities for valid
+builds are unchanged. This closes the write deadline gap. The cost of checking
+the full file list on every operation remains open in
+[issue #49](https://github.com/jamiethompson/postcod.es/issues/49).

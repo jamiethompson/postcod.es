@@ -72,7 +72,7 @@ class NativeDomainIndependentTests(unittest.TestCase):
         lock, parents = self.admit()
         first = self.project(lock, parents, 'D', '1')
         original_sources = directory.sources
-        with patch.object(directory, 'sources', side_effect=lambda *args: list(reversed(original_sources(*args)))):
+        with patch.object(directory, 'sources', side_effect=lambda *args: list(reversed(list(original_sources(*args))))):
             second = self.project(lock, dict(reversed(list(parents.items()))), 'D', '2')
         for role in first:
             self.assertEqual(sorted(json.dumps(row, sort_keys=True, default=str) for row in first[role]),
@@ -128,7 +128,7 @@ class NativeDomainIndependentTests(unittest.TestCase):
 
             def counted_sources(*args):
                 source_rows = original_sources(*args)
-                for row in reversed(source_rows) if reverse else source_rows:
+                for row in reversed(list(source_rows)) if reverse else source_rows:
                     visits['source'] += 1
                     typed = row['fields']['typed']
                     typed['postcode_norm'] = CountedPostcode(typed['postcode_norm'])
@@ -221,7 +221,7 @@ class NativeDomainIndependentTests(unittest.TestCase):
         for index, wkt in enumerate(('POINT(400000 300000)', 'LINESTRING EMPTY',
                                      'LINESTRING Z(400000 300000 1,400001 300001 2)', 'INVALID')):
             def adversarial_sources(conn, source_parents):
-                values = original(conn, source_parents)
+                values = list(original(conn, source_parents))
                 for row in values:
                     if 'wkt' in row['fields']['typed']:
                         row['fields']['typed'].update(wkt=wkt, geometry_ewkb='0102000020346c00000200000000000000006a184100000000804f124100000000046a184100000000844f1241')

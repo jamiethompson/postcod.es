@@ -21,6 +21,16 @@ def reference(name):
     spec = importlib.util.spec_from_file_location('pipeline.v4.engines.before_' + name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if name == 'evidence':
+        # The old loop expected all grants up front. Limit this eager adapter
+        # to the historical test oracle, never the running pipeline.
+        class OriginalEvidence(common.Evidence):
+            def __init__(self, conn, lock, parents):
+                super().__init__(conn, lock, parents)
+                for ref in self.parents:
+                    for row in common.rows(conn, ref):
+                        self.known[row['evidence_id']] = row
+        module.Evidence = OriginalEvidence
     return module
 
 
@@ -62,8 +72,8 @@ class MatchingScaleTests(unittest.TestCase):
                     postcode_evidence=['assignment'+pc+str(j), 'shared'+pc], current_count=1, unresolved_assignment=False,
                     assignment_context=[dict(assignment_evidence=['history'+pc+str(j)], directory_evidence=['directory'+pc])],
                     usrn=j if valid else None, link_eligible=valid, link_reasons=[], link_evidence=['link'+pc+str(j), 'directory'+pc],
-                    name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)],
-                    name_rows=[dict(name_key='ROAD', display_name='Road', evidence_id='name'+pc+str(j))]))
+                    name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)] if valid else [],
+                    name_rows=[dict(name_key='ROAD', display_name='Road', language=None, evidence_id='name'+pc+str(j))]))
                 if valid:
                     supports.append(dict(postcode_norm=pc, usrn=j, property_count=1, uprns=[j]))
         for row in joined:
@@ -76,7 +86,19 @@ class MatchingScaleTests(unittest.TestCase):
                 name['evidence_id'] = canonical_digest(name['evidence_id'])
         for summary in summaries:
             summary['evidence_ids'] = [canonical_digest(value) for value in summary['evidence_ids']]
+        for records in (joined, summaries, supports):
+            records.sort(key=lambda row: row["postcode_norm"])
         joined = CountedRows(joined)
+        if module is evidence:
+            # The real SQL now delivers name arrays once per postcode and
+            # USRN. The historical oracle still receives them per assignment.
+            by_street = {(row["postcode_norm"], row["usrn"]): row for row in joined[:] if row["usrn"] is not None}
+            for street in supports:
+                row = by_street[street["postcode_norm"], street["usrn"]]
+                street.update({field: row[field] for field in ("name_count", "name_rows", "name_evidence")})
+            for row in joined[:]:
+                for field in ("name_count", "name_rows", "name_evidence"):
+                    del row[field]
         queries = iter([joined, summaries, supports])
         output, calls = defaultdict(list), defaultdict(list)
         def insert(conn, tables, relation, values):
@@ -85,15 +107,20 @@ class MatchingScaleTests(unittest.TestCase):
                 output[relation].extend(deepcopy(values))
         # Use real canonical Evidence claims/parents and grants, without DB I/O.
         class Evidence(common.Evidence):
+            def load_grants(self, identifiers):
+                self.known = {key: {"grant_digests": ["a"*64]} for key in identifiers}
             def __init__(self, *args):
                 self.items = {}
+                if module is evidence:
+                    self.known = {}
+                    return
                 identifiers = {parent for row in joined[:] for field in ('postcode_evidence','link_evidence','name_evidence') for parent in row[field]}
                 identifiers.update(canonical_digest('history'+s['postcode_norm']+str(j)) for s in summaries for j in range(skew))
                 self.known = {identifier: {'grant_digests':['a'*64]} for identifier in identifiers}
         CountedRow.reads = 0
         with patch.object(module, 'query', side_effect=lambda *a: next(queries)), patch.object(module, 'Evidence', Evidence), patch.object(common, 'insert', side_effect=insert):
             with patch.object(module, 'insert', side_effect=insert, create=True):
-                module.materialize(None, node={}, lock={'scope':{'complete':True}}, root=None, tables={},
+                module.materialize(None, node={}, lock={'scope':{'complete':True}, 'config':{'N':{'parameters':{'languages':['en']}}}}, root=None, tables={},
                     parents={'D':{'directory_base':('x','d')},'U':{'property_postcode':('x','p'),'property_street':('x','s')},'N':{'street_name':('x','n')}})
         return dict(output), dict(calls), joined.visits, CountedRow.reads
 
@@ -103,7 +130,12 @@ class MatchingScaleTests(unittest.TestCase):
             with self.subTest(keys=keys, skew=skew):
                 before = self.exercise_evidence(reference('evidence'), keys, skew)
                 after = self.exercise_evidence(evidence, keys, skew)
-                self.assertEqual(before[0], after[0])
+                # Streaming emits support claims alongside each postcode.
+                # Compare every row in logical order, independent of insert order.
+                self.assertEqual(before[0].keys(), after[0].keys())
+                for role, rows in before[0].items():
+                    self.assertEqual(sorted(map(canonical_digest, rows)),
+                                     sorted(map(canonical_digest, after[0][role])), role)
                 self.assertTrue(all(size <= 500 for relation, sizes in after[1].items() if relation in ('support','postcode_evidence','influence') for size in sizes))
                 self.assertEqual(after[2], keys * skew)
                 self.assertGreater(before[3], after[3])
@@ -130,6 +162,8 @@ class MatchingScaleTests(unittest.TestCase):
                         if values:
                             output[relation].extend(deepcopy(values)); calls[relation].append(len(values))
                     if name == 'ranking':
+                        for records in (candidates, summaries):
+                            records.sort(key=lambda row: row["postcode_norm"])
                         queries = iter([candidates, summaries])
                         patches = [patch.object(engine,'query',side_effect=lambda *a:next(queries))]
                         parents={'E':{'support':('x','s'),'evidence':('x','e'),'postcode_evidence':('x','p')}}
@@ -137,17 +171,33 @@ class MatchingScaleTests(unittest.TestCase):
                         relations = {'decision':deepcopy(summaries),'summary':deepcopy(summaries),'ranked':candidates,'directory':directories}
                         for row in relations['decision']:
                             row.update(street_enrichment_available=True,multi_street=False,street_state='suggested',decision='offer')
-                        patches=[patch.object(engine,'rows',side_effect=lambda conn,ref:relations[ref]),patch.object(engine,'lineage_rows',return_value=lineage),
-                            patch('pipeline.v4.capabilities.fixture_capabilities',return_value={'domains':[]})]
+                        if engine is projection:
+                            for records in (directories, candidates):
+                                records.sort(key=lambda row: row['postcode_norm'])
+                            for directory in directories:
+                                directory.update(products=['nsul'], street_mode='property',
+                                    street_enrichment_available=True, multi_street=False, street_state='suggested',
+                                    decision='offer', reason_codes=[])
+                            streams = iter([directories, candidates])
+                            patches=[patch.object(engine,'stream',side_effect=lambda *a:next(streams)),
+                                     patch.object(engine,'lineage_rows',return_value=lineage),
+                                     patch.object(engine,'coverage_digest',return_value='a'*64),
+                                     patch.object(engine,'fixture_capabilities',return_value={'domains':[]})]
+                        else:
+                            patches=[patch.object(engine,'rows',side_effect=lambda conn,ref:relations[ref]),patch.object(engine,'lineage_rows',return_value=lineage),
+                                patch('pipeline.v4.capabilities.fixture_capabilities',return_value={'domains':[]})]
                         parents={'R':{'postcode_decision':'decision','ranked':'ranked'},'E':{'postcode_evidence':'summary'},'D':{'directory_base':'directory'}}
                     from contextlib import ExitStack
                     with ExitStack() as stack:
                         for p in patches:stack.enter_context(p)
                         stack.enter_context(patch.object(common,'insert',side_effect=insert))
                         stack.enter_context(patch.object(engine,'insert',side_effect=insert,create=True))
-                        engine.materialize(None,node={},lock={'inputs':[{'input_id':'input','envelope':{'product':'nsul'}}],'grants':[]},root=None,tables={},parents=parents)
+                        engine.materialize(None,node={},lock={'inputs':[{'input_id':'input','envelope':{'product':'nsul'}}],'grants':[]},root=None,tables={'lineage':('x','lineage')},parents=parents)
                     results.append((dict(output),candidates.visits,dict(calls)))
-                self.assertEqual(results[0][0],results[1][0])
+                self.assertEqual(results[0][0].keys(),results[1][0].keys())
+                for role, expected in results[0][0].items():
+                    self.assertEqual(sorted(map(canonical_digest,expected)),
+                                     sorted(map(canonical_digest,results[1][0][role])),role)
                 self.assertEqual(results[0][1],keys*keys)
                 self.assertEqual(results[1][1],keys)
                 for relation in ('ranked','influence','postcode_decision') if name=='ranking' else ('street','directory'):

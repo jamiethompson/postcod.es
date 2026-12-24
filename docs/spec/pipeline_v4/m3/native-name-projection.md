@@ -10,16 +10,16 @@ N joins only whole `Named Road` records to admitted LIDS role 10 and USRN
 identifiers. Road sections retain their explicit relationship in source evidence
 but cannot provide whole-road labels. Numbered roads remain excluded from street
 names. Two slots within one native Names record form an explicit source-backed
-alias relationship; they produce one selected label for that record. Independent
-records remain separate name claims, so unrelated credible labels are not merged
-into a translation or silently resolved. The existing E conflict rule remains
+alias relationship; they produce one selected label for that record. A single-label witness can support a unique explicit pair on the same
+USRN and whole road. Unrelated labels remain separate claims. See the
+[selection and voting rules](native-names-corrections.md). The existing E conflict rule remains
 responsible for withholding conflicting eligible names.
 
 `N.languages` is now an ordered, nonempty, unique preference list drawn from
-`en`, `cy`, `gd`, `und`; its default remains `["en"]`. The first preferred language
-supplied by either slot wins. When both slots share that language, the primary
-slot wins. When no preference occurs, the primary slot is the deterministic
-fallback. This replaces the previous sorted-set configuration interpretation;
+`en`, `cy`, `gd`, `und`; its default remains `["en"]`. Usable street labels take priority over route numbers. Among usable
+slots, the first preferred language supplied wins. When both slots share that language, the primary
+slot wins. Without a preferred language, the first usable slot wins. If both
+slots are ineligible the evidence remains visible without a vote. This replaces the previous sorted-set configuration interpretation;
 reversing preferences changes the canonical config identity and can change the
 selected label. `selection.languages` describes input restrictions and retains
 its existing sorted-set contract. It is not a display preference.

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'pipeline/src'))
 sys.path.insert(0, str(ROOT / 'scripts/v4_registry'))
 import harness
-from pipeline.v4 import canonical as c, manifest, service, native_names_intake
+from pipeline.v4 import canonical as c, manifest, service, native_names_intake, policy
 from pipeline.v4.adapters import native_names
 from pipeline.v4.errors import V4Error
 from pipeline.v4.executor import run_lock
@@ -205,6 +205,55 @@ class NativeNamesIntakeTests(unittest.TestCase):
         allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
         native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
 
+    def test_matching_alternative_and_bt_exclusion_survive_intake_and_replay(self):
+        from pipeline.v4.engines.common import create_tables, rows
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        postcode = record(ID='AB12AA', NAME1='AB1 2AA', TYPE='other',
+                          LOCAL_TYPE='Postcode', POSTCODE_DISTRICT='')
+        path.write_bytes(tile_bytes([postcode | {'NAME2':'ab1  2aa'},
+                                     postcode | {'NAME1':'BT1 2AA', 'NAME2':'   '}]))
+        item = self.names_items(self.resolve())[0]
+        tables = {'source': ('v4_work', 'mixed_names_source'),
+                  'quarantine': ('v4_work', 'mixed_names_excluded')}
+        with self.store.connect() as conn:
+            create_tables(conn, tables)
+            for operation in (native_names_intake.materialize, native_names_intake.validate):
+                operation(conn, self.root, item, tables,
+                          scope=self.request['scope'], grant=self.request['grants'][0])
+            source, = rows(conn, tables['source'])
+            exclusion, = rows(conn, tables['quarantine'])
+            self.assertEqual(source['fields']['typed']['postcode_norm'], 'AB12AA')
+            self.assertEqual(source['fields']['native']['NAME2'], 'ab1  2aa')
+            self.assertEqual(exclusion['source_record'], 'row:2')
+            self.assertNotIn('BT1', repr((source, exclusion)))
+
+    def test_contradictory_postcode_alternative_refuses_fresh_and_replay_redacted(self):
+        from pipeline.v4.engines.common import create_tables
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        item = self.names_items(self.resolve())[0]
+        for alternative in ('AB1 2AB', 'BT1 2AA', 'JE1 1AA'):
+            row = record(ID='AB12AA', NAME1='AB1 2AA', NAME2=alternative,
+                         LOCAL_TYPE='Postcode', TYPE='other', POSTCODE_DISTRICT='')
+            path.write_bytes(tile_bytes([row]))
+            item['envelope'].update(bytes=path.stat().st_size, records=1,
+                                    member_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            for operation in (native_names_intake.materialize, native_names_intake.validate):
+                tables = {'source': ('v4_work', 'contradiction_source'),
+                          'quarantine': ('v4_work', 'contradiction_quarantine')}
+                with self.subTest(alternative=alternative, operation=operation.__name__):
+                    with self.store.connect() as conn:
+                        create_tables(conn, tables)
+                        with self.assertRaises(V4Error) as caught, conn.transaction():
+                            operation(conn, self.root, item, tables,
+                                      scope=self.request['scope'], grant=self.request['grants'][0])
+                        self.assertNotIn(alternative, str(caught.exception))
+                        for table in tables.values():
+                            self.assertEqual(conn.execute(sql.SQL('SELECT count(*) FROM {}.{}').format(
+                                *map(sql.Identifier, table))).fetchone()[0], 0)
+                        conn.rollback()
+
     def test_non_gb_postal_domains_refuse_fresh_intake_and_cached_reuse_without_retention(self):
         from pipeline.v4.engines.common import create_tables
         from psycopg.types.json import Jsonb
@@ -214,7 +263,9 @@ class NativeNamesIntakeTests(unittest.TestCase):
         # Even broader permissions cannot make unsupported source combinations valid.
         scope = deepcopy(self.request['scope'])
         grant = deepcopy(self.request['grants'][0])
-        scope['territories'] = grant['territories'] = ['GB-ENG', 'GG', 'IM', 'JE', 'SPECIAL']
+        scope['territories'] = grant['territories'] = ['GB-ENG', 'GY', 'IM', 'JE', 'SPECIAL']
+        policy.validate_scope(scope)
+        policy.validate_grant(grant)
         for district in ('GY1', 'JE1', 'IM1', 'GIR'):
             for full_postcode in (False, True):
                 row = record(POSTCODE_DISTRICT=district, NAME1='out-of-domain-private-name')

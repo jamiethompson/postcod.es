@@ -77,28 +77,24 @@ def evaluate_inputs(grant, inputs, *, profile, environment, scope):
     source roster or validated declaration between authorization operations.
     """
     validate_grant(grant)
+    roles = set(grant["roles"])
     for item in inputs:
         _evaluate(grant, profile=profile, environment=environment, scope=scope,
                   envelope=item["envelope"], role=item["role"],
-                  selected_fields=item["acquisition"]["expected_header"])
+                  selected_fields=item["acquisition"]["expected_header"], permitted_roles=roles)
 
 
-def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None):
+def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None, permitted_roles=None):
     now = operation_time() if now is None else now
     require(isinstance(now, datetime) and now.tzinfo is not None)
     code = {"deny": "grant_denied", "review": "grant_review_required", "qa_only": "grant_scope_mismatch", "revoked": "grant_revoked"}.get(grant["decision"])
     if code:
         raise V4Error(code, "The declared grant does not authorize this influencing input.", "Obtain a reviewed in-scope grant or remove the influence.", 3)
-    if now < c.instant(grant["valid_from"]):
-        raise V4Error("grant_scope_mismatch", "The grant is not effective at the operation clock.", "Use an effective reviewed grant.", 3)
-    if grant["valid_until"] is not None and now >= c.instant(grant["valid_until"]):
-        raise V4Error("grant_expired", "The grant has expired at the operation clock.", "Obtain a current reviewed grant; semantic as-of does not extend validity.", 3)
-    if now >= c.instant(grant["review_due"]):
-        raise V4Error("grant_review_required", "The grant review obligation is due.", "Complete a new reviewed grant revision.", 3)
+    _check_grant_time(grant, now)
     if environment == "production" and (grant["fixture_only"] or profile != "gb_open" or scope["kind"] != "national"):
         raise V4Error("target_scope_forbidden", "Fixture, regional and control work cannot target production.", "Use the isolated lab environment.", 3)
     matches = (environment in grant["environments"] and envelope["product"] in grant["products"] and
-               envelope["source_release"] in grant["source_releases"] and role in grant["roles"] and
+               envelope["source_release"] in grant["source_releases"] and role in (grant["roles"] if permitted_roles is None else permitted_roles) and
                set(selected_fields) <= set(grant["fields"]) and set(scope["territories"]) <= set(grant["territories"]) and
                all(grant["purposes"][purpose] for purpose in REQUIRED_PURPOSES))
     require(matches, "grant_scope_mismatch", "Grant release, role, field, territory, environment or purpose scope is insufficient.",
@@ -109,11 +105,27 @@ def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fi
             "Fixture grants are lab-only.", "Use the isolated lab environment.", 3)
 
 
-def rights_slice(grant, role, fields, scope, purposes):
+def rights_slice(grant, role, fields, scope, purposes, *, grant_digest=None):
     """Only relevant permissions invalidate an upstream node, never lock-wide policy."""
     return {"schema": "v4.rights-slice/1", "role": role, "fields": sorted(fields, key=lambda field: field.encode()),
-            "grant_digest": c.canonical_digest(grant),
+            "grant_digest": c.canonical_digest(grant) if grant_digest is None else grant_digest,
             "territories": scope["territories"], "decision": grant["decision"], "fixture_only": grant["fixture_only"],
             "valid_from": grant["valid_from"], "valid_until": grant["valid_until"], "review_due": grant["review_due"],
             "terms_sha256": grant["terms_sha256"], "reviewer": grant["reviewer"], "evidence_id": grant["evidence_id"],
             "purposes": {purpose: grant["purposes"][purpose] for purpose in sorted(purposes)}}
+
+
+def check_grant_times(grants):
+    """Use one fresh clock reading for the already locked grant set."""
+    now = operation_time()
+    for grant in grants:
+        _check_grant_time(grant, now)
+
+
+def _check_grant_time(grant, now):
+    if now < c.instant(grant["valid_from"]):
+        raise V4Error("grant_scope_mismatch", "The grant is not effective at the operation clock.", "Use an effective reviewed grant.", 3)
+    if grant["valid_until"] is not None and now >= c.instant(grant["valid_until"]):
+        raise V4Error("grant_expired", "The grant has expired at the operation clock.", "Obtain a current reviewed grant; semantic as-of does not extend validity.", 3)
+    if now >= c.instant(grant["review_due"]):
+        raise V4Error("grant_review_required", "The grant review obligation is due.", "Complete a new reviewed grant revision.", 3)

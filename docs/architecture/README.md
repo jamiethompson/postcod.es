@@ -49,6 +49,14 @@ The [GeoPackage fixture intake](../spec/pipeline_v4/m3/geopackage-intake.md)
 uses the same caller-owned PostGIS connection, bounded decode/COPY batches and
 transactional admission while retaining native SQLite cells losslessly.
 
+Native member-to-table verification uses explicit 512-row server-cursor
+iteration, including the final extra-row check. Names and ONS keep separate
+source and sanitized quarantine streams. The [validation measurements](../spec/pipeline_v4/m3/native-intake-performance.md#bounded-native-validation-fetches)
+compare actual FETCH traffic and complete receipts at 10,000 and 100,000 rows;
+member integrity and live permission checks remain required. This bounds cursor
+buffers by row size, while national matching memory and PostgreSQL sort costs
+remain unmeasured.
+
 The [native Open Names intake boundary](../spec/pipeline_v4/m3/open-names-intake.md)
 checks explicit postal domains separately from supplier country context on fresh
 admission and cached reuse. Island and special domains remain unsupported by this
@@ -64,3 +72,25 @@ influence bookkeeping and 500-row output batches in the touched loops. Frozen
 before/after oracles and PostgreSQL fixtures compare all outputs and full lineage,
 including skew and absent evidence. Whole-relation client buffering and national
 SQL/memory limits remain blockers; full native execution stays gated.
+
+V4 cache probes retain the same protected replica observation through verification
+and incident attribution. See [operation-local cache and rights work](../spec/pipeline_v4/m2/README.md#operation-local-cache-and-rights-work)
+for unchanged identities, live-check boundaries and remaining roster scaling limits.
+
+The [property processing notes](../spec/pipeline_v4/m3/property-batches.md)
+describe how ordered reads, temporary tables and indexed evidence lookups
+replace whole input lists in directory and property processing.
+
+V4 native Names correction: postcode alternative labels must normalize to the primary
+postcode and identifier before territory routing. Whitespace-only alternative names
+are typed as absent (raw untagged cells remain preserved); blank primary names and
+orphan language tags fail with redacted errors. V3 behavior is unchanged.
+
+V4 checks [translated name claims](../spec/pipeline_v4/m3/native-names-corrections.md)
+across all roads for a street. Matching then reads the names once per postcode
+and street, retaining the evidence for disputed properties. See the
+[measured example](../spec/pipeline_v4/m3/property-recovery-evidence.md#one-street-shared-by-many-properties).
+
+[Language preference](../spec/pipeline_v4/m3/native-names-corrections.md#choosing-a-display-when-several-records-agree-on-the-key)
+applies when matching combines records for a street and when ranking
+combines street identifiers. Lookup carries that display through unchanged.

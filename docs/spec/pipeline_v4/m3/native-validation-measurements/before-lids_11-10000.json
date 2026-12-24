@@ -1,0 +1,149 @@
+{
+  "checkout": "70cb84f92fef1e3e5a16f811732ea927f3db9596",
+  "engine": {
+    "lc_collate": "C",
+    "lc_ctype": "C",
+    "postgis_full_version": "POSTGIS=\"3.6.2 0\" [EXTENSION] PGSQL=\"180\" GEOS=\"3.14.1-CAPI-1.20.5\" PROJ=\"9.7.1 NETWORK_ENABLED=OFF URL_ENDPOINT=https://cdn.proj.org\" (compiled against PROJ 9.7.1) LIBXML=\"2.15.1\" LIBJSON=\"0.18\" LIBPROTOBUF=\"1.5.2\" WAGYU=\"0.5.0 (Internal)\"",
+    "postgres_version_num": 180002,
+    "server_encoding": "UTF8"
+  },
+  "helper_sha256": "8ab67013bb2a1bf41b20b51b85e383839ab54d7b2a7ce370e5ffab3450b4d901",
+  "input_bytes": 1027908,
+  "input_sha256": "c3d25c417b471da1114dcbed354c9f1ebe009045bfe5597b29a3b581acf83a32",
+  "limits": [
+    "invented inputs",
+    "source-module per-member path, not installed CLI or executor",
+    "fresh tables, not operating-system cold caches",
+    "tracemalloc adds timing overhead",
+    "RSS is process lifetime high-water mark; PostgreSQL memory not measured",
+    "database bytes are snapshots, not disk peaks; WAL is owned-cluster LSN growth"
+  ],
+  "machine": "arm64",
+  "phases": [
+    {
+      "database_after_bytes": 17135295,
+      "database_before_bytes": 17135295,
+      "fetch_row_limits": [],
+      "fetches_by_cursor": {},
+      "phase": "audit",
+      "process_peak_rss_bytes": 50855936,
+      "python_peak_bytes": 168140,
+      "rows_per_second": 23199.4048124959,
+      "seconds": 0.43104554107412696,
+      "server_cursor_fetches": 0,
+      "wal_bytes": 0
+    },
+    {
+      "database_after_bytes": 24704703,
+      "database_before_bytes": 17209023,
+      "fetch_row_limits": [],
+      "fetches_by_cursor": {},
+      "phase": "fresh_copy",
+      "process_peak_rss_bytes": 52150272,
+      "python_peak_bytes": 205716,
+      "rows_per_second": 15889.795800617896,
+      "seconds": 0.6293347079772502,
+      "server_cursor_fetches": 0,
+      "wal_bytes": 7199456
+    },
+    {
+      "database_after_bytes": 24704703,
+      "database_before_bytes": 24704703,
+      "fetch_row_limits": [
+        1,
+        512
+      ],
+      "fetches_by_cursor": {
+        "v4_native_lids_validation": 10001,
+        "v4_relation_verification": 21
+      },
+      "phase": "fresh_verification",
+      "process_peak_rss_bytes": 59588608,
+      "python_peak_bytes": 2822445,
+      "rows_per_second": 3711.9686771026163,
+      "seconds": 2.693988249870017,
+      "server_cursor_fetches": 10022,
+      "wal_bytes": 0
+    },
+    {
+      "database_after_bytes": 24704703,
+      "database_before_bytes": 24704703,
+      "fetch_row_limits": [
+        1,
+        512
+      ],
+      "fetches_by_cursor": {
+        "v4_native_lids_validation": 10001,
+        "v4_relation_verification": 21
+      },
+      "phase": "warm_verification",
+      "process_peak_rss_bytes": 59621376,
+      "python_peak_bytes": 2599102,
+      "rows_per_second": 3763.916611108972,
+      "seconds": 2.656807000050321,
+      "server_cursor_fetches": 10022,
+      "wal_bytes": 0
+    },
+    {
+      "database_after_bytes": 32200383,
+      "database_before_bytes": 24704703,
+      "fetch_row_limits": [],
+      "fetches_by_cursor": {},
+      "phase": "late_eof_rollback",
+      "process_peak_rss_bytes": 59621376,
+      "python_peak_bytes": 205393,
+      "rows_per_second": 15752.270347634862,
+      "seconds": 0.6348291249014437,
+      "server_cursor_fetches": 0,
+      "wal_bytes": 7199448
+    },
+    {
+      "database_after_bytes": 40064703,
+      "database_before_bytes": 32200383,
+      "fetch_row_limits": [],
+      "fetches_by_cursor": {},
+      "phase": "recovery_copy",
+      "process_peak_rss_bytes": 59621376,
+      "python_peak_bytes": 205066,
+      "rows_per_second": 15761.322090284815,
+      "seconds": 0.6344645419158041,
+      "server_cursor_fetches": 0,
+      "wal_bytes": 7174648
+    },
+    {
+      "database_after_bytes": 40064703,
+      "database_before_bytes": 40064703,
+      "fetch_row_limits": [
+        1,
+        512
+      ],
+      "fetches_by_cursor": {
+        "v4_native_lids_validation": 10001,
+        "v4_relation_verification": 21
+      },
+      "phase": "recovery_verification",
+      "process_peak_rss_bytes": 59621376,
+      "python_peak_bytes": 2598926,
+      "rows_per_second": 3746.342049439367,
+      "seconds": 2.669270415790379,
+      "server_cursor_fetches": 10022,
+      "wal_bytes": 0
+    }
+  ],
+  "platform": "Darwin-25.1.0-arm64-arm-64bit-Mach-O",
+  "product": "lids_11",
+  "python": "3.15.0",
+  "receipt": {
+    "bytes": 1027908,
+    "member_sha256": "c3d25c417b471da1114dcbed354c9f1ebe009045bfe5597b29a3b581acf83a32",
+    "records": 10000
+  },
+  "rows": 10000,
+  "schema": "v4.native-intake-measurement/1",
+  "semantic_lineage_physical": [
+    "9b6f3ab1220ee1fb2bae1efbfd1025ce46e25ccf32facdd3691923e60af76556",
+    "8f59d95a17cb076b0dcd1cf1757c3d7ff54a30dbc37eb9052d6a79aa34d6a42f",
+    "ffae1f142e8bab3c0bb88f608ca356c789139eb190a51d8f0088b79127b83c47"
+  ],
+  "status": "passed"
+}

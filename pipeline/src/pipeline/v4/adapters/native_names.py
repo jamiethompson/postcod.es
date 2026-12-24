@@ -71,7 +71,14 @@ def _route(cells):
             detail="An Open Names postcode identifier has a conflicting local type.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
-    if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):
+    excluded = (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT")
+    # A BT primary with no alternative still takes the original sanitized
+    # exclusion path. A supplied second postcode must agree with both fields.
+    if postcode_norm is not None and (not excluded or cells[4].strip()):
+        require(_postcode(cells[0]) == postcode_norm
+                and (not cells[4].strip() or _postcode(cells[4]) == postcode_norm),
+                detail="The Open Names postcode names and identifier disagree.")
+    if excluded:
         return {"excluded": True}
     require(country in COUNTRIES, "territory_country_unknown",
             "An Open Names country is outside the supported GB source contract.",
@@ -81,8 +88,8 @@ def _route(cells):
                               and POSTCODE.fullmatch(district + "0AA") is not None),
             detail="An Open Names outward district has invalid syntax.")
     if postcode_norm is not None:
-        require(district == "" and _postcode(cells[0]) == postcode_norm,
-                detail="The Open Names postcode identifier, name or district fields disagree.")
+        require(district == "",
+                detail="A full Open Names postcode cannot also carry a district.")
     return {"excluded": False, "postcode_norm": postcode_norm,
             "postcode": None if postcode_norm is None else postcode_norm[:-3] + " " + postcode_norm[-3:],
             "postcode_district": district or None, "country_context": COUNTRIES[country]}
@@ -103,15 +110,17 @@ def parse_row(row):
             and all(isinstance(value, str) for value in row.values()),
             detail="The Open Names record does not match its audited text fields.")
     typed = _route([row[key] for key in HEADER])
-    if typed["excluded"]:
-        return typed
-    require(all(row[key] for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
+    return typed if typed["excluded"] else _parse_admitted(row, typed)
+
+
+def _parse_admitted(row, typed):
+    require(all(row[key].strip() for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
             detail="A mandatory Open Names text field is blank.")
     require(row["TYPE"] in PLACE_TYPES and len(row["NAME1"]) <= 250 and len(row["NAME2"]) <= 250,
             detail="An Open Names type or name is outside the documented schema.")
     require(row["NAME1_LANG"] in LANGUAGES
             and row["NAME2_LANG"] in LANGUAGES
-            and (row["NAME2"] != "" or row["NAME2_LANG"] == ""),
+            and (row["NAME2"].strip() != "" or row["NAME2_LANG"] == ""),
             detail="An Open Names language tag is unsupported or has no corresponding name.")
     require(all("\x00" not in value and "\ufeff" not in value for value in row.values()),
             detail="An Open Names field contains an embedded control marker.")
@@ -143,9 +152,9 @@ def parse_row(row):
         require(row["TYPE"] == "other" and all(value == "" for value in bounds),
                 detail="An Open Names postcode has an inconsistent type or rectangle.")
     typed.update(source_id=row["ID"], local_type=local_type, feature_type=row["TYPE"],
-                 display_name=row["NAME1"], alternative_name=row["NAME2"] or None,
+                 display_name=row["NAME1"], alternative_name=row["NAME2"] if row["NAME2"].strip() else None,
                  name_language=LANGUAGES[row["NAME1_LANG"]],
-                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"] else None,
+                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"].strip() else None,
                  whole_road_toid=whole_road_toid, easting=east, northing=north,
                  most_detail_view_res=most, least_detail_view_res=least,
                  related_spatial_object=row["RELATED_SPATIAL_OBJECT"] or None)
@@ -203,7 +212,7 @@ def read_rows(stream, *, member, release, header):
                 yield number, None, typed
             else:
                 native = dict(zip(HEADER, cells))
-                typed = parse_row(native)
+                typed = _parse_admitted(native, typed)
                 del cells
                 yield number, native, typed
                 del native

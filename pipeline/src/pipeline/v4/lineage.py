@@ -53,18 +53,25 @@ def evidence_id(claim):
     return c.canonical_digest(claim)
 
 
+def validate_subject(subject_kind, subject_id):
+    """Apply the canonical subject contract to flattened and intermediate claims."""
+    c.text(subject_kind)
+    require(subject_kind in _lineage_contract()[1]["subject_kind"])
+    if subject_kind == "postcode":
+        from .identity import POSTCODE
+        require(isinstance(subject_id, str) and POSTCODE.fullmatch(subject_id) is not None)
+    else:
+        c.digest(subject_id)
+
+
 def lineage_record_id(record):
     """Hash the exact flattened row except its own record_id; no implicit fields."""
     record = c.normalized(record)
     names, enums = _lineage_contract()
     c.fields(record, " ".join(names))
-    c.text(record["kind"]); c.text(record["subject_kind"])
-    require(record["kind"] in enums["lineage_kind"] and record["subject_kind"] in enums["subject_kind"])
-    if record["subject_kind"] == "postcode":
-        from .identity import POSTCODE
-        require(isinstance(record["subject_id"], str) and POSTCODE.fullmatch(record["subject_id"]) is not None)
-    else:
-        c.digest(record["subject_id"])
+    c.text(record["kind"])
+    require(record["kind"] in enums["lineage_kind"])
+    validate_subject(record["subject_kind"], record["subject_id"])
     _digests(record["parent_ids"])
     _digests(record["grant_digests"])
     _source(record["input_id"], record["source_record"])

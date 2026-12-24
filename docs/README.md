@@ -12,6 +12,7 @@ This docs tree is organized for fast agent onboarding and precise implementation
 7. `docs/spec/pipeline_v3/canonicalisation.md`
 
 ## Sections
+- National workload and required scale review: [Working at national scale](agent/scale.md)
 - V4 contracts, baseline evidence and isolated M1 infrastructure: [V4](spec/pipeline_v4/README.md)
 - Agent docs: `docs/agent/`
 - Architecture deep-dive: `docs/architecture/`

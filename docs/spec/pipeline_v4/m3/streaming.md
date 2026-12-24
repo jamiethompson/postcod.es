@@ -10,9 +10,20 @@ The ordered encoder checks every adjacent pair **after NFC normalization**, reje
 
 `materialization.verify_relation` uses a transaction-scoped PostgreSQL server cursor with a fixed 512-row batch for `source` and `quarantine`. It validates contract constraints, hashes chunks incrementally, counts rows and closes that cursor before the existing ordered binary COPY pass. Failures return no receipt and close the cursor. Column types/nullability, durable-table checks, binary COPY hashing and relation-specific constraints remain enforced.
 
-This path requires ASCII text order keys: `source.input_id`, and `quarantine.input_id`, `source_record`, `rule_id`. Existing intake uses digest identifiers, `row:N` coordinates and internal rule identifiers. PostgreSQL `COLLATE "C"` and canonical NFC order agree for these values. Non-ASCII keys fail explicitly. Non-key source text, JSON and quarantine diagnostic text still support Unicode normalization. Other relations retain the existing complete normalized sort because unrestricted text can change relative order under NFC; for example decomposed `é` sorts before `z` in raw bytes but normalized `é` sorts after it.
+Native member-to-table validation also sets each named cursor's `itersize` to
+512 and consumes one iterator through the final extra-row check. Calling
+`fetchone()` on a named cursor sends one `FETCH` per row; changing only
+`itersize` would not batch those calls. Names and ONS retain independent source
+and sanitized quarantine iterators, each with its own 512-row bound. Reusing the
+same iterator at EOF detects extras already buffered in a partial batch as well
+as extras in the next batch. Original member byte/hash/stat/count reconciliation,
+record-by-record scope checks and admission transactions remain required. See
+[the measured validation change](native-intake-performance.md#bounded-native-validation-fetches)
+for operation counts, receipt parity and remaining limits.
 
-Client memory is bounded by a cursor batch plus the largest row and canonical row chunk, rather than total relation size. PostgreSQL still owns the ordered query and may sort or spill; this change does not claim constant server memory, cap individual JSON row sizes, or make downstream matching stages bounded. Native source reading, COPY and source validation already stream in the native intake path; fixture-only validation and later stage closure logic retain their existing behavior.
+This path requires ASCII text order keys: `source.input_id`, and `quarantine.input_id`, `source_record`, `rule_id`. Existing intake uses digest identifiers, `row:N` coordinates and internal rule identifiers. PostgreSQL `COLLATE "C"` and canonical NFC order agree for these values. Non-ASCII keys fail explicitly. Non-key source text, JSON and quarantine diagnostic text still support Unicode normalization. Other relations allow unrestricted text. Decomposed `é` sorts before `z` in raw bytes but normalized `é` sorts after it. The replay described below handles that change of order.
+
+Client memory is bounded by a cursor batch plus the largest row and canonical row chunk, rather than total relation size. PostgreSQL still owns the ordered query and may sort or spill; this change does not claim constant server memory, cap individual JSON row sizes, or make downstream matching stages bounded. Native source reading, COPY and source validation already stream in the native intake path; the [closure notes](memory-design.md) cover the later stages.
 
 ## Acceptance evidence
 
@@ -52,3 +63,35 @@ python tests/test_v4_streaming.py --measure 100000
 ```
 
 The baseline command requires checkpoint `b435301` in local history. This is a bounded manual experiment; normal tests contain no elapsed-time or RSS threshold. See the [M3 overview](README.md) and [acceptance scope](acceptance.md) for remaining work.
+
+### Bounded receipt and coverage correction (#59)
+
+Non-intake receipts now stream 512-row named cursor batches through the existing
+canonical encoder. Text ordering keys receive an NFC check during the ordinary semantic stream.
+If any key is non-NFC, the partial digest is discarded and a transaction-private typed PostgreSQL temporary table
+receives a COPY replay with normalized keys; PostgreSQL sorts that relation in C
+order. Duplicate normalized keys still refuse admission. The temporary relation
+is removed on completion; transaction rollback also removes it. Physical COPY
+continues to describe the original table. Candidate coverage hashes stream the
+canonical JSON array in raw UTF-8 record_id order, preserving the existing claim.
+
+Scale context: M0 inspected 26,760,151,616 bytes in 18 historical files; the
+historical LIDS import was approximately 43 million rows; native Names has 819
+tiles. Current relation row counts, skew and maximum row width remain unknown.
+At 10x rows, key inspection, validation, hashing and COPY each perform 10x row
+work; database sorting grows with ordering cost. Python retains a cursor batch
+and a row; PostgreSQL owns sorting and spill space. Non-NFC replay adds one COPY per batch
+and one temporary relation. These changes
+are a bounded correction, not national or full-819 acceptance evidence.
+
+The correction's fixture checks compare the complete same-input capability
+descriptor and release identity with the previous full-array coverage oracle,
+then check canonical coverage parity at 513 and 5,130 lineage rows. A diagnostic
+`tracemalloc` run around coverage hashing alone observed 280,489 and 552,675
+peak Python bytes respectively (same local Python/PostgreSQL environment as the
+correction tests). Input construction and the baseline full-array oracle were
+outside the measurement. These are allocation observations, not elapsed-time
+claims or national acceptance. Each run uses one ordered named cursor, batches
+of 512, and one canonical encoding per row; 10x rows produce 10x encodings and
+approximately 10x cursor batches. A 1,026-row non-NFC notices fixture also checks
+replay across batch boundaries, semantic equivalence, and temporary cleanup.

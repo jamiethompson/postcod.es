@@ -15,6 +15,7 @@ from .errors import V4Error, require
 from . import materialization as physical
 from .registry import connection, locked_current_grants, inspect
 from .service import validate_lock
+from .policy import check_grant_times
 from .engines.postgres import engine_fingerprint, normalize_postgis_version
 
 
@@ -49,6 +50,7 @@ class PostgresStore:
         saved=conn.execute('SELECT manifest FROM v4_meta.input_lock WHERE lock_digest=%s',(lock['lock_digest'],)).fetchone()[0]
         require(c.canonical_bytes(saved)==c.canonical_bytes(lock['lock']),'lock_digest_mismatch','Registered lock metadata differs.','Restore the immutable lock.')
         grants={record['id']:record for record in lock['grants']}
+        grant_digests={key:c.canonical_digest(grant) for key,grant in grants.items()}
         for item in lock['inputs']:
             source=item['envelope']
             conn.execute('''INSERT INTO v4_meta.source_file(input_id,role,member,layer,source,source_release,bytes,member_hash,schema_digest,input_envelope)
@@ -58,9 +60,9 @@ class PostgresStore:
             require(c.canonical_bytes(existing)==c.canonical_bytes(source),'schema_mismatch','Registered source identity is inconsistent.','Investigate the immutable input registry.')
             grant=grants[item['grant_id']]
             conn.execute('INSERT INTO v4_meta.lock_input VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
-                         (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)))
+                         (lock['lock_digest'],item['role'],item['input_id'],grant['id'],grant['revision'],grant_digests[grant['id']]))
             membership=conn.execute('SELECT input_id,grant_id,grant_revision,grant_digest FROM v4_meta.lock_input WHERE lock_digest=%s AND role=%s',(lock['lock_digest'],item['role'])).fetchone()
-            require(membership==(item['input_id'],grant['id'],grant['revision'],c.canonical_digest(grant)),'provenance_broken','A registered lock membership conflicts with its immutable declaration.','Investigate the retained input and grant records.',4)
+            require(membership==(item['input_id'],grant['id'],grant['revision'],grant_digests[grant['id']]),'provenance_broken','A registered lock membership conflicts with its immutable declaration.','Investigate the retained input and grant records.',4)
         conn.execute('''INSERT INTO v4_meta.run(run_id,profile,checkout,lock_hash,machine_fingerprint,engine_fingerprint,actor,state)
             VALUES(%s,%s,%s,%s,%s,%s,%s,'running')''',
             (run_id,lock['profile'],checkout,lock['lock_digest'],Jsonb({'python':platform.python_version(),'unicode':c.UNICODE_VERSION}),Jsonb(engine_fingerprint(conn)),actor))
@@ -158,7 +160,7 @@ class PostgresStore:
             pending.extend(conn.execute('SELECT parent_node_key,parent_materialization_id FROM v4_meta.materialization_parent WHERE materialization_id=%s',(receipt,)).fetchall())
         return result
 
-    def verified(self,conn,node,lock,_visited=None,*,materialization_id=None,historical=False):
+    def verified(self,conn,node,lock,_visited=None,*,materialization_id=None,historical=False,_observation=None):
         _visited={} if _visited is None else _visited
         visit_key=(node['node_key'],str(materialization_id),historical)
         if visit_key in _visited: return _visited[visit_key]
@@ -169,6 +171,8 @@ class PostgresStore:
         if materialization_id is None:
             if current is None: return None
             materialization_id=current[0]
+        if _observation is not None:
+            _observation['materialization_id']=str(materialization_id)
         blocked=conn.execute('SELECT i.code FROM v4_meta.node_admission a JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s',(node['node_key'],)).fetchone()
         if not historical:
             require(not blocked or blocked[0]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
@@ -217,6 +221,9 @@ class PostgresStore:
                 'outputs':{row['role']:row for row in observed},'superseded':current is not None and current[0]!=identifier,
                 'admission_state':current[1] if current else 'missing'}
         _visited[visit_key]=result
+        # A current-admission lookup has now pinned a concrete replica.
+        # A later parent edge can reuse only that exact identity.
+        _visited[(node['node_key'], str(identifier), historical)] = result
         return result
 
     def commit_materialization(self,conn,node,claim,tables,lock):
@@ -232,6 +239,7 @@ class PostgresStore:
         mismatch=original[0]=='complete' and original[1:]!=(semantic,lineage)
         prior=conn.execute('SELECT a.materialization_id,a.state,i.code FROM v4_meta.node_admission a LEFT JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s FOR UPDATE OF a',(node['node_key'],)).fetchone()
         require(not prior or prior[2]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
+        check_grant_times(lock["grants"])
         identifier=str(uuid.uuid4())
         manifest={'schema':'v4.materialization/1','node_key':node['node_key'],'outputs':outputs,
                   'physical_encoding':'postgres-ordered-copy-binary/1','repair_of':str(prior[0]) if prior else None}
@@ -270,6 +278,8 @@ class PostgresStore:
             WHERE run_id=%s AND node_key=%s AND try_number=%s''',
             ('failed' if mismatch else 'complete','determinism_incident' if mismatch else None,Jsonb({'materialization_id':identifier,'decision':decision}),claim['run_id'],claim['node_key'],claim['try_number']))
         self.check_fence(conn,claim)
+        # Receipt writes and trigger creation can outlast a permission.
+        check_grant_times(lock["grants"])
         conn.execute("UPDATE v4_meta.lease SET expires_at=greatest(clock_timestamp(),issued_at+interval '1 microsecond') WHERE node_key=%s",(node['node_key'],))
         return {'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'decision':decision,'materialization_id':identifier,
                 'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':dump_hash,'outputs':{row['role']:row for row in outputs}}
@@ -279,14 +289,12 @@ class PostgresStore:
                      (run_id,result['role'],result['node_key'],result['materialization_id'],result['decision']))
 
     def cached(self,node,lock):
-        identifier=None
+        observation={}
         try:
             with self.connect() as conn:
-                self.authorize(conn,lock)
-                row=conn.execute('SELECT materialization_id FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()
-                identifier=str(row[0]) if row else None
-                return self.verified(conn,node,lock)
+                return self.verified(conn,node,lock,_observation=observation)
         except V4Error as error:
+            identifier=observation.get('materialization_id')
             if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch','provenance_broken','lineage_mismatch'):
                 self.incident(node['node_key'],identifier,'cache_integrity_mismatch',{'failure_code':error.code})
                 raise V4Error('cache_integrity_mismatch','The committed materialization failed physical validation.','Use explicit --rebuild to compare a replacement while retaining history.',4) from None

@@ -92,23 +92,58 @@ def verify_relation(conn,relation,table):
     query=ordered_select(relation,table)
     row_count=0
     semantic=hashlib.sha256()
-    if relation in ('source','quarantine'):
-        # These intake keys are ASCII identifiers, so PostgreSQL C ordering and
-        # canonical NFC ordering agree. Never apply this shortcut to free text.
+    text_keys={field['name'] for field in descriptor['fields'] if field['type']=='text'
+               and any(key['field']==field['name'] for key in descriptor['order_by'])}
+    def stream_semantic(selected,check_keys):
+        digest=hashlib.sha256()
+        count=0
+        class ReplayNeeded(Exception):
+            pass
         with conn.cursor(name='v4_relation_verification') as cursor:
             cursor.itersize=512
-            cursor.execute(query)
-            def counted_rows():
-                nonlocal row_count
-                for row in _validated_rows(relation,descriptor,cursor,ascii_keys=True):
-                    row_count+=1
+            cursor.execute(selected)
+            def checked_rows():
+                nonlocal count
+                for row in _validated_rows(relation,descriptor,cursor,ascii_keys=relation in ('source','quarantine')):
+                    if check_keys and any(value != c.normalized(value) for field,value in zip(descriptor['fields'],row)
+                                          if field['name'] in text_keys):
+                        raise ReplayNeeded
+                    count+=1
                     yield row
-            for chunk in ordered_relation_chunks(descriptor,counted_rows()):
-                semantic.update(chunk)
-    else:
-        rows=list(_validated_rows(relation,descriptor,conn.execute(query)))
-        row_count=len(rows)
-        semantic.update(relation_bytes(descriptor,rows))
+            try:
+                for chunk in ordered_relation_chunks(descriptor,checked_rows()):
+                    digest.update(chunk)
+            except ReplayNeeded:
+                return None
+        return count,digest
+    streamed=stream_semantic(query,True)
+    needs_replay=streamed is None
+    temporary='v4_canonical_receipt'
+    created=False
+    try:
+        if needs_replay:
+            from psycopg.types.json import Jsonb
+            conn.execute(sql.SQL('CREATE TEMP TABLE {} (LIKE {}) ON COMMIT DROP').format(
+                sql.Identifier("pg_temp",temporary),qualified(table)))
+            created=True
+            with conn.cursor(name='v4_relation_replay') as source, conn.cursor() as target:
+                source.itersize=512
+                source.execute(query)
+                while True:
+                    batch=source.fetchmany(512)
+                    if not batch:
+                        break
+                    with target.copy(sql.SQL('COPY {} FROM STDIN').format(sql.Identifier('pg_temp',temporary))) as copy:
+                        for values in batch:
+                            copy.write_row([c.normalized(value) if field['name'] in text_keys else
+                                            Jsonb(value) if field['type']=='json' and value is not None else value
+                                            for field,value in zip(descriptor['fields'],values)])
+            streamed=stream_semantic(ordered_select(relation,('pg_temp',temporary)),False)
+        row_count,semantic=streamed
+    finally:
+        from psycopg.pq import TransactionStatus
+        if created and conn.info.transaction_status != TransactionStatus.INERROR:
+            conn.execute(sql.SQL('DROP TABLE {}').format(sql.Identifier('pg_temp',temporary)))
     physical=hashlib.sha256()
     byte_count=0
     with conn.cursor() as cur:
