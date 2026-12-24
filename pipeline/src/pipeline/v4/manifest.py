@@ -406,7 +406,7 @@ def validate_transforms(transforms, config):
                     "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
 
 
-def validate_input(item, *, resolved):
+def validate_input(item, *, resolved, names_parser=native_names_parser_descriptor):
     c.fields(item, WRAPPER_FIELDS if resolved else WRAPPER_FIELDS.replace("input_id ", ""))
     c.text(item["role"]); c.text(item["grant_id"])
     envelope = deepcopy(item["envelope"])
@@ -443,13 +443,14 @@ def validate_input(item, *, resolved):
         require(acquisition["expected_header"] == list(HEADER) and envelope["crs"] is None,
                 detail="Native LIDS requires the audited header and no spatial CRS.")
     if is_native_names(item):
-        from .adapters.native_names import HEADER, MEMBERS
+        from .adapters.native_names import HEADER, MEMBER_SET
         c.relative_member(acquisition["header_path"])
         require(acquisition["header_path"].endswith("/Doc/OS_Open_Names_Header.csv"),
                 detail="Open Names requires the original shared header member name.")
         require(envelope["product"] == "os_open_names" and acquisition["expected_header"] == list(HEADER)
                 and envelope["crs"] == "EPSG:27700", detail="Open Names requires its audited header and coordinate CRS.")
-        require(envelope["member"] in MEMBERS, "source_roster_mismatch", "An Open Names tile is not in the audited roster.",
+        require(isinstance(envelope["member"], str) and envelope["member"] in MEMBER_SET,
+                "source_roster_mismatch", "An Open Names tile is not in the audited roster.",
                 "Declare every original tile once.")
         require(envelope["source_release"] == "2026-10" and envelope["coverage"] == {
                     "start": None, "end": None, "source_epoch": "2026-10-01"}, "temporal_alignment_unsupported",
@@ -489,7 +490,9 @@ def validate_input(item, *, resolved):
     if is_native_geopackage(item):
         expected_parser = native_geopackage_parser_descriptor(envelope["product"])
     elif is_native_names(item):
-        expected_parser = native_names_parser_descriptor(parser.get("header_sha256"))
+        header_digest = parser.get("header_sha256")
+        c.digest(header_digest)
+        expected_parser = names_parser(header_digest)
     elif is_native_ons(item):
         expected_parser = native_ons_parser_descriptor(envelope["product"])
     elif is_native_lids(item):
@@ -604,8 +607,19 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         grants[grant["id"]] = grant
     roles, identities = set(), set()
     grant_inputs = {identifier: [] for identifier in grants}
+
+    # Only the header digest depends on the input. Read the two modules and
+    # two contracts once, even if a malformed roster alternates header digests.
+    expected_names = None
+
+    def names_parser(header_digest):
+        nonlocal expected_names
+        if expected_names is None:
+            expected_names = native_names_parser_descriptor(header_digest)
+        return {**expected_names, "header_sha256": header_digest}
+
     for item in value["inputs"]:
-        validate_input(item, resolved=resolved)
+        validate_input(item, resolved=resolved, names_parser=names_parser)
         role = item["role"]
         require(role not in roles, "duplicate_file_identity", "A globally unique input role occurs twice.", "Bind each role once.")
         roles.add(role)

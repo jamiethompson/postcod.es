@@ -23,6 +23,8 @@ HEADER = tuple((
 ).split())
 MEMBERS = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_members.json").read_text(encoding="utf-8")))
+# Keep the audited order for iteration, index the same names for individual checks.
+MEMBER_SET = frozenset(MEMBERS)
 LOCAL_TYPES = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_local_types.json").read_text(encoding="utf-8"))["values"])
 MAX_RECORD_BYTES = 65536
@@ -38,7 +40,7 @@ SECTION_ID = re.compile(r"ID_[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12
 
 def validate_members(members):
     require(isinstance(members, (list, tuple)) and len(members) == len(MEMBERS)
-            and all(isinstance(value, str) for value in members) and set(members) == set(MEMBERS),
+            and all(isinstance(value, str) for value in members) and set(members) == MEMBER_SET,
             "source_roster_mismatch", "The Open Names tile roster is incomplete or unexpected.",
             "Declare all 819 audited data tiles exactly once; the header is separate metadata.")
 
@@ -191,7 +193,7 @@ def read_rows(stream, *, member, release, header):
     """
     require(release == {"publication_month": "2026-10"}, "unsupported_source_release",
             "The Open Names release is outside the audited contract.", "Select the reviewed source publication.")
-    require(member in MEMBERS, "source_roster_mismatch", "The Open Names tile is not in the audited roster.",
+    require(isinstance(member, str) and member in MEMBER_SET, "source_roster_mismatch", "The Open Names tile is not in the audited roster.",
             "Select an original data member; combined derivatives are unsupported.")
     validate_header(header)
     lines = _RecordLines(stream)

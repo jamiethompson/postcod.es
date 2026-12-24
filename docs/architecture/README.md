@@ -90,3 +90,7 @@ V4 checks [translated name claims](../spec/pipeline_v4/m3/native-names-correctio
 across all roads for a street. Matching then reads the names once per postcode
 and street, retaining the evidence for disputed properties. See the
 [measured example](../spec/pipeline_v4/m3/property-recovery-evidence.md#one-street-shared-by-many-properties).
+
+The [Names authorization measurements](../spec/pipeline_v4/m3/authorization-scaling.md#what-repeats-inside-one-names-check)
+distinguish the packaged list of expected filenames from the live check of
+the files on disk. Every authorization still checks the complete directory.
