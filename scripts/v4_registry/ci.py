@@ -62,7 +62,7 @@ def main():
         return run_pytest(root, evidence)
     if args.postgres_bin is None:
         parser.error('--postgres-bin is required')
-    if sys.version_info[:3] != (3, 15, 0) or unicodedata.unidata_version != '17.0.0':
+    if platform.python_implementation() != 'CPython' or sys.version_info[:3] != (3, 15, 0) or unicodedata.unidata_version != '17.0.0':
         parser.error('CI is pinned to CPython 3.15.0 / Unicode 17.0.0')
     if (platform.system(), platform.machine()) not in {('Darwin','arm64'), ('Linux','x86_64')}:
         parser.error('CI requires a reviewed macOS arm64 or Linux x86-64 dependency lock')

@@ -4,9 +4,15 @@ Owner: Ada; independent review: Quinn; lead: Alex. Tracks [issue #37](https://gi
 
 ## One supported installation path
 
+[Linux proof preparation and current limitations](../linux-install-proof.md)
+tracks #62. The default remains macOS; manual `linux_proof=true` selects Linux
+for that run using the same job and acceptance suite.
+
 `.github/workflows/v4-installed.yml` runs on pull requests, pushes to `main` and manual dispatch. It uses the existing [M1 installer](../m1/registry-cli.md) and `scripts/v4_registry/harness.py`. GitHub currently documents `macos-15` as an arm64 standard runner; its Python manifest publishes the exact selected versions. Actions are pinned to full commit SHAs, Python is **3.15.0**, Unicode is **17.0.0**, and the existing macOS arm64 wheel hash lock fixes every Python runtime/build/test dependency. Python **3.14.0** is a download-only pip bootstrap. No native-data downloads, repository secrets or existing database credentials are used.
 
-The installer checks the actual executing architecture. An official universal2 interpreter running as arm64 is valid; an x86_64 process remains refused. It builds and installs the reviewed application wheel into a fresh isolated environment, retains the wheel and its SHA-256/size plus dependency-lock digest, then checks dependency closure, CLI help and packaged resources outside the checkout. Existing local installation commands still work; `--evidence-dir` adds optional receipts.
+The installer checks the actual executing architecture. An official universal2 interpreter running as arm64 is valid; a macOS x86_64 process remains refused. The additional reviewed Linux x86-64
+lock requires glibc 2.17 or newer; CPython implementation, exact patch version
+and Unicode are checked explicitly before installation. It builds and installs the reviewed application wheel into a fresh isolated environment, retains the wheel and its SHA-256/size plus dependency-lock digest, then checks dependency closure, CLI help and packaged resources outside the checkout. Existing local installation commands still work; `--evidence-dir` adds optional receipts.
 
 Homebrew installs PostgreSQL 18 and the geometry build dependencies. CI builds **PostGIS 3.6.2** from its upstream release archive, pinned to SHA-256 `d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4`. The current rolling Homebrew PostGIS formula has moved to 3.7, so it is deliberately not used. Build options omit raster, topology, protobuf/vector-tile, SFCGAL, Tiger geocoder, address-standardizer and gettext features which this pipeline does not use; this does not omit geometry validation or spatial matching. The extension is installed only in the disposable CI runner's PostgreSQL tools, never into the developer's machine by the CI driver.
 
@@ -33,7 +39,7 @@ The driver runs the preserved C0 validator followed by the complete suite:
   --postgres-bin "$POSTGRES_BIN" --evidence-dir "$CI_EVIDENCE"
 ```
 
-Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 35-minute timeout and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
+Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --durations=10 --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 35-minute timeout and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
 
 Every database is created by the existing owned harness in a fresh temporary directory, with UTF8/C locale, no TCP listener and an explicit private Unix socket. The harness strips inherited PostgreSQL environment settings and stops its own cluster in `finally`. It never accepts an arbitrary DSN or starts a Homebrew service. The runner VM is disposable if the job is forcibly interrupted.
 

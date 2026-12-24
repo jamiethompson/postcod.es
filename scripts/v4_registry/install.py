@@ -17,15 +17,25 @@ import tempfile
 
 
 def select_platform(info):
-    """Select only reviewed interpreter/platform combinations."""
-    if info[0] != [3,15,0] or info[1]!='17.0.0':
+    """Select only reviewed interpreter/platform combinations before installing."""
+    if (info['implementation'] != 'CPython' or info['version'] != [3, 15, 0]
+            or info['unicode'] != '17.0.0'):
         raise ValueError('Requires CPython 3.15.0 / Unicode 17.0.0')
-    if info[3]=='arm64' and info[2].startswith('macosx-'):
+    if info['free_threaded']:
+        raise ValueError('Reviewed cp315 wheels require a GIL-enabled interpreter')
+    if info['machine'] == 'arm64' and info['platform'].startswith('macosx-'):
         return 'macos-arm64', 'macosx_11_0_arm64'
-    elif info[3]=='x86_64' and info[2]=='linux-x86_64':
+    if info['machine'] == 'x86_64' and info['platform'] == 'linux-x86_64':
+        libc, version = info['libc']
+        try:
+            glibc_version = tuple(int(part) for part in version.split('.'))
+        except ValueError:
+            glibc_version = ()
+        if libc != 'glibc' or glibc_version < (2, 17):
+            raise ValueError('Linux wheels require glibc 2.17 or newer')
         return 'linux-x86_64', 'manylinux_2_17_x86_64'
-    else:
-        raise ValueError('Supported locks: macOS arm64 and glibc Linux x86-64 only')
+    raise ValueError('Supported locks: macOS arm64 and glibc Linux x86-64 only')
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -39,7 +49,11 @@ def main():
     def run(command,**kwargs):
         subprocess.run([str(x) for x in command],env=env,check=True,**kwargs)
     info=json.loads(subprocess.check_output([str(args.python),'-c',
-        'import json,platform,sys,sysconfig,unicodedata;print(json.dumps([list(sys.version_info[:3]),unicodedata.unidata_version,sysconfig.get_platform(),platform.machine()]))'],env=env,text=True))
+        "import json,platform,sys,sysconfig,unicodedata;print(json.dumps("
+        "dict(implementation=platform.python_implementation(),version=list(sys.version_info[:3]),"
+        "unicode=unicodedata.unidata_version,platform=sysconfig.get_platform(),"
+        "machine=platform.machine(),libc=platform.libc_ver(),"
+        "free_threaded=bool(sysconfig.get_config_var('Py_GIL_DISABLED')))))"],env=env,text=True))
     try:
         platform_name, wheel_platform = select_platform(info)
     except ValueError as error:
