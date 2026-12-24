@@ -153,6 +153,18 @@ saying “High Street” with “A123” in the other name field. A123 is a rout
 number. It supplies no competing street name. A Welsh reader still sees
 **Stryd Fawr**, and both observations support the same vote.
 
+What if road B simply leaves the Welsh name blank? Road A still supplies
+**Stryd Fawr**. We use that spelling when Welsh comes first in the build
+settings. We keep B’s English record as evidence and leave its Welsh field
+blank. Missing information and contradictory information lead to different
+decisions.
+
+The same choice matters if two street identifiers produce one name in the
+postcode lookup. Suppose one property links to each identifier. The display
+can still say Stryd Fawr and count both properties. We retain both identifiers
+internally, leave the single public identifier empty and flag the ambiguity.
+Choosing the wording doesn’t tell us which identifier to give the caller.
+
 ## Why a plausible street name may still be withheld
 
 A link can be well-formed and still be unsuitable evidence. A road number such
@@ -275,6 +287,13 @@ A folder of 1,000 would mean a million inspections. We measured this pattern
 in the [cache checks](https://github.com/jamiethompson/postcod.es/issues/49).
 We removed a duplicate check, but still revisit the whole folder for each
 decision. A faster design must still notice a changed file or revoked permission.
+
+There are two lists to consider for Open Names. One lists the 819 filenames
+we expect. The other is what we find on disk today. We found that a single
+check read the expected list 819 times, once for each tile. [The correction
+in #61](https://github.com/jamiethompson/postcod.es/pull/61) reads it once
+during that check. We still inspect the folder, so a missing or extra file
+cannot slip through.
 
 The same problem can hide inside a single postcode. In one test, 1,000
 properties shared a street and 1,000 separate road records supplied the name
