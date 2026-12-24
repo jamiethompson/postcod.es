@@ -1,0 +1,150 @@
+"""Bounded native Names votes through real matching, ranking and final lookup."""
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'pipeline/src'), str(ROOT / 'scripts/v4_registry')]
+import harness
+from pipeline.v4 import manifest, service
+from pipeline.v4.engines import postgres
+from pipeline.v4.engines.common import rows
+from pipeline.v4.relations import relation_bundle
+from pipeline.v4.store import PostgresStore, engine_fingerprint
+from test_v4_native_names import record, tile_bytes
+from test_v4_native_names_intake import native_names_request
+from v4_m2_store_fixture import database, register_grants
+
+
+@unittest.skipUnless(os.environ.get('V4_TEST_POSTGRES_BIN'), 'requires owned PostgreSQL/PostGIS')
+class NativeNamesVotingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cluster = harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN']))
+        cls.lab = cls.cluster.__enter__()
+        cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
+
+    def project(self, supplied, reverse=False):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        dsn, target = database(self.lab, root)
+        store = PostgresStore(dsn, target)
+        with store.connect() as conn:
+            request = native_names_request(root, engine_fingerprint(conn))
+        selected = next(item for item in request['inputs'] if manifest.is_native_names(item))
+        (root / selected['acquisition']['path']).write_bytes(tile_bytes(supplied[::-1] if reverse else supplied))
+        replacements = {
+            'nsul': ['UPRN,PCDS\n1,LN1 1AA\n2,LN1 1AA\n3,LN1 1AA\n', 'UPRN,PCDS\n'],
+            'lids_11': ['IDENTIFIER_1,IDENTIFIER_2\n1,101\n2,102\n3,103\n'],
+            'lids_10': ['IDENTIFIER_1,IDENTIFIER_2\n' + ''.join(f'osgb100000000000000{i},{100+i}\n' for i in (1, 2, 3))],
+        }
+        for item in request['inputs']:
+            product = item['envelope']['product']
+            if product in replacements:
+                (root / item['acquisition']['path']).write_text(replacements[product].pop(0))
+                for field in ('bytes', 'records', 'member_sha256'):
+                    item['envelope'][field] = None
+        spec = root / 'request.json'
+        spec.write_text(json.dumps(request))
+        lock = service.resolve_lock(spec, environment='lab', root=root)
+        outputs = {}
+        with store.connect() as conn:
+            register_grants(conn, lock)
+            store.authorize(conn, lock)
+            admitted = {}
+            for index, item in enumerate(lock['inputs']):
+                if manifest.is_native_names(item) and item['role'] != selected['role']:
+                    continue
+                tables = {role: ('v4_work', f'vote_i_{index}_{role}') for role in relation_bundle()['stage_outputs']['I']}
+                postgres.materialize(conn, node={'stage': 'I', 'role': 'I:' + item['role']}, lock=lock,
+                                     root=root, tables=tables, parents={})
+                admitted['I:' + item['role']] = (item['envelope']['product'], tables)
+            for index, preferences in enumerate((['en', 'cy'], ['cy', 'en'])):
+                component = deepcopy(lock)
+                component['config']['N']['parameters']['languages'] = preferences
+                stages = {}
+                def execute(stage, parents):
+                    tables = {role: ('v4_work', f'vote_{index}_{stage.lower()}_{role}')
+                              for role in relation_bundle()['stage_outputs'][stage]}
+                    postgres.materialize(conn, node={'stage': stage, 'role': stage}, lock=component,
+                                         root=root, tables=tables, parents=parents)
+                    stages[stage] = tables
+                for stage, products in (('D', ('onspd',)), ('U', ('nsul', 'lids_11')),
+                                        ('N', ('lids_10', 'os_open_usrn', 'os_open_names', 'os_open_roads'))):
+                    execute(stage, {role: tables for role, (product, tables) in admitted.items() if product in products})
+                execute('O', {})
+                execute('E', {stage: stages[stage] for stage in ('D', 'U', 'N', 'O')})
+                execute('S', {stage: stages[stage] for stage in ('D', 'E', 'N')})
+                execute('R', {stage: stages[stage] for stage in ('E', 'S')})
+                execute('L', stages.copy())
+                outputs[tuple(preferences)] = {stage: {role: rows(conn, table) for role, table in tables.items()}
+                                               for stage, tables in stages.items()}
+        return outputs
+
+    def test_translation_preference_preserves_three_way_rank_identity_and_last_share_unit(self):
+        supplied = [record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='High Street', NAME2_LANG='eng'),
+                    record(NAME1='Stryd Fawr', NAME1_LANG='cym'),
+                    record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                    record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+        output = self.project(supplied)
+        english, welsh = output[('en', 'cy')], output[('cy', 'en')]
+        def decisions(result):
+            return {tuple(row['usrns']): (row['rank'], row['candidate_id'], row['support_share'], row['property_count'], row['name_key'])
+                    for row in result['R']['ranked'] if row['postcode_norm'] == 'LN11AA'}
+        self.assertEqual(decisions(english), decisions(welsh))
+        def lookup_decisions(result):
+            return {row['usrn']: (row['rank'], row['candidate_id'], row['support_share'], row['property_count'])
+                    for row in result['L']['street'] if row['postcode_norm'] == 'LN11AA'}
+        self.assertEqual(lookup_decisions(english), lookup_decisions(welsh))
+        self.assertEqual(str(decisions(english)[(101,)][2]), '0.3334')
+        self.assertEqual({str(value[2]) for key, value in decisions(english).items() if key != (101,)}, {'0.3333'})
+        for result, label in ((english, 'High Street'), (welsh, 'Stryd Fawr')):
+            street = next(row for row in result['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+            self.assertEqual(street['street_name'], label)
+            self.assertEqual(street['rank'], 1)
+            self.assertEqual(street['property_count'], 1)
+            claims = [row for row in result['N']['evidence']
+                      if row['method'] == 'whole_road_name/1' and row['facts']['usrn'] == 101]
+            parents = {parent['parent_evidence_id'] for claim in claims for parent in claim['parents']
+                       if parent['role'] == 'whole_road_name'}
+            self.assertEqual(len(parents), 2)
+            serialized = json.dumps(result['L']['lineage'], ensure_ascii=False)
+            self.assertIn('High Street', serialized)
+            self.assertIn('Stryd Fawr', serialized)
+
+    def test_overlapping_pairs_and_unrelated_name_remain_conflicts_in_both_source_orders(self):
+        shared = [record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                  record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+        first = record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='High Street', NAME2_LANG='eng')
+        for competing in (record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='Unrelated Road', NAME2_LANG='eng'),
+                          record(NAME1='Unrelated Road', NAME1_LANG='eng')):
+            for reverse in (False, True):
+                with self.subTest(competing=competing['NAME2'] or competing['NAME1'], reverse=reverse):
+                    outputs = self.project([first, competing, *shared], reverse=reverse)
+                    for result in outputs.values():
+                        self.assertFalse(any(row['usrns'] == [101] for row in result['R']['ranked']))
+                        summary = next(row for row in result['E']['postcode_evidence'] if row['postcode_norm'] == 'LN11AA')
+                        self.assertIn('conflicting_names', summary['reason_codes'])
+                        serialized = json.dumps(result['L']['lineage'], ensure_ascii=False)
+                        for label in ('Stryd Fawr', 'High Street', 'Unrelated Road'):
+                            self.assertIn(label, serialized)
+
+    def test_welsh_road_and_route_alternative_keep_one_vote_and_both_source_parents(self):
+        outputs = self.project([
+            record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='A123', NAME2_LANG='eng'),
+            record(NAME1='Stryd Fawr', NAME1_LANG='cym'),
+            record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+            record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')])
+        for result in outputs.values():
+            support = next(row for row in result['E']['support'] if row['usrn'] == 101)
+            self.assertEqual(support['property_count'], 1)
+            street = next(row for row in result['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+            self.assertEqual(street['street_name'], 'Stryd Fawr')
+            claims = [row for row in result['N']['evidence'] if row['method'] == 'whole_road_name/1' and row['facts']['usrn'] == 101]
+            parents = {parent['parent_evidence_id'] for claim in claims for parent in claim['parents'] if parent['role'] == 'whole_road_name'}
+            self.assertEqual(len(parents), 2)
