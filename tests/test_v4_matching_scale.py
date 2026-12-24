@@ -72,7 +72,7 @@ class MatchingScaleTests(unittest.TestCase):
                     postcode_evidence=['assignment'+pc+str(j), 'shared'+pc], current_count=1, unresolved_assignment=False,
                     assignment_context=[dict(assignment_evidence=['history'+pc+str(j)], directory_evidence=['directory'+pc])],
                     usrn=j if valid else None, link_eligible=valid, link_reasons=[], link_evidence=['link'+pc+str(j), 'directory'+pc],
-                    name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)],
+                    name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)] if valid else [],
                     name_rows=[dict(name_key='ROAD', display_name='Road', evidence_id='name'+pc+str(j))]))
                 if valid:
                     supports.append(dict(postcode_norm=pc, usrn=j, property_count=1, uprns=[j]))
@@ -89,6 +89,16 @@ class MatchingScaleTests(unittest.TestCase):
         for records in (joined, summaries, supports):
             records.sort(key=lambda row: row["postcode_norm"])
         joined = CountedRows(joined)
+        if module is evidence:
+            # The real SQL now delivers name arrays once per postcode and
+            # USRN. The historical oracle still receives them per assignment.
+            by_street = {(row["postcode_norm"], row["usrn"]): row for row in joined[:] if row["usrn"] is not None}
+            for street in supports:
+                row = by_street[street["postcode_norm"], street["usrn"]]
+                street.update({field: row[field] for field in ("name_count", "name_rows", "name_evidence")})
+            for row in joined[:]:
+                for field in ("name_count", "name_rows", "name_evidence"):
+                    del row[field]
         queries = iter([joined, summaries, supports])
         output, calls = defaultdict(list), defaultdict(list)
         def insert(conn, tables, relation, values):
@@ -101,6 +111,9 @@ class MatchingScaleTests(unittest.TestCase):
                 self.known = {key: {"grant_digests": ["a"*64]} for key in identifiers}
             def __init__(self, *args):
                 self.items = {}
+                if module is evidence:
+                    self.known = {}
+                    return
                 identifiers = {parent for row in joined[:] for field in ('postcode_evidence','link_evidence','name_evidence') for parent in row[field]}
                 identifiers.update(canonical_digest('history'+s['postcode_norm']+str(j)) for s in summaries for j in range(skew))
                 self.known = {identifier: {'grant_digests':['a'*64]} for identifier in identifiers}

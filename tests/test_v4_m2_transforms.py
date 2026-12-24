@@ -208,6 +208,61 @@ class PostgresTransformTests(unittest.TestCase):
                                      sorted(map(digest, after[stage][relation])),
                                      (additional_properties, stage, relation))
 
+    def test_shared_street_names_are_read_once_per_postcode_and_keep_excluded_uses(self):
+        from collections import Counter
+        from unittest.mock import patch
+        from pipeline.v4.engines import common, evidence
+
+        def populate(root):
+            def add(member, lines):
+                with (root / "inputs" / member).open("a") as stream:
+                    stream.writelines(lines)
+            add("streets.csv", ["500,1\n"])
+            add("part02.csv", (f"{i + 50000},LN1 1AA\n" for i in range(properties)))
+            add("lids_11.csv", (f"{i + 50000},500\n" for i in range(properties)))
+            add("names.csv", (f"road{i},Named Road,Quay Road,LN1\n" for i in range(names)))
+            add("lids_10.csv", (f"road{i},500\n" for i in range(names)))
+            if mixed:
+                add("lids_11.csv", ["50000,102\n"])
+
+        def counted_query(conn, statement, *args):
+            counts["queries"] += 1
+            for row in common.stream(conn, statement, *args):
+                if row.get("usrn") == 500:
+                    counts["outer_rows"] += 1
+                    counts["name_rows"] += len(row.get("name_rows") or ())
+                    counts["name_evidence"] += len(row.get("name_evidence") or ())
+                yield row
+
+        original = common.Evidence.derived
+        def counted_claim(builder, method, parents, facts):
+            if method == "eligible_property_support/1" and facts["usrn"] == 500:
+                counts["support_names"] += sum(role == "street_name" for role, _ in parents)
+            return original(builder, method, parents, facts)
+
+        for properties, names, mixed in ((100, 100, True), (100, 1000, False),
+                                          (1000, 100, False), (1000, 1000, False)):
+            with self.subTest(properties=properties, names=names, mixed=mixed):
+                counts = Counter()
+                with patch.object(evidence, "query", counted_query), patch.object(
+                        common.Evidence, "derived", counted_claim):
+                    data, _, _, _ = self.run_fixture(populate)
+                self.assertEqual(counts, dict(queries=3, outer_rows=properties + 1,
+                                              name_rows=names, name_evidence=names, support_names=names))
+                support, = [r for r in data["E"]["support"] if r["usrn"] == 500]
+                self.assertEqual(support["property_count"], properties - int(mixed))
+                ids = {r["evidence_id"] for r in data["N"]["street_name"] if r["usrn"] == 500}
+                influences = {r["evidence_id"]: r["decision"] for r in data["E"]["influence"]
+                              if r["evidence_id"] in ids}
+                self.assertEqual(len(ids), names)
+                self.assertEqual(influences, dict.fromkeys(ids, "excluded" if mixed else "included"))
+                claim, = [r for r in data["E"]["evidence"] if r["evidence_id"] in support["evidence_ids"]]
+                self.assertEqual({p["parent_evidence_id"] for p in claim["parents"]
+                                  if p["role"] == "street_name"}, ids)
+                print("Shared name visits", properties, names, counts)
+                self.conn.rollback()
+
+
     def test_golden_sql_counts_shares_decisions_and_spatial(self):
         data,lock,outputs,root=self.run_fixture()
         self.assertEqual(len(data['U']['property_postcode']),26);self.assertEqual(len(data['U']['property_street']),25)

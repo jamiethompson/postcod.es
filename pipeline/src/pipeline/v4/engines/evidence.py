@@ -32,19 +32,13 @@ def materialize(conn, *, node, lock, root, tables, parents):
     links = table(parents["U"]["property_street"])
     names = table(parents["N"]["street_name"])
     joined = query(conn, sql.SQL("""
-      WITH {}, names AS (
-        SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) name_count,
-        jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,'evidence_id',evidence_id)
-          ORDER BY name_key COLLATE "C",display_name COLLATE "C",evidence_id)
-          FILTER(WHERE (quality->>'eligible_name')::boolean) name_rows,
-        jsonb_agg(evidence_id ORDER BY evidence_id) name_evidence FROM {} GROUP BY usrn)
+      WITH {}
       SELECT p.postcode_norm,p.uprn,p.current_eligible postcode_eligible,p.current_reasons postcode_reasons,p.evidence_ids postcode_evidence,
         p.current_count,p.unresolved_assignment,p.assignment_context,
-        l.usrn,l.eligible link_eligible,l.reason_codes link_reasons,l.evidence_ids link_evidence,
-        n.name_count,n.name_rows,n.name_evidence
-      FROM assignments p LEFT JOIN {} l USING(uprn) LEFT JOIN names n USING(usrn)
+        l.usrn,l.eligible link_eligible,l.reason_codes link_reasons,l.evidence_ids link_evidence
+      FROM assignments p LEFT JOIN {} l USING(uprn)
       ORDER BY p.postcode_norm COLLATE "C",p.uprn,l.usrn
-    """).format(assignment_cte,names,links))
+    """).format(assignment_cte,links))
     # SQL counts every assignment before any missing/conflicting-name exclusion.
     summaries = query(conn, sql.SQL("""
       WITH {}, name_counts AS (SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) count
@@ -57,36 +51,53 @@ def materialize(conn, *, node, lock, root, tables, parents):
       FROM {} d LEFT JOIN totals t USING(postcode_norm) LEFT JOIN named n USING(postcode_norm)
       ORDER BY d.postcode_norm COLLATE "C"
     """).format(assignment_cte,names,links,directory,directory))
-    supports = query(conn, sql.SQL("""
-      WITH {}, names AS (SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) count FROM {} GROUP BY usrn)
-      SELECT p.postcode_norm,l.usrn,count(DISTINCT p.uprn) property_count,
-        jsonb_agg(DISTINCT p.uprn ORDER BY p.uprn) uprns
-      FROM assignments p JOIN {} l USING(uprn) JOIN names n USING(usrn) JOIN {} d USING(postcode_norm)
-      WHERE p.current_eligible AND l.eligible AND n.count=1 AND d.status='active' GROUP BY p.postcode_norm,l.usrn
-      ORDER BY p.postcode_norm COLLATE "C",l.usrn
-    """).format(assignment_cte,names,links,directory))
+    # Group the two sides before joining. A postcode with P properties
+    # on one USRN and N names needs P assignments and N name references,
+    # never P copies of the N names. Keep streets with no eligible vote:
+    # they still supply reasons, parent edges and excluded influences.
+    streets = query(conn, sql.SQL("""
+      WITH {}, properties AS (
+        SELECT p.postcode_norm,l.usrn,
+          jsonb_agg(DISTINCT p.uprn ORDER BY p.uprn)
+            FILTER (WHERE p.current_eligible AND l.eligible AND p.assignment_status='active') uprns
+        FROM assignments p JOIN {} l USING(uprn)
+        WHERE p.assignment_status IS NOT NULL
+        GROUP BY p.postcode_norm,l.usrn
+      ), names AS (
+        SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) name_count,
+          jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,'evidence_id',evidence_id)
+            ORDER BY name_key COLLATE "C",display_name COLLATE "C",evidence_id)
+            FILTER(WHERE (quality->>'eligible_name')::boolean) name_rows,
+          jsonb_agg(evidence_id ORDER BY evidence_id) name_evidence
+        FROM {} GROUP BY usrn
+      )
+      SELECT p.postcode_norm,p.usrn,p.uprns,n.name_count,n.name_rows,n.name_evidence
+      FROM properties p LEFT JOIN names n USING(usrn)
+      ORDER BY p.postcode_norm COLLATE "C",p.usrn
+    """).format(assignment_cte,links,names))
     batches = {}
-    for group in grouped_batches(postcode_groups(summaries, joined, supports)):
+    for group in grouped_batches(postcode_groups(summaries, joined, streets)):
         evidence.load_grants(parent_ids(group))
-        for summary, pc_rows, support_rows in group:
-            write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, support_rows)
+        for summary, pc_rows, street_rows in group:
+            write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows)
         evidence.flush(conn, tables)
     flush_outputs(conn, tables, batches)
 
 
 def parent_ids(group):
-    for summary, assignments, _ in group:
+    for summary, assignments, streets in group:
         yield from summary["evidence_ids"]
+        for street in streets:
+            yield from street["name_evidence"] or ()
         for row in assignments:
             yield from row["postcode_evidence"]
             yield from row["link_evidence"] or ()
-            yield from row["name_evidence"] or ()
             for context in row["assignment_context"]:
                 yield from context["assignment_evidence"]
                 yield from context["directory_evidence"]
 
 
-def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, support_rows):
+def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows):
     pc = summary["postcode_norm"]
     edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
     reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
@@ -94,16 +105,18 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, supp
         reasons.add("temporal_mismatch")
     eligible_by_street = defaultdict(list)
     excluded_parents = set()
+    excluded_streets = set()
+    name_counts = {street["usrn"]: street["name_count"] for street in street_rows}
     for row in pc_rows:
-        if row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1:
+        usrn = row["usrn"]
+        if usrn is None or not row["postcode_eligible"] or not row["link_eligible"] or name_counts[usrn] != 1:
             excluded_parents.update(row["postcode_evidence"])
             excluded_parents.update(row["link_evidence"] or [])
-            excluded_parents.update(row["name_evidence"] or [])
+            excluded_streets.add(usrn)
         else:
             eligible_by_street[row["usrn"]].append(row)
         edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
         edges += [("street_link", identifier) for identifier in row["link_evidence"] or []]
-        edges += [("street_name", identifier) for identifier in row["name_evidence"] or []]
         reasons.update(row["postcode_reasons"])
         if row["current_count"] > 1 and row["unresolved_assignment"]:
             reasons.add("temporal_uncertain")
@@ -113,9 +126,14 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, supp
         reasons.update(row["link_reasons"] or [])
         if row["usrn"] is None:
             reasons.add("no_current_street_link")
-        elif not row["name_count"]:
+    for street in street_rows:
+        name_evidence = street["name_evidence"] or ()
+        edges.extend(("street_name", parent) for parent in name_evidence)
+        if street["usrn"] in excluded_streets:
+            excluded_parents.update(name_evidence)
+        if not street["name_count"]:
             reasons.add("no_eligible_name")
-        elif row["name_count"] > 1:
+        elif street["name_count"] > 1:
             reasons.add("conflicting_names")
     if not pc_rows:
         reasons.add("no_property")
@@ -139,17 +157,22 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, supp
             summary["status"] != "active" or parent in excluded_parents)
         append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
                           "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
-    for support in support_rows:
-        pc, usrn = support["postcode_norm"],support["usrn"]
-        relevant=eligible_by_street[usrn]
-        edges=[(role,parent) for row in relevant for role,field in (("property_assignment","postcode_evidence"),("street_link","link_evidence"),("street_name","name_evidence")) for parent in row[field] or []]
+    for street in street_rows:
+        if not street["uprns"] or street["name_count"] != 1:
+            continue
+        usrn = street["usrn"]
+        relevant = eligible_by_street[usrn]
+        edges = [("street_name", parent) for parent in street["name_evidence"]]
+        edges.extend((role, parent) for row in relevant for role, field in
+                     (("property_assignment", "postcode_evidence"), ("street_link", "link_evidence"))
+                     for parent in row[field] or ())
         for row in relevant:
             for context in row["assignment_context"]:
                 edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
                 edges += [("directory_history", parent) for parent in context["directory_evidence"]]
-        name_rows=[name for row in relevant for name in row["name_rows"]]
+        name_rows = street["name_rows"]
         chosen=min(name_rows,key=lambda row:(row["name_key"].encode(),row["display_name"].encode(),row["evidence_id"]))
-        claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":support["uprns"],
+        claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":street["uprns"],
             "name_key":chosen["name_key"],"display_name":chosen["display_name"],"aliases":sorted({row["display_name"] for row in name_rows})})
-        append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":support["property_count"],
+        append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":len(street["uprns"]),
             "property_total":summary["property_total"],"unresolved_count":summary["property_total"]-summary["named_total"],"evidence_ids":[claim]})
