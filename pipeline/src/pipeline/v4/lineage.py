@@ -55,6 +55,7 @@ def evidence_id(claim):
 
 def validate_subject(subject_kind, subject_id):
     """Apply the canonical subject contract to flattened and intermediate claims."""
+    c.text(subject_kind)
     require(subject_kind in _lineage_contract()[1]["subject_kind"])
     if subject_kind == "postcode":
         from .identity import POSTCODE
@@ -68,8 +69,8 @@ def lineage_record_id(record):
     record = c.normalized(record)
     names, enums = _lineage_contract()
     c.fields(record, " ".join(names))
-    c.text(record["kind"]); c.text(record["subject_kind"])
-    require(record["kind"] in enums["lineage_kind"] and record["subject_kind"] in enums["subject_kind"])
+    c.text(record["kind"])
+    require(record["kind"] in enums["lineage_kind"])
     validate_subject(record["subject_kind"], record["subject_id"])
     _digests(record["parent_ids"])
     _digests(record["grant_digests"])

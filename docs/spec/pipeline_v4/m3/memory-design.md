@@ -82,14 +82,14 @@ bound on their combined size. No truncation or weakening of checks is allowed.
 See [the combined measurements](property-recovery-evidence.md) for the
 same-input comparisons, the 10× fixture and what the query plans showed.
 
-Intermediate closure validation applies the same canonical subject check as
-flattened lineage, including postcode syntax and candidate digest identities.
-Previously malformed influence subjects could pass E/R validation until L;
-they now fail before admission even when flattening is disabled. Valid output
-bytes, ordering and provenance are unchanged. Influence rows are streamed in
-bounded cursor batches with one constant-size subject check per row and no
-per-row SQL. The added scan is once per closure invocation, independent of files
-and distinct keys; ten times the influence rows means ten times these checks.
-SQL temporary storage remains proportional to closure size. National V4 row
-counts, skew, fan-out and memory budget remain unknown; this check is not national
-acceptance evidence.
+## Checking which result an observation affects
+
+A valid piece of evidence can still refer to a malformed postcode or candidate.
+Previously those references could enter the intermediate cache and fail only at
+lookup. Matching and ranking now check the subject type and identifier before
+admission, using the same validator as flattened lineage. Intermediate checks
+stream only these two fields in batches of 500, once per closure invocation.
+Ten times as many influences means ten times as many checks without a query
+per row. Flattening checks each subject as it constructs the record ID and
+needs no additional pass. Valid output bytes, ordering and provenance are
+unchanged. Repeated verification of ancestors remains a separate cost.

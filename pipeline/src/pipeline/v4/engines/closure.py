@@ -53,9 +53,12 @@ def lineage_rows(conn, lock, parents, *, flatten=True):
     WHERE e.body->>'input_id' IS NULL AND e.body->'grant_digests' <> COALESCE(u.grants,'[]'::jsonb))
     """).format(p,e,e), 'Derived grants differ from the lawful parent union.')
     check(sql.SQL("SELECT EXISTS(SELECT 1 FROM {} i LEFT JOIN {} e ON e.body->>'evidence_id'=i.body->>'evidence_id' WHERE e.body IS NULL)").format(i,e), 'An influence points outside the evidence closure.')
-    for wrapped in stream(conn, sql.SQL('SELECT body FROM {}').format(i)):
-        row = wrapped['body']
-        validate_subject(row['subject_kind'], row['subject_id'])
+    # Flattened records call the same validator when computing their IDs.
+    # Earlier stages verify only the two subject fields, one batch at a time.
+    if not flatten:
+        subjects = sql.SQL("SELECT body->>'subject_kind' kind, body->>'subject_id' id FROM {}").format(i)
+        for subject in stream(conn, subjects):
+            validate_subject(subject["kind"], subject["id"])
     execute(sql.SQL("CREATE TEMP TABLE {} ON COMMIT DROP AS SELECT body->>'evidence_id' AS id FROM {}").format(pending,e))
     execute(sql.SQL('CREATE UNIQUE INDEX ON {} (id)').format(pending))
     while execute(sql.SQL("DELETE FROM {} n WHERE NOT EXISTS(SELECT 1 FROM {} p JOIN {} a ON a.id=p.body->>'parent_evidence_id' WHERE p.body->>'evidence_id'=n.id)").format(pending,p,pending)).rowcount:
