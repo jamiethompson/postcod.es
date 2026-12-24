@@ -21,6 +21,16 @@ def reference(name):
     spec = importlib.util.spec_from_file_location('pipeline.v4.engines.before_' + name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if name == 'evidence':
+        # The old loop expected all grants up front. Limit this eager adapter
+        # to the historical test oracle, never the running pipeline.
+        class OriginalEvidence(common.Evidence):
+            def __init__(self, conn, lock, parents):
+                super().__init__(conn, lock, parents)
+                for ref in self.parents:
+                    for row in common.rows(conn, ref):
+                        self.known[row['evidence_id']] = row
+        module.Evidence = OriginalEvidence
     return module
 
 
@@ -76,6 +86,8 @@ class MatchingScaleTests(unittest.TestCase):
                 name['evidence_id'] = canonical_digest(name['evidence_id'])
         for summary in summaries:
             summary['evidence_ids'] = [canonical_digest(value) for value in summary['evidence_ids']]
+        for records in (joined, summaries, supports):
+            records.sort(key=lambda row: row["postcode_norm"])
         joined = CountedRows(joined)
         queries = iter([joined, summaries, supports])
         output, calls = defaultdict(list), defaultdict(list)
@@ -85,6 +97,8 @@ class MatchingScaleTests(unittest.TestCase):
                 output[relation].extend(deepcopy(values))
         # Use real canonical Evidence claims/parents and grants, without DB I/O.
         class Evidence(common.Evidence):
+            def load_grants(self, identifiers):
+                self.known = {key: {"grant_digests": ["a"*64]} for key in identifiers}
             def __init__(self, *args):
                 self.items = {}
                 identifiers = {parent for row in joined[:] for field in ('postcode_evidence','link_evidence','name_evidence') for parent in row[field]}
@@ -103,7 +117,12 @@ class MatchingScaleTests(unittest.TestCase):
             with self.subTest(keys=keys, skew=skew):
                 before = self.exercise_evidence(reference('evidence'), keys, skew)
                 after = self.exercise_evidence(evidence, keys, skew)
-                self.assertEqual(before[0], after[0])
+                # Streaming emits support claims alongside each postcode.
+                # Compare every row in logical order, independent of insert order.
+                self.assertEqual(before[0].keys(), after[0].keys())
+                for role, rows in before[0].items():
+                    self.assertEqual(sorted(map(canonical_digest, rows)),
+                                     sorted(map(canonical_digest, after[0][role])), role)
                 self.assertTrue(all(size <= 500 for relation, sizes in after[1].items() if relation in ('support','postcode_evidence','influence') for size in sizes))
                 self.assertEqual(after[2], keys * skew)
                 self.assertGreater(before[3], after[3])
@@ -130,6 +149,8 @@ class MatchingScaleTests(unittest.TestCase):
                         if values:
                             output[relation].extend(deepcopy(values)); calls[relation].append(len(values))
                     if name == 'ranking':
+                        for records in (candidates, summaries):
+                            records.sort(key=lambda row: row["postcode_norm"])
                         queries = iter([candidates, summaries])
                         patches = [patch.object(engine,'query',side_effect=lambda *a:next(queries))]
                         parents={'E':{'support':('x','s'),'evidence':('x','e'),'postcode_evidence':('x','p')}}

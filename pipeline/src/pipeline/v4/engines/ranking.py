@@ -1,9 +1,7 @@
 """SQL set-union votes, deterministic integer shares and closed decision states."""
-from collections import defaultdict
-
 from psycopg import sql
 from ..identity import identity_digest
-from .common import append_output, flush_outputs, query, table
+from .common import append_output, flush_outputs, postcode_groups, stream as query, table
 
 
 def decide(summary, candidate_count, multiple_ids=False):
@@ -56,11 +54,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
     """).format(table(parents["E"]["support"]),table(parents["E"]["evidence"])))
     summaries=query(conn,sql.SQL('SELECT * FROM {} ORDER BY postcode_norm COLLATE "C"').format(table(parents["E"]["postcode_evidence"])))
     batches = {}
-    candidates_by_pc = defaultdict(list)
-    for row in candidates:
-        candidates_by_pc[row["postcode_norm"]].append(row)
-    for summary in summaries:
-        matched=candidates_by_pc[summary["postcode_norm"]]
+    for summary, matched in postcode_groups(summaries, candidates):
         if summary["directory_status"]!="active" or summary["street_mode"]!="property" or not summary["evidence_complete"]:
             matched=[]
         decision=decide(summary,len(matched),any(len(row["usrns"])>1 for row in matched))

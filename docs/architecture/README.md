@@ -76,3 +76,7 @@ SQL/memory limits remain blockers; full native execution stays gated.
 V4 cache probes retain the same protected replica observation through verification
 and incident attribution. See [operation-local cache and rights work](../spec/pipeline_v4/m2/README.md#operation-local-cache-and-rights-work)
 for unchanged identities, live-check boundaries and remaining roster scaling limits.
+
+The [property processing notes](../spec/pipeline_v4/m3/property-batches.md)
+describe how ordered reads, temporary tables and indexed evidence lookups
+replace whole input lists in directory and property processing.

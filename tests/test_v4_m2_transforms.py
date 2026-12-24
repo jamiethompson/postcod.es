@@ -171,9 +171,14 @@ class PostgresTransformTests(unittest.TestCase):
                 def __init__(self, cursor): self.cursor = cursor
                 def __enter__(self): self.cursor.__enter__(); return self
                 def __exit__(self, *args): return self.cursor.__exit__(*args)
+                def __iter__(self): return iter(self.cursor)
+                @property
+                def itersize(self): return self.cursor.itersize
+                @itersize.setter
+                def itersize(self, value): self.cursor.itersize = value
                 def __getattr__(self, key): return getattr(self.cursor, key)
                 def executemany(self, statement, values):
-                    calls.append((statement.as_string(connection), len(values)))
+                    calls.append((statement if isinstance(statement,str) else statement.as_string(connection), len(values)))
                     return self.cursor.executemany(statement, values)
             class CountedConnection:
                 def __getattr__(self, key): return getattr(connection, key)

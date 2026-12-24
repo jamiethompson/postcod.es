@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from psycopg import sql
-from .common import Evidence, append_output, flush_outputs, query, table
+from .common import Evidence, append_output, flush_outputs, grouped_batches, postcode_groups, stream as query, table
 
 
 def materialize(conn, *, node, lock, root, tables, parents):
@@ -66,67 +66,82 @@ def materialize(conn, *, node, lock, root, tables, parents):
       ORDER BY p.postcode_norm COLLATE "C",l.usrn
     """).format(assignment_cte,names,links,directory))
     batches = {}
-    joined_by_pc = defaultdict(list)
-    eligible_by_street = defaultdict(list)
-    for row in joined:
-        joined_by_pc[row["postcode_norm"]].append(row)
-        if row["postcode_eligible"] and row["link_eligible"] and row["name_count"] == 1:
-            eligible_by_street[row["postcode_norm"], row["usrn"]].append(row)
-    summary_by_pc = {row["postcode_norm"]: row for row in summaries}
-    for summary in summaries:
-        pc = summary["postcode_norm"]
-        edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
-        reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
-        if summary["status"] != "active":
-            reasons.add("temporal_mismatch")
-        pc_rows = joined_by_pc[pc]
-        excluded_parents = set()
-        for row in pc_rows:
-            if row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1:
-                excluded_parents.update(row["postcode_evidence"])
-                excluded_parents.update(row["link_evidence"] or [])
-                excluded_parents.update(row["name_evidence"] or [])
-            edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
-            edges += [("street_link", identifier) for identifier in row["link_evidence"] or []]
-            edges += [("street_name", identifier) for identifier in row["name_evidence"] or []]
-            reasons.update(row["postcode_reasons"])
-            if row["current_count"] > 1 and row["unresolved_assignment"]:
-                reasons.add("temporal_uncertain")
+    for group in grouped_batches(postcode_groups(summaries, joined, supports)):
+        evidence.load_grants(parent_ids(group))
+        for summary, pc_rows, support_rows in group:
+            write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, support_rows)
+        evidence.flush(conn, tables)
+    flush_outputs(conn, tables, batches)
+
+
+def parent_ids(group):
+    for summary, assignments, _ in group:
+        yield from summary["evidence_ids"]
+        for row in assignments:
+            yield from row["postcode_evidence"]
+            yield from row["link_evidence"] or ()
+            yield from row["name_evidence"] or ()
             for context in row["assignment_context"]:
-                edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
-                edges += [("directory_history", parent) for parent in context["directory_evidence"]]
-            reasons.update(row["link_reasons"] or [])
-            if row["usrn"] is None:
-                reasons.add("no_current_street_link")
-            elif not row["name_count"]:
-                reasons.add("no_eligible_name")
-            elif row["name_count"] > 1:
-                reasons.add("conflicting_names")
-        if not pc_rows:
-            reasons.add("no_property")
-        complete = lock["scope"]["complete"]
-        if not complete:
-            reasons.add("evidence_incomplete")
-        identifier = evidence.derived("postcode_property_summary/1", edges,
-            {"postcode_norm": pc, "property_total": summary["property_total"], "named_property_total": summary["named_total"],
-             "unresolved_property_total": summary["property_total"] - summary["named_total"], "reason_codes": sorted(reasons)})
-        append_output(conn,tables,batches,"postcode_evidence",{"postcode_norm":pc,"directory_status":summary["status"],"non_geographic":None,
-            "confirmed_streetless":None,"street_mode":"property" if summary["territory"] in ("ENG","WLS","SCT") else "status_only",
-            "evidence_complete":complete,"property_total":summary["property_total"],"named_property_total":summary["named_total"],
-            "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]})
-        roles_by_parent = defaultdict(set)
-        for role, parent in edges:
-            roles_by_parent[parent].add(role)
-        for parent in sorted(roles_by_parent):
-            # Direct directory facts remain included; any invalid direct use
-            # excludes other parents, including parents with another valid use.
-            excluded = "directory" not in roles_by_parent[parent] and (
-                summary["status"] != "active" or parent in excluded_parents)
-            append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
-                              "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
-    for support in supports:
+                yield from context["assignment_evidence"]
+                yield from context["directory_evidence"]
+
+
+def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, support_rows):
+    pc = summary["postcode_norm"]
+    edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
+    reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
+    if summary["status"] != "active":
+        reasons.add("temporal_mismatch")
+    eligible_by_street = defaultdict(list)
+    excluded_parents = set()
+    for row in pc_rows:
+        if row["usrn"] is None or not row["postcode_eligible"] or not row["link_eligible"] or row["name_count"] != 1:
+            excluded_parents.update(row["postcode_evidence"])
+            excluded_parents.update(row["link_evidence"] or [])
+            excluded_parents.update(row["name_evidence"] or [])
+        else:
+            eligible_by_street[row["usrn"]].append(row)
+        edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
+        edges += [("street_link", identifier) for identifier in row["link_evidence"] or []]
+        edges += [("street_name", identifier) for identifier in row["name_evidence"] or []]
+        reasons.update(row["postcode_reasons"])
+        if row["current_count"] > 1 and row["unresolved_assignment"]:
+            reasons.add("temporal_uncertain")
+        for context in row["assignment_context"]:
+            edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
+            edges += [("directory_history", parent) for parent in context["directory_evidence"]]
+        reasons.update(row["link_reasons"] or [])
+        if row["usrn"] is None:
+            reasons.add("no_current_street_link")
+        elif not row["name_count"]:
+            reasons.add("no_eligible_name")
+        elif row["name_count"] > 1:
+            reasons.add("conflicting_names")
+    if not pc_rows:
+        reasons.add("no_property")
+    complete = lock["scope"]["complete"]
+    if not complete:
+        reasons.add("evidence_incomplete")
+    identifier = evidence.derived("postcode_property_summary/1", edges,
+        {"postcode_norm": pc, "property_total": summary["property_total"], "named_property_total": summary["named_total"],
+         "unresolved_property_total": summary["property_total"] - summary["named_total"], "reason_codes": sorted(reasons)})
+    append_output(conn,tables,batches,"postcode_evidence",{"postcode_norm":pc,"directory_status":summary["status"],"non_geographic":None,
+        "confirmed_streetless":None,"street_mode":"property" if summary["territory"] in ("ENG","WLS","SCT") else "status_only",
+        "evidence_complete":complete,"property_total":summary["property_total"],"named_property_total":summary["named_total"],
+        "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]})
+    roles_by_parent = defaultdict(set)
+    for role, parent in edges:
+        roles_by_parent[parent].add(role)
+    for parent in sorted(roles_by_parent):
+        # Direct directory facts remain included; any invalid direct use
+        # excludes other parents, including parents with another valid use.
+        excluded = "directory" not in roles_by_parent[parent] and (
+            summary["status"] != "active" or parent in excluded_parents)
+        append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
+                          "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
+    for support in support_rows:
         pc, usrn = support["postcode_norm"],support["usrn"]
-        relevant=eligible_by_street[pc, usrn]
+        relevant=eligible_by_street[usrn]
         edges=[(role,parent) for row in relevant for role,field in (("property_assignment","postcode_evidence"),("street_link","link_evidence"),("street_name","name_evidence")) for parent in row[field] or []]
         for row in relevant:
             for context in row["assignment_context"]:
@@ -136,8 +151,5 @@ def materialize(conn, *, node, lock, root, tables, parents):
         chosen=min(name_rows,key=lambda row:(row["name_key"].encode(),row["display_name"].encode(),row["evidence_id"]))
         claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":support["uprns"],
             "name_key":chosen["name_key"],"display_name":chosen["display_name"],"aliases":sorted({row["display_name"] for row in name_rows})})
-        summary=summary_by_pc[pc]
         append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":support["property_count"],
             "property_total":summary["property_total"],"unresolved_count":summary["property_total"]-summary["named_total"],"evidence_ids":[claim]})
-    flush_outputs(conn,tables,batches)
-    evidence.flush(conn,tables)

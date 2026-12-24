@@ -1,0 +1,45 @@
+# Processing property records in batches
+
+The historical import of roughly 43 million street links makes a Python list
+of every property an unsafe assumption. The [scale notes](../../../agent/scale.md)
+distinguish that workload from the 819 Names files and the 26.76 GB historical
+inputs. Current national group sizes, database memory, spill space and join
+expansion remain unknown.
+
+Directory and property processing stream sources through 500-row server cursors.
+PostgreSQL temporary tables belong to the caller's transaction. They allow a
+duplicate in another batch or member to contribute its own evidence without
+creating another vote. Directory intervals are checked in start order after
+collapsing identical observations. A conflict in a single lifetime or an overlap
+still fails. All source parents, including future and retired observations,
+remain attached to the selected history.
+
+Matching merges three postcode-ordered queries. Rows lacking directory membership
+can still affect assignment history but do not produce an invented postcode.
+Ranking merges candidates with summaries in the same order. Ten times as many
+keys means ten times as many merge visits for a fixed number of rows per key.
+The database still sorts and aggregates. One property with many assignments and
+links can expand the join. A postcode and its supporting rows must fit together
+in memory. This is a limit to measure before using national data.
+
+A unique evidence index allows grant lookup by parent ID for a batch of claims.
+Only direct parent grant digests are loaded. Missing parents fail before
+admission. Grant declarations are hashed once per grant per stage. Evidence,
+parent and output writes flush in batches of at most 500 rows. These are row
+bounds. One row can itself contain many identifiers. The private spatial check
+uses the same parent lookup and batches, while its search remains unindexed.
+
+## Checks
+
+The reference checkout was `4f22f6e`. With the same source identities the
+golden fixture and two variants adding 100 and 1,000 properties to one postcode
+gave equal row counts and sorted complete-row digests across all 46 relations
+in each run. The variants contain absent and conflicting street links.
+The transform test compares all persisted contents with the original matching
+loops. Canonical order determines receipts independently of insertion order.
+A changed executable fingerprint legitimately changes node identities.
+
+The complete native build remains guarded. This checkpoint alone does not
+bound naming, flattened lineage, repeated ancestor validation or final candidate
+hashing. The [memory issue](https://github.com/jamiethompson/postcod.es/issues/59)
+tracks those stages and their verification.

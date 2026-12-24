@@ -116,7 +116,7 @@ class NativeNameProjectionTests(unittest.TestCase):
                     manifest.validate_config(component['config'])
                     tables = {role: ('v4_work', f'name_projection_{index}_{role}')
                               for role in relation_bundle()['stage_outputs']['N']}
-                    ordered_sources = names.sources(conn, parents)
+                    ordered_sources = list(names.sources(conn, parents))
                     source_order = ordered_sources[::-1] if index == 4 else ordered_sources
                     parent_order = dict(reversed(list(parents.items()))) if index == 4 else parents
                     with patch.object(names, 'sources', return_value=source_order):
