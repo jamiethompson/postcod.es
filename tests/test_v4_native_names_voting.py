@@ -28,7 +28,7 @@ class NativeNamesVotingTests(unittest.TestCase):
         cls.lab = cls.cluster.__enter__()
         cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
 
-    def project(self, supplied, reverse=False):
+    def project(self, supplied, reverse=False, *, roads=3, names_only=False):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name).resolve()
@@ -41,8 +41,11 @@ class NativeNamesVotingTests(unittest.TestCase):
         replacements = {
             'nsul': ['UPRN,PCDS\n1,LN1 1AA\n2,LN1 1AA\n3,LN1 1AA\n', 'UPRN,PCDS\n'],
             'lids_11': ['IDENTIFIER_1,IDENTIFIER_2\n1,101\n2,102\n3,103\n'],
-            'lids_10': ['IDENTIFIER_1,IDENTIFIER_2\n' + ''.join(f'osgb100000000000000{i},{100+i}\n' for i in (1, 2, 3))],
+            'lids_10': ['IDENTIFIER_1,IDENTIFIER_2\n' + ''.join(f'osgb{1000000000000000+i},{100+i}\n' for i in range(1, roads+1))],
         }
+        if roads != 3:
+            replacements['os_open_usrn'] = ['usrn,street_type\n' + ''.join(
+                f'{101+i},1\n' for i in range(roads))]
         for item in request['inputs']:
             product = item['envelope']['product']
             if product in replacements:
@@ -77,6 +80,8 @@ class NativeNamesVotingTests(unittest.TestCase):
                 for stage, products in (('D', ('onspd',)), ('U', ('nsul', 'lids_11')),
                                         ('N', ('lids_10', 'os_open_usrn', 'os_open_names', 'os_open_roads'))):
                     execute(stage, {role: tables for role, (product, tables) in admitted.items() if product in products})
+                if names_only:
+                    return rows(conn, stages['N']['street_name']), rows(conn, stages['N']['evidence'])
                 execute('O', {})
                 execute('E', {stage: stages[stage] for stage in ('D', 'U', 'N', 'O')})
                 execute('S', {stage: stages[stage] for stage in ('D', 'E', 'N')})
@@ -85,6 +90,38 @@ class NativeNamesVotingTests(unittest.TestCase):
                 outputs[tuple(preferences)] = {stage: {role: rows(conn, table) for role, table in tables.items()}
                                                for stage, tables in stages.items()}
         return outputs
+
+    def test_name_comparisons_follow_distinct_joined_rows_and_keep_duplicate_parents(self):
+        from unittest.mock import patch
+        from pipeline.v4.adapters import native_names
+        from pipeline.v4.engines import names
+        for count in (100, 1000):
+            for roads in (1, count):
+                with self.subTest(count=count, roads=roads):
+                    supplied = [record(ID=f"osgb{1000000000000001+i%roads}",
+                                       NAME1="High Street", NAME1_LANG="eng",
+                                       NAME2="Stryd Fawr", NAME2_LANG="cym") for i in range(count)]
+                    counts = dict(parse=0, groups=0, keys=0)
+                    def count_calls(field, original):
+                        def counted(*args, **kwargs):
+                            counts[field] += 1
+                            return original(*args, **kwargs)
+                        return counted
+                    with patch.object(native_names, "parse_row", count_calls("parse", native_names.parse_row)), \
+                         patch.object(names, "write_names", count_calls("groups", names.write_names)), \
+                         patch.object(names, "name_key", count_calls("keys", names.name_key)):
+                        streets, evidence = self.project(supplied, roads=roads, names_only=True)
+                    self.assertEqual(len(streets), roads)
+                    # Lock resolution visits 818 other one-record tiles.
+                    # The changed tile is also decoded in both intake passes.
+                    self.assertEqual(counts["parse"], len(native_names.MEMBERS) - 1 + 3*count)
+                    self.assertEqual(counts["groups"], roads)
+                    self.assertLessEqual(counts["keys"], 3*count + 10*roads + 20)
+                    claims = [row for row in evidence if row["method"] == "whole_road_name/1"]
+                    self.assertEqual(len(claims), roads)
+                    self.assertEqual(sum(parent["role"] == "whole_road_name"
+                                         for row in claims for parent in row["parents"]), count)
+                    print("Names growth", count, roads, counts)
 
     def test_translation_preference_preserves_three_way_rank_identity_and_last_share_unit(self):
         supplied = [record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='High Street', NAME2_LANG='eng'),
