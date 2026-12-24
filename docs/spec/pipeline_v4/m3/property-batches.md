@@ -43,3 +43,17 @@ The complete native build remains guarded. This checkpoint alone does not
 bound naming, flattened lineage, repeated ancestor validation or final candidate
 hashing. The [memory issue](https://github.com/jamiethompson/postcod.es/issues/59)
 tracks those stages and their verification.
+
+## Lookup and coverage
+
+Lookup now reads decisions in postcode order alongside the matching ranks.
+A recursive PostgreSQL query propagates distinct products through the verified
+parent edges. One source product reaching the same evidence ID by two paths is
+counted once. The permitted property sources still appear for eligible empty
+lookups. The database must hold or spill the work needed to resolve these
+links. Its memory requirements depend on the number of distinct evidence and
+product pairs.
+
+The flattened records are inserted in batches of 500. Lookup and candidate
+verification both call the same ordered coverage hash. This change preserves
+the exact array fingerprint and keeps display ordering explicit.

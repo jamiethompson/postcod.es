@@ -225,7 +225,7 @@ class PostgresTransformTests(unittest.TestCase):
         self.assertFalse(any(row['postcode_norm']=='LN11AG' for row in data['E']['support']))
         from pipeline.v4.engines.projection import lineage_rows
         closure=lineage_rows(self.conn,lock,{stage:outputs[stage] for stage in ['D','U','N','O','E','S','R']})
-        self.assertGreater(len(closure),100)
+        self.assertGreater(sum(1 for _ in closure),100)
         self.assertEqual(len(data['L']['directory']),12);self.assertEqual(len(data['L']['street']),8)
         self.assertEqual(sum(row['decision']=='prefill' for row in data['L']['directory']),0)
         self.assertEqual(sum(row['multi_street'] for row in data['L']['directory']),3)

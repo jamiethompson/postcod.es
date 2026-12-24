@@ -158,17 +158,33 @@ class MatchingScaleTests(unittest.TestCase):
                         relations = {'decision':deepcopy(summaries),'summary':deepcopy(summaries),'ranked':candidates,'directory':directories}
                         for row in relations['decision']:
                             row.update(street_enrichment_available=True,multi_street=False,street_state='suggested',decision='offer')
-                        patches=[patch.object(engine,'rows',side_effect=lambda conn,ref:relations[ref]),patch.object(engine,'lineage_rows',return_value=lineage),
-                            patch('pipeline.v4.capabilities.fixture_capabilities',return_value={'domains':[]})]
+                        if engine is projection:
+                            for records in (directories, candidates):
+                                records.sort(key=lambda row: row['postcode_norm'])
+                            for directory in directories:
+                                directory.update(products=['nsul'], street_mode='property',
+                                    street_enrichment_available=True, multi_street=False, street_state='suggested',
+                                    decision='offer', reason_codes=[])
+                            streams = iter([directories, candidates])
+                            patches=[patch.object(engine,'stream',side_effect=lambda *a:next(streams)),
+                                     patch.object(engine,'lineage_rows',return_value=lineage),
+                                     patch.object(engine,'coverage_digest',return_value='a'*64),
+                                     patch.object(engine,'fixture_capabilities',return_value={'domains':[]})]
+                        else:
+                            patches=[patch.object(engine,'rows',side_effect=lambda conn,ref:relations[ref]),patch.object(engine,'lineage_rows',return_value=lineage),
+                                patch('pipeline.v4.capabilities.fixture_capabilities',return_value={'domains':[]})]
                         parents={'R':{'postcode_decision':'decision','ranked':'ranked'},'E':{'postcode_evidence':'summary'},'D':{'directory_base':'directory'}}
                     from contextlib import ExitStack
                     with ExitStack() as stack:
                         for p in patches:stack.enter_context(p)
                         stack.enter_context(patch.object(common,'insert',side_effect=insert))
                         stack.enter_context(patch.object(engine,'insert',side_effect=insert,create=True))
-                        engine.materialize(None,node={},lock={'inputs':[{'input_id':'input','envelope':{'product':'nsul'}}],'grants':[]},root=None,tables={},parents=parents)
+                        engine.materialize(None,node={},lock={'inputs':[{'input_id':'input','envelope':{'product':'nsul'}}],'grants':[]},root=None,tables={'lineage':('x','lineage')},parents=parents)
                     results.append((dict(output),candidates.visits,dict(calls)))
-                self.assertEqual(results[0][0],results[1][0])
+                self.assertEqual(results[0][0].keys(),results[1][0].keys())
+                for role, expected in results[0][0].items():
+                    self.assertEqual(sorted(map(canonical_digest,expected)),
+                                     sorted(map(canonical_digest,results[1][0][role])),role)
                 self.assertEqual(results[0][1],keys*keys)
                 self.assertEqual(results[1][1],keys)
                 for relation in ('ranked','influence','postcode_decision') if name=='ranking' else ('street','directory'):
