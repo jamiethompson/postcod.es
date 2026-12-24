@@ -1,10 +1,13 @@
 """Whole-road identifier joins, Unicode17 keys, and private road geometry."""
+from itertools import batched, groupby
+from operator import itemgetter
 import re
 import unicodedata
 from psycopg import sql, Error
+from psycopg.types.json import Jsonb
 from ..manifest import is_native_geopackage, is_native_names
 from ..errors import require, V4Error
-from .common import Evidence, insert, query, sources
+from .common import Evidence, append_output, flush_outputs, grouped_batches, insert, query, sources, stream
 
 
 def name_key(value, aliases=()):
@@ -38,113 +41,163 @@ def select_native_name(typed, languages):
 
 def materialize(conn, *, node, lock, root, tables, parents):
     evidence = Evidence(conn, lock, parents)
-    collected = sources(conn, parents)
-    # Typed adapter rows remain SQL VALUES records, so relation joins and ambiguity
-    # checks run in PostgreSQL rather than depending on Python file order.
-    by_product = {}
     products = {item["input_id"]: item["envelope"]["product"] for item in lock["inputs"]}
     native_spatial_inputs = {item["input_id"] for item in lock["inputs"] if is_native_geopackage(item)}
     native_name_inputs = {item["input_id"] for item in lock["inputs"] if is_native_names(item)}
     languages = lock["config"]["N"]["parameters"]["languages"]
-    for row in collected:
-        by_product.setdefault(products[row["input_id"]], []).append((row["fields"]["typed"], evidence.source(row)))
-    def records(product):
-        from psycopg.types.json import Jsonb
-        values = []
-        for typed, identifier in by_product.get(product, []):
-            value = {**typed, "evidence_id": identifier, "native_name": False, "name_selection": None}
-            if product == "os_open_names" and evidence.known[identifier]["input_id"] in native_name_inputs:
-                selection, selected = select_native_name(typed, languages)
-                value.update(display_name=selected["display_name"], language=selected["language"],
-                             native_name=True, name_selection=selection)
-            values.append(value)
-        return Jsonb(values)
-    joined = query(conn, """
-      WITH usrns AS (SELECT * FROM jsonb_to_recordset(%s) AS x(usrn bigint,evidence_id text)),
-      links AS (SELECT * FROM jsonb_to_recordset(%s) AS x(usrn bigint,whole_road_toid text,evidence_id text)),
-      names AS (SELECT * FROM jsonb_to_recordset(%s) AS x(whole_road_toid text,local_type text,display_name text,evidence_id text,language text,native_name boolean,name_selection jsonb))
-      SELECT u.usrn,n.display_name,n.language,n.native_name,n.name_selection,l.whole_road_toid,array_agg(DISTINCT u.evidence_id) usrn_parents,
-        array_agg(DISTINCT l.evidence_id) link_parents,array_agg(DISTINCT n.evidence_id) name_parents
-      FROM usrns u JOIN links l USING(usrn) JOIN names n USING(whole_road_toid)
-      WHERE n.local_type='Named Road'
-      GROUP BY u.usrn,n.display_name,n.language,n.native_name,n.name_selection,l.whole_road_toid ORDER BY u.usrn,n.display_name COLLATE "C",l.whole_road_toid COLLATE "C"
-    """, [records("os_open_usrn"), records("lids_10"), records("os_open_names")])
     aliases = lock["config"]["N"]["parameters"]["aliases"]
-    # Only one explicit pair signature on a road may reconcile a single-slot
-    # witness. Never infer translations from proximity or unrelated road names.
-    pairs = {}
+    conn.execute("""CREATE TEMP TABLE v4_name_inputs (
+        product text, usrn bigint, whole_road_toid text, display_name text,
+        language text, name_selection jsonb, evidence_id text) ON COMMIT DROP""")
+    namespace = query(conn, "SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'")
+    require(len(namespace) == 1, "extension_missing", "The required PostGIS extension is unavailable.", "Restore the designated PostGIS lab database.")
+    functions = {name:sql.Identifier(namespace[0]["nspname"],name) for name in
+                 ("st_geomfromtext","st_isvalid","st_isempty","geometrytype","st_ndims","st_asewkb")}
+    for batch in batched(sources(conn, parents), 500):
+        values, roads = [], []
+        for row in batch:
+            typed = row["fields"]["typed"]
+            parent = evidence.source(row)
+            input_id = row["input_id"]
+            product = products[input_id]
+            if product == "os_open_roads":
+                roads.append((input_id, typed, parent))
+                continue
+            if product == "os_open_names" and typed["local_type"] != "Named Road":
+                continue
+            display = typed.get("display_name")
+            language = typed.get("language")
+            selection = None
+            if input_id in native_name_inputs:
+                slots, selected = select_native_name(typed, languages)
+                selection = Jsonb(slots)
+                display, language = selected["display_name"], selected["language"]
+            values.append((product, typed.get("usrn"), typed.get("whole_road_toid"),
+                           display, language, selection, parent))
+        if values:
+            with conn.cursor() as cursor:
+                cursor.executemany("INSERT INTO pg_temp.v4_name_inputs VALUES (%s,%s,%s,%s,%s,%s,%s)", values)
+        if roads:
+            write_roads(conn, tables, evidence, roads, native_spatial_inputs, functions)
+        evidence.flush(conn, tables)
+
+    # Deduplicate before joining so repeated observations do not form a product
+    # of every duplicate USRN, road link and name.
+    joined = stream(conn, """
+        WITH usrns AS (
+          SELECT usrn, array_agg(evidence_id) usrn_parents FROM pg_temp.v4_name_inputs
+          WHERE product='os_open_usrn' GROUP BY usrn
+        ), links AS (
+          SELECT usrn, whole_road_toid, array_agg(evidence_id) link_parents FROM pg_temp.v4_name_inputs
+          WHERE product='lids_10' GROUP BY usrn, whole_road_toid
+        ), names AS (
+          SELECT whole_road_toid, display_name, language, name_selection,
+                 name_selection IS NOT NULL native_name, array_agg(evidence_id) name_parents
+          FROM pg_temp.v4_name_inputs WHERE product='os_open_names'
+          GROUP BY whole_road_toid, display_name, language, name_selection
+        )
+        SELECT * FROM usrns JOIN links USING(usrn) JOIN names USING(whole_road_toid)
+        ORDER BY usrn, whole_road_toid COLLATE "C", display_name COLLATE "C", name_selection
+    """)
+    evidence.parents = [tables["evidence"]]
+    groups = ((key, list(group)) for key, group in groupby(joined, itemgetter("usrn", "whole_road_toid")))
+    batches = {}
+    for chunk in grouped_batches(groups):
+        evidence.load_grants(parent for _, group in chunk for row in group
+                             for field in ("usrn_parents","link_parents","name_parents") for parent in row[field])
+        for _, group in chunk:
+            write_names(conn, tables, evidence, batches, group, aliases)
+        evidence.flush(conn, tables)
+    flush_outputs(conn, tables, batches)
+    conn.execute("DROP TABLE pg_temp.v4_name_inputs")
+
+
+def write_roads(conn, tables, evidence, roads, native_spatial_inputs, functions):
+    # Only synthetic WKT needs decoding. Native EWKB is verified at intake.
+    wkts = [typed["wkt"] for input_id, typed, _ in roads if input_id not in native_spatial_inputs]
+    geometries = iter(())
+    if wkts:
+        try:
+            geometries = iter(query(conn, sql.SQL("""WITH g AS (
+                SELECT ord,{st_geomfromtext}(wkt,27700) geom FROM unnest(%s::text[]) WITH ORDINALITY t(wkt,ord))
+                SELECT {st_isvalid}(geom) valid,{st_isempty}(geom) empty,{geometrytype}(geom) kind,
+                  {st_ndims}(geom) dimensions,encode({st_asewkb}(geom),'hex') ewkb FROM g ORDER BY ord
+                """).format(**functions), [wkts]))
+        except Error:
+            raise V4Error("geometry_invalid", "A fixture road geometry cannot be decoded.", "Restore a valid declared EPSG:27700 line.") from None
+    output = []
+    for input_id, typed, parent in roads:
+        if input_id in native_spatial_inputs:
+            geometry_ewkb = typed["geometry_ewkb"]
+        else:
+            geometry = next(geometries)
+            require(geometry["valid"] and not geometry["empty"] and geometry["kind"] in ("LINESTRING", "MULTILINESTRING") and geometry["dimensions"] == 2,
+                    "geometry_invalid", "A fixture road geometry is invalid.", "Restore valid two dimensional lines in EPSG:27700.")
+            geometry_ewkb = geometry["ewkb"]
+        identifier = evidence.derived("road_segment/1", [("road_segment", parent)],
+                     {"segment_id": typed["segment_id"], "geometry_ewkb": geometry_ewkb})
+        output.append({"input_id": input_id, "segment_id": typed["segment_id"],
+              "whole_road_toid": typed["whole_road_toid"], "name_key": name_key(typed["display_name"]) if typed["display_name"] else None,
+              "display_name": typed["display_name"], "geometry_ewkb": geometry_ewkb, "crs": "EPSG:27700",
+              "quality": {"eligible_name": plausible(typed["display_name"] or "")}, "evidence_ids": [identifier]})
+    insert(conn, tables, "road_segment", output)
+
+
+def write_names(conn, tables, evidence, batches, joined, aliases):
+    # The join is ordered by (USRN, whole road). Never infer translations
+    # across roads or transitively through a shared name.
+    pairs = set()
+    supplied = []
     for row in joined:
-        if row["native_name"]:
-            keys = frozenset(name_key(slot["display_name"], aliases)
-                             for slot in row["name_selection"]["slots"]
-                             if plausible(slot["display_name"]))
-            if len(keys) == 2:
-                pairs.setdefault((row["usrn"], row["whole_road_toid"]), set()).add(keys)
-    expanded = []
-    for row in joined:
-        if row["native_name"] and len(pairs.get((row["usrn"], row["whole_road_toid"]), set())) > 1:
+        if not row["native_name"]:
+            continue
+        keys = frozenset(name_key(slot["display_name"], aliases)
+                         for slot in row["name_selection"]["slots"]
+                         if plausible(slot["display_name"]))
+        if len(keys) == 2:
+            pairs.add(keys)
+            supplied.append(row)
+
+    pair = next(iter(pairs)) if len(pairs) == 1 else ()
+    if pair:
+        # Keep mirrored source slots as separate selection claims. Assign
+        # single-label witnesses once, to the same orientation in either language.
+        target = min(supplied, key=lambda row: [
+            (slot["display_name"], slot["language"]) for slot in row["name_selection"]["slots"]])
+        parents = set(target["name_parents"])
+        retained = []
+        for row in joined:
+            if (row["native_name"] and len(row["name_selection"]["slots"]) == 1
+                    and name_key(row["display_name"], aliases) in pair):
+                parents.update(row["name_parents"])
+            else:
+                retained.append(row)
+        target["name_parents"] = sorted(parents)
+    elif pairs:
+        # Conflicting pairs must remain conflicting even when the preferred
+        # language happens to show the same label for both.
+        retained = []
+        for row in joined:
+            if not row["native_name"]:
+                retained.append(row)
+                continue
             for slot in row["name_selection"]["slots"]:
                 if plausible(slot["display_name"]) or not plausible(row["display_name"]):
-                    expanded.append({**row, "display_name": slot["display_name"], "language": slot["language"],
+                    retained.append({**row, "display_name": slot["display_name"], "language": slot["language"],
                                      "name_selection": {**row["name_selection"], "selected_slot": slot["slot"]}})
-        else:
-            expanded.append(row)
-    # Coalesce a supplied pair and its single-label witnesses, retaining every
-    # source parent and the pair's preferred display rather than alphabetic luck.
-    paired_rows = {}
-    for row in expanded:
-        group = (row["usrn"], row["whole_road_toid"])
-        if row["native_name"] and len(pairs.get(group, set())) == 1 and len(row["name_selection"]["slots"]) == 2:
-            paired_rows[group] = row
-    reconciled = []
-    for row in expanded:
-        pair_row = paired_rows.get((row["usrn"], row["whole_road_toid"]))
-        pair = next(iter(pairs.get((row["usrn"], row["whole_road_toid"]), [])), ())
-        if pair_row is not None and row is not pair_row and name_key(row["display_name"], aliases) in pair:
-            for field in ("usrn_parents", "link_parents", "name_parents"):
-                pair_row[field] = sorted(set(pair_row[field]) | set(row[field]))
-        else:
-            reconciled.append(row)
-    for row in reconciled:
+    else:
+        retained = joined
+    for row in retained:
         key = name_key(row["display_name"], aliases)
-        signatures = pairs.get((row["usrn"], row["whole_road_toid"]), set())
-        if row["native_name"] and len(signatures) == 1:
-            pair = next(iter(signatures))
-            if key in pair:
-                key = min(pair, key=lambda value: value.encode("utf-8"))
+        if row["native_name"] and key in pair:
+            key = min(pair, key=lambda value: value.encode("utf-8"))
         facts = {"usrn": row["usrn"], "name_key": key, "whole_road_toid": row["whole_road_toid"]}
         if row["native_name"]:
             facts["name_selection"] = row["name_selection"]
         identifier = evidence.derived("whole_road_name/1", [(role, parent) for role, field in
              (("street_identifier", "usrn_parents"), ("whole_road_link", "link_parents"), ("whole_road_name", "name_parents")) for parent in row[field]],
              facts)
-        insert(conn, tables, "street_name", [{"usrn": row["usrn"], "name_key": key, "language": row["language"] if row["native_name"] else "en", "evidence_id": identifier,
+        append_output(conn, tables, batches, "street_name", {"usrn": row["usrn"], "name_key": key, "language": row["language"] if row["native_name"] else "en", "evidence_id": identifier,
               "display_name": row["display_name"], "name_type": "Named Road", "status": None if row["native_name"] else "current", "path": "whole_road_lids10",
               "valid_from": None, "valid_until": None, "quality": {**({} if row["native_name"] else {"contemporary_fixture": True}),
-              "eligible_name": plausible(row["display_name"])}}])
-    namespace=query(conn,"SELECT n.nspname FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='postgis'")
-    require(len(namespace)==1,"extension_missing","The required PostGIS extension is unavailable.","Restore the designated PostGIS lab database.")
-    functions={name:sql.Identifier(namespace[0]["nspname"],name) for name in
-               ("st_geomfromtext","st_isvalid","st_isempty","geometrytype","st_ndims","st_asewkb")}
-    for typed, parent in by_product.get("os_open_roads", []):
-        if evidence.known[parent]["input_id"] in native_spatial_inputs:
-            # Native intake already validates geometry/CRS and seals its exact
-            # canonical EWKB in the source receipt. Do not decode it a second time.
-            geometry_ewkb = typed["geometry_ewkb"]
-        else:
-            try:
-                geometry = query(conn, sql.SQL("""WITH g AS(SELECT {st_geomfromtext}(%s,27700) geom)
-                    SELECT {st_isvalid}(geom) valid,{st_isempty}(geom) empty,{geometrytype}(geom) kind,
-                      {st_ndims}(geom) dimensions,encode({st_asewkb}(geom),'hex') ewkb FROM g""").format(**functions), [typed["wkt"]])[0]
-            except Error:
-                raise V4Error("geometry_invalid", "A fixture road geometry cannot be decoded.", "Restore a valid declared EPSG:27700 line.") from None
-            require(geometry["valid"] and not geometry["empty"] and geometry["kind"] in ("LINESTRING", "MULTILINESTRING") and geometry["dimensions"] == 2,
-                    "geometry_invalid", "A fixture road geometry is invalid.", "Restore valid two dimensional lines in EPSG:27700.")
-            geometry_ewkb = geometry["ewkb"]
-        identifier = evidence.derived("road_segment/1", [("road_segment", parent)],
-                     {"segment_id": typed["segment_id"], "geometry_ewkb": geometry_ewkb})
-        insert(conn, tables, "road_segment", [{"input_id": evidence.known[parent]["input_id"], "segment_id": typed["segment_id"],
-              "whole_road_toid": typed["whole_road_toid"], "name_key": name_key(typed["display_name"]) if typed["display_name"] else None,
-              "display_name": typed["display_name"], "geometry_ewkb": geometry_ewkb, "crs": "EPSG:27700",
-              "quality": {"eligible_name": plausible(typed["display_name"] or "")}, "evidence_ids": [identifier]}])
-    evidence.flush(conn, tables)
+              "eligible_name": plausible(row["display_name"])}})
