@@ -65,7 +65,8 @@ def materialize(conn, *, node, lock, root, tables, parents):
         GROUP BY p.postcode_norm,l.usrn
       ), names AS (
         SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) name_count,
-          jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,'evidence_id',evidence_id)
+          jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,
+            'language',CASE WHEN NOT (quality ? 'contemporary_fixture') THEN language END,'evidence_id',evidence_id)
             ORDER BY name_key COLLATE "C",display_name COLLATE "C",evidence_id)
             FILTER(WHERE (quality->>'eligible_name')::boolean) name_rows,
           jsonb_agg(evidence_id ORDER BY evidence_id) name_evidence
@@ -75,11 +76,15 @@ def materialize(conn, *, node, lock, root, tables, parents):
       FROM properties p LEFT JOIN names n USING(usrn)
       ORDER BY p.postcode_norm COLLATE "C",p.usrn
     """).format(assignment_cte,links,names))
+    # Synthetic fixture labels carry no supplied language. Native unknowns
+    # retain the explicit und tag and can be requested like any other tag.
+    languages = lock["config"]["N"]["parameters"]["languages"]
+    language_order = {language: index for index, language in enumerate(languages, start=1)}
     batches = {}
     for group in grouped_batches(postcode_groups(summaries, joined, streets)):
         evidence.load_grants(parent_ids(group))
         for summary, pc_rows, street_rows in group:
-            write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows)
+            write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows, language_order)
         evidence.flush(conn, tables)
     flush_outputs(conn, tables, batches)
 
@@ -97,7 +102,7 @@ def parent_ids(group):
                 yield from context["directory_evidence"]
 
 
-def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows):
+def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, street_rows, language_order):
     pc = summary["postcode_norm"]
     edges = [("directory", identifier) for identifier in summary["evidence_ids"]]
     reasons = {"temporal_uncertain"} if summary["territory"] == "SPECIAL" else set()
@@ -171,8 +176,15 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
                 edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
                 edges += [("directory_history", parent) for parent in context["directory_evidence"]]
         name_rows = street["name_rows"]
-        chosen=min(name_rows,key=lambda row:(row["name_key"].encode(),row["display_name"].encode(),row["evidence_id"]))
-        claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":street["uprns"],
-            "name_key":chosen["name_key"],"display_name":chosen["display_name"],"aliases":sorted({row["display_name"] for row in name_rows})})
+        fallback = len(language_order) + 1
+        chosen = min(name_rows, key=lambda row: (
+            language_order.get(row["language"], fallback), row["display_name"].encode(), row["evidence_id"]))
+        facts = {"postcode_norm": pc, "usrn": usrn, "uprns": street["uprns"],
+                 "name_key": chosen["name_key"], "display_name": chosen["display_name"],
+                 "aliases": sorted({row["display_name"] for row in name_rows})}
+        if chosen["language"] is not None:
+            facts["language"] = chosen["language"]
+            facts["language_priority"] = language_order.get(chosen["language"], fallback)
+        claim = evidence.derived("eligible_property_support/1", edges, facts)
         append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":len(street["uprns"]),
             "property_total":summary["property_total"],"unresolved_count":summary["property_total"]-summary["named_total"],"evidence_ids":[claim]})

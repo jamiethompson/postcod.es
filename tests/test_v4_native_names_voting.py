@@ -28,7 +28,8 @@ class NativeNamesVotingTests(unittest.TestCase):
         cls.lab = cls.cluster.__enter__()
         cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
 
-    def project(self, supplied, reverse=False, *, roads=3, names_only=False, cross_road=False):
+    def project(self, supplied, reverse=False, *, roads=3, names_only=False, cross_road=False,
+                language_orders=(('en', 'cy'), ('cy', 'en'))):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name).resolve()
@@ -69,9 +70,9 @@ class NativeNamesVotingTests(unittest.TestCase):
                 postgres.materialize(conn, node={'stage': 'I', 'role': 'I:' + item['role']}, lock=lock,
                                      root=root, tables=tables, parents={})
                 admitted['I:' + item['role']] = (item['envelope']['product'], tables)
-            for index, preferences in enumerate((['en', 'cy'], ['cy', 'en'])):
+            for index, preferences in enumerate(language_orders):
                 component = deepcopy(lock)
-                component['config']['N']['parameters']['languages'] = preferences
+                component['config']['N']['parameters']['languages'] = list(preferences)
                 stages = {}
                 def execute(stage, parents):
                     tables = {role: ('v4_work', f'vote_{index}_{stage.lower()}_{role}')
@@ -211,6 +212,74 @@ class NativeNamesVotingTests(unittest.TestCase):
                         for claim in claims:
                             self.assertEqual(sum(parent['role'] == 'whole_road_name' for parent in claim['parents']),
                                              2 if claim['facts']['whole_road_toid'] == witness_road else 1)
+
+    def test_equal_key_cross_road_display_follows_language_preference(self):
+        for route in (False, True):
+            for reverse in (False, True):
+                supplied = [record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+                            record(ID='osgb1000000000000004', NAME1='High Street', NAME1_LANG='eng',
+                                   **({'NAME2':'A123', 'NAME2_LANG':'cym'} if route else {})),
+                            record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                            record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+                outputs = self.project(supplied, reverse=reverse, cross_road=True)
+                identities = []
+                original_parents = []
+                for preferences, output in outputs.items():
+                    street = next(row for row in output['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+                    self.assertEqual(street['street_name'], 'Stryd Fawr' if preferences[0] == 'cy' else 'High Street')
+                    identities.append(tuple(street[field] for field in ('candidate_id', 'rank', 'support_share', 'property_count')))
+                    self.assertEqual(street['property_count'], 1)
+                    self.assertEqual(str(street['support_share']), '0.3334')
+                    claims = [row for row in output['N']['evidence'] if row['method'] == 'whole_road_name/1' and row['facts']['usrn'] == 101]
+                    self.assertEqual(len(claims), 2)
+                    sources = {row['evidence_id']: row for row in output['N']['evidence']}
+                    parents = {}
+                    for claim in claims:
+                        parent, = [p['parent_evidence_id'] for p in claim['parents'] if p['role'] == 'whole_road_name']
+                        road = claim['facts']['whole_road_toid']
+                        self.assertEqual(sources[parent]['facts']['fields']['typed']['whole_road_toid'], road)
+                        parents[road] = parent
+                    self.assertEqual(set(parents), {'osgb1000000000000001', 'osgb1000000000000004'})
+                    original_parents.append(parents)
+                self.assertEqual(identities[0], identities[1])
+                self.assertEqual(original_parents[0], original_parents[1])
+
+    def test_untagged_witness_keeps_its_unknown_language(self):
+        supplied = [
+            record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+            record(ID='osgb1000000000000004', NAME1='High Street', NAME1_LANG=''),
+        ]
+        outputs = self.project(supplied, cross_road=True, language_orders=(('cy',), ('und', 'cy')))
+        for order, result in outputs.items():
+            street, = [row for row in result['L']['street'] if row['usrn'] == 101]
+            self.assertEqual(street['street_name'], 'High Street' if order[0] == 'und' else 'Stryd Fawr')
+            languages = [row['language'] for row in result['N']['street_name'] if row['usrn'] == 101]
+            self.assertCountEqual(languages, ['cy', 'und'])
+
+    def test_equal_keys_across_usrns_keep_preferred_display_and_both_supports(self):
+        supplied = [
+            record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+            record(ID='osgb1000000000000002', NAME1='High Street', NAME1_LANG='eng'),
+            record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng'),
+        ]
+        identities = set()
+        for reverse in (False, True):
+            for preferences, output in self.project(supplied, reverse=reverse).items():
+                expected = 'Stryd Fawr' if preferences[0] == 'cy' else 'High Street'
+                ranked, = [row for row in output['R']['ranked']
+                           if row['postcode_norm'] == 'LN11AA' and row['usrns'] == [101, 102]]
+                self.assertEqual(ranked['display_name'], expected)
+                self.assertIn('multiple_ids', ranked['reason_codes'])
+                self.assertEqual(len(ranked['evidence_ids']), 2)
+                supports = {row['facts']['usrn']: row['facts']['display_name']
+                            for row in output['E']['evidence'] if row['evidence_id'] in ranked['evidence_ids']}
+                self.assertEqual(supports, {101: expected, 102: 'High Street'})
+                street, = [row for row in output['L']['street'] if row['candidate_id'] == ranked['candidate_id']]
+                self.assertIsNone(street['usrn'])
+                self.assertEqual(street['street_name'], expected)
+                self.assertEqual((street['rank'], str(street['support_share']), street['property_count']), (1, '0.6667', 2))
+                identities.add(street['candidate_id'])
+        self.assertEqual(len(identities), 1)
 
     def test_unusable_alternative_does_not_change_paired_display(self):
         for reverse in (False, True):

@@ -73,7 +73,7 @@ class MatchingScaleTests(unittest.TestCase):
                     assignment_context=[dict(assignment_evidence=['history'+pc+str(j)], directory_evidence=['directory'+pc])],
                     usrn=j if valid else None, link_eligible=valid, link_reasons=[], link_evidence=['link'+pc+str(j), 'directory'+pc],
                     name_count=1 if valid else 0, name_evidence=['name'+pc+str(j)] if valid else [],
-                    name_rows=[dict(name_key='ROAD', display_name='Road', evidence_id='name'+pc+str(j))]))
+                    name_rows=[dict(name_key='ROAD', display_name='Road', language=None, evidence_id='name'+pc+str(j))]))
                 if valid:
                     supports.append(dict(postcode_norm=pc, usrn=j, property_count=1, uprns=[j]))
         for row in joined:
@@ -120,7 +120,7 @@ class MatchingScaleTests(unittest.TestCase):
         CountedRow.reads = 0
         with patch.object(module, 'query', side_effect=lambda *a: next(queries)), patch.object(module, 'Evidence', Evidence), patch.object(common, 'insert', side_effect=insert):
             with patch.object(module, 'insert', side_effect=insert, create=True):
-                module.materialize(None, node={}, lock={'scope':{'complete':True}}, root=None, tables={},
+                module.materialize(None, node={}, lock={'scope':{'complete':True}, 'config':{'N':{'parameters':{'languages':['en']}}}}, root=None, tables={},
                     parents={'D':{'directory_base':('x','d')},'U':{'property_postcode':('x','p'),'property_street':('x','s')},'N':{'street_name':('x','n')}})
         return dict(output), dict(calls), joined.visits, CountedRow.reads
 
