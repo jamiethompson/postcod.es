@@ -15,7 +15,8 @@ class BoundedClosureTests(unittest.TestCase):
     def test_sql_closure_matches_all_fixture_claims_and_repeated_parent_tables(self):
         from pipeline.v4.canonical import canonical_bytes
         from pipeline.v4.engines.closure import lineage_rows
-        from pipeline.v4.engines.projection import lineage_rows as oracle
+        from test_v4_matching_scale import reference
+        oracle = reference("projection").lineage_rows
         _, lock, outputs, _ = self.run_fixture()
         parents = {stage: outputs[stage] for stage in ['D','U','N','O','E','S','R']}
         expected = sorted(map(canonical_bytes, oracle(self.conn, lock, parents)))
@@ -38,8 +39,11 @@ class BoundedClosureTests(unittest.TestCase):
         row = {'evidence_id': evidence_id({'schema':'v4.evidence/1', **claim}), **claim}
         tables = {'evidence': ('v4_work','wide_closure_evidence')}
         create_tables(self.conn, tables)
-        insert(self.conn, tables, 'evidence', [row,row])
-        actual = list(lineage_rows(self.conn, lock, {'first':tables,'again':tables}))
+        again = {'evidence': ('v4_work', 'another_wide_evidence')}
+        create_tables(self.conn, again)
+        for target in (tables, again):
+            insert(self.conn, target, 'evidence', [row])
+        actual = list(lineage_rows(self.conn, lock, {'first':tables,'again':again}))
         self.assertEqual(len(actual),1)
         self.assertEqual(actual[0]['facts'],facts)
 

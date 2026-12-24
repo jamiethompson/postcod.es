@@ -2,15 +2,14 @@
 from uuid import uuid4
 
 from psycopg import sql
-from psycopg.rows import dict_row
 
 from ..canonical import canonical_digest
 from ..errors import require
 from ..lineage import evidence_id, lineage_record_id
-from .common import table
+from .common import stream, table
 
 
-def lineage_rows(conn, lock, parents):
+def lineage_rows(conn, lock, parents, *, flatten=True):
     """Validate and flatten closure inside the caller's transaction.
 
     Temporary relations persist until transaction end, including on errors. Names
@@ -18,38 +17,26 @@ def lineage_rows(conn, lock, parents):
     Cycle detection uses SQL topological pruning, one scan per graph depth.
     """
     prefix = 'closure_' + uuid4().hex
-    refs = {kind: sql.Identifier('pg_temp', prefix + '_' + kind)
-            for kind in ('evidence', 'parent', 'influence', 'pending')}
-    def execute(statement, params=None):
-        return conn.execute(statement, params)
-    def stream(statement):
-        with conn.cursor(name=prefix + '_cursor', row_factory=dict_row) as cursor:
-            cursor.execute(statement)
-            while batch := cursor.fetchmany(500):
-                yield from batch
-    def check(statement, detail, code='lineage_mismatch'):
-        require(not execute(statement).fetchone()[0], code, detail,
-                'Rebuild the complete provenance closure.', 4)
-    for kind in ('evidence', 'parent', 'influence'):
-        execute(sql.SQL('CREATE TEMP TABLE {} (body jsonb) ON COMMIT DROP').format(refs[kind]))
-        seen = set()
-        for outputs in parents.values():
-            if kind not in outputs or tuple(outputs[kind]) in seen:
-                continue
-            seen.add(tuple(outputs[kind]))
-            execute(sql.SQL('INSERT INTO {} SELECT to_jsonb(t) FROM {} t').format(refs[kind], table(outputs[kind])))
-    for kind in ('evidence', 'parent', 'influence'):
-        dedup = sql.Identifier('pg_temp', prefix + '_dedup')
-        execute(sql.SQL('CREATE TEMP TABLE {} ON COMMIT DROP AS SELECT DISTINCT body FROM {}').format(dedup, refs[kind]))
-        execute(sql.SQL('TRUNCATE {}').format(refs[kind]))
-        execute(sql.SQL('INSERT INTO {} SELECT body FROM {}').format(refs[kind], dedup))
-        execute(sql.SQL('DROP TABLE {}').format(dedup))
+    refs = {kind: sql.Identifier("pg_temp", prefix + "_" + kind)
+            for kind in ("evidence", "parent", "influence", "pending")}
+    execute = conn.execute
+
+    def check(statement, detail):
+        require(not execute(statement).fetchone()[0], "lineage_mismatch", detail,
+                "Rebuild the complete provenance closure.", 4)
+
+    for kind in ("evidence", "parent", "influence"):
+        relations = sorted({tuple(outputs[kind]) for outputs in parents.values() if kind in outputs})
+        selects = [sql.SQL('SELECT to_jsonb(t) AS body FROM {} t').format(table(ref)) for ref in relations]
+        query = sql.SQL(" UNION ALL ").join(selects) if selects else sql.SQL("SELECT NULL::jsonb AS body WHERE FALSE")
+        execute(sql.SQL("CREATE TEMP TABLE {} ON COMMIT DROP AS SELECT DISTINCT body FROM ({}) t")
+                .format(refs[kind], query))
     e, p, i, pending = (refs[k] for k in ('evidence', 'parent', 'influence', 'pending'))
     check(sql.SQL("SELECT EXISTS(SELECT 1 FROM {} GROUP BY body->>'evidence_id' HAVING count(*)>1)").format(e), 'Provenance rows conflict.')
     execute(sql.SQL("CREATE UNIQUE INDEX ON {} ((body->>'evidence_id'))").format(e))
     grant_digests = {g['id']: canonical_digest(g) for g in lock['grants']}
     grants = {item['input_id']: grant_digests[item['grant_id']] for item in lock['inputs']}
-    for wrapped in stream(sql.SQL('SELECT body FROM {}').format(e)):
+    for wrapped in stream(conn, sql.SQL('SELECT body FROM {}').format(e)):
         row = wrapped['body']
         require(evidence_id({'schema': 'v4.evidence/1', **{k:v for k,v in row.items() if k != 'evidence_id'}}) == row['evidence_id'], 'lineage_mismatch', 'An evidence digest differs from its contents.', 'Rebuild the affected closure.', 4)
         if row['input_id'] is not None:
@@ -71,8 +58,8 @@ def lineage_rows(conn, lock, parents):
     while execute(sql.SQL("DELETE FROM {} n WHERE NOT EXISTS(SELECT 1 FROM {} p JOIN {} a ON a.id=p.body->>'parent_evidence_id' WHERE p.body->>'evidence_id'=n.id)").format(pending,p,pending)).rowcount:
         pass
     check(sql.SQL('SELECT EXISTS(SELECT 1 FROM {})').format(pending), 'The provenance graph contains a cycle.')
-    for kind in ('evidence', 'parent', 'influence'):
-        for wrapped in stream(sql.SQL('SELECT body FROM {}').format(refs[kind])):
+    for kind in (('evidence', 'parent', 'influence') if flatten else ()):
+        for wrapped in stream(conn, sql.SQL('SELECT body FROM {}').format(refs[kind])):
             row = wrapped['body']
             record = dict(kind=kind, subject_kind='evidence', subject_id=None, parent_ids=[], parent_role=None, purpose=None, input_id=None, source_record=None, method=None, grant_digests=[], decision=None, reason_codes=[], facts={})
             if kind == 'evidence':
