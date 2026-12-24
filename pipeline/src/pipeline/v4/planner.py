@@ -52,11 +52,13 @@ def build_plan(value, *, environment, engine="postgres", cache_records=None, gra
     require({item["envelope"]["product"] for item in inputs} == set(PRODUCTS),
             "required_part_missing", "The complete planning graph requires every base product role.", "Supply all seven approved product roles before planning.")
     grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_digests = {key: c.canonical_digest(grant) for key, grant in grants.items()}
     by_role = {item["role"]: item for item in inputs}
     nodes, index, influences = [], {}, {}
     def add(stage, role, dependencies, input_roles, config, purposes):
         entries = [rights_slice(grants[by_role[name]["grant_id"]], name,
-                               by_role[name]["selection"]["fields"], value["scope"], purposes)
+                               by_role[name]["selection"]["fields"], value["scope"], purposes,
+                               grant_digest=grant_digests[by_role[name]["grant_id"]])
                    for name in sorted(input_roles)]
         rights = {"schema": "v4.rights-slices/1", "entries": entries}
         if stage == "P":

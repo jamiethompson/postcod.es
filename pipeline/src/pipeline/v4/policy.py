@@ -77,13 +77,14 @@ def evaluate_inputs(grant, inputs, *, profile, environment, scope):
     source roster or validated declaration between authorization operations.
     """
     validate_grant(grant)
+    roles = set(grant["roles"])
     for item in inputs:
         _evaluate(grant, profile=profile, environment=environment, scope=scope,
                   envelope=item["envelope"], role=item["role"],
-                  selected_fields=item["acquisition"]["expected_header"])
+                  selected_fields=item["acquisition"]["expected_header"], permitted_roles=roles)
 
 
-def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None):
+def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fields, now=None, permitted_roles=None):
     now = operation_time() if now is None else now
     require(isinstance(now, datetime) and now.tzinfo is not None)
     code = {"deny": "grant_denied", "review": "grant_review_required", "qa_only": "grant_scope_mismatch", "revoked": "grant_revoked"}.get(grant["decision"])
@@ -98,7 +99,7 @@ def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fi
     if environment == "production" and (grant["fixture_only"] or profile != "gb_open" or scope["kind"] != "national"):
         raise V4Error("target_scope_forbidden", "Fixture, regional and control work cannot target production.", "Use the isolated lab environment.", 3)
     matches = (environment in grant["environments"] and envelope["product"] in grant["products"] and
-               envelope["source_release"] in grant["source_releases"] and role in grant["roles"] and
+               envelope["source_release"] in grant["source_releases"] and role in (grant["roles"] if permitted_roles is None else permitted_roles) and
                set(selected_fields) <= set(grant["fields"]) and set(scope["territories"]) <= set(grant["territories"]) and
                all(grant["purposes"][purpose] for purpose in REQUIRED_PURPOSES))
     require(matches, "grant_scope_mismatch", "Grant release, role, field, territory, environment or purpose scope is insufficient.",
@@ -109,10 +110,10 @@ def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fi
             "Fixture grants are lab-only.", "Use the isolated lab environment.", 3)
 
 
-def rights_slice(grant, role, fields, scope, purposes):
+def rights_slice(grant, role, fields, scope, purposes, *, grant_digest=None):
     """Only relevant permissions invalidate an upstream node, never lock-wide policy."""
     return {"schema": "v4.rights-slice/1", "role": role, "fields": sorted(fields, key=lambda field: field.encode()),
-            "grant_digest": c.canonical_digest(grant),
+            "grant_digest": c.canonical_digest(grant) if grant_digest is None else grant_digest,
             "territories": scope["territories"], "decision": grant["decision"], "fixture_only": grant["fixture_only"],
             "valid_from": grant["valid_from"], "valid_until": grant["valid_until"], "review_due": grant["review_due"],
             "terms_sha256": grant["terms_sha256"], "reviewer": grant["reviewer"], "evidence_id": grant["evidence_id"],

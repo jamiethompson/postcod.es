@@ -72,3 +72,7 @@ influence bookkeeping and 500-row output batches in the touched loops. Frozen
 before/after oracles and PostgreSQL fixtures compare all outputs and full lineage,
 including skew and absent evidence. Whole-relation client buffering and national
 SQL/memory limits remain blockers; full native execution stays gated.
+
+V4 cache probes retain the same protected replica observation through verification
+and incident attribution. See [operation-local cache and rights work](../spec/pipeline_v4/m2/README.md#operation-local-cache-and-rights-work)
+for unchanged identities, live-check boundaries and remaining roster scaling limits.
