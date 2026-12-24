@@ -212,6 +212,28 @@ class NativeNamesVotingTests(unittest.TestCase):
                             self.assertEqual(sum(parent['role'] == 'whole_road_name' for parent in claim['parents']),
                                              2 if claim['facts']['whole_road_toid'] == witness_road else 1)
 
+    def test_equal_key_cross_road_display_follows_language_preference(self):
+        for route in (False, True):
+            for reverse in (False, True):
+                supplied = [record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym'),
+                            record(ID='osgb1000000000000004', NAME1='High Street', NAME1_LANG='eng',
+                                   **({'NAME2':'A123', 'NAME2_LANG':'cym'} if route else {})),
+                            record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                            record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+                outputs = self.project(supplied, reverse=reverse, cross_road=True)
+                identities = []
+                for preferences, output in outputs.items():
+                    street = next(row for row in output['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+                    self.assertEqual(street['street_name'], 'Stryd Fawr' if preferences[0] == 'cy' else 'High Street')
+                    identities.append(tuple(street[field] for field in ('candidate_id', 'rank', 'support_share', 'property_count')))
+                    self.assertEqual(street['property_count'], 1)
+                    self.assertEqual(str(street['support_share']), '0.3334')
+                    claims = [row for row in output['N']['evidence'] if row['method'] == 'whole_road_name/1' and row['facts']['usrn'] == 101]
+                    self.assertEqual(len(claims), 2)
+                    for claim in claims:
+                        self.assertEqual(sum(parent['role'] == 'whole_road_name' for parent in claim['parents']), 1)
+                self.assertEqual(identities[0], identities[1])
+
     def test_unusable_alternative_does_not_change_paired_display(self):
         for reverse in (False, True):
             result = self.project([

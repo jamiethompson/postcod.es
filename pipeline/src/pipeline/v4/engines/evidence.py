@@ -65,7 +65,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
         GROUP BY p.postcode_norm,l.usrn
       ), names AS (
         SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) name_count,
-          jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,'evidence_id',evidence_id)
+          jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,'language',language,'evidence_id',evidence_id)
             ORDER BY name_key COLLATE "C",display_name COLLATE "C",evidence_id)
             FILTER(WHERE (quality->>'eligible_name')::boolean) name_rows,
           jsonb_agg(evidence_id ORDER BY evidence_id) name_evidence
@@ -157,6 +157,7 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
             summary["status"] != "active" or parent in excluded_parents)
         append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
                           "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
+    language_order = {language: index for index, language in enumerate(lock["config"]["N"]["parameters"]["languages"])}
     for street in street_rows:
         if not street["uprns"] or street["name_count"] != 1:
             continue
@@ -171,7 +172,7 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
                 edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
                 edges += [("directory_history", parent) for parent in context["directory_evidence"]]
         name_rows = street["name_rows"]
-        chosen=min(name_rows,key=lambda row:(row["name_key"].encode(),row["display_name"].encode(),row["evidence_id"]))
+        chosen=min(name_rows,key=lambda row:(row["name_key"].encode(),language_order.get(row["language"], len(language_order)),row["display_name"].encode(),row["evidence_id"]))
         claim=evidence.derived("eligible_property_support/1",edges,{"postcode_norm":pc,"usrn":usrn,"uprns":street["uprns"],
             "name_key":chosen["name_key"],"display_name":chosen["display_name"],"aliases":sorted({row["display_name"] for row in name_rows})})
         append_output(conn,tables,batches,"support",{"postcode_norm":pc,"usrn":usrn,"property_count":len(street["uprns"]),

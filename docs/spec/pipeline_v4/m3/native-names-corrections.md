@@ -39,3 +39,16 @@ conflicts. Unknown validity remains unresolved. The native build stays gated.
 
 See [the growth checks](property-recovery-evidence.md) for duplicate-heavy
 and many-road cases and the limits of the evidence.
+
+For eligible observations sharing one match key, E carries each observation's
+language with its display and applies the configured N language order before the
+existing bytewise spelling and evidence tie-break. Thus a monolingual English
+observation on another road cannot displace an explicitly supplied Welsh display
+when Welsh is preferred. Unknown or unlisted languages follow listed languages.
+This chooses among supplied labels; it neither invents a translation nor moves
+source evidence between roads. Candidate identity, support count and share are
+unchanged. E remains dependent on the N node identity and its ordered preferences.
+The existing grouped name stream gains one scalar per name and one constant-time
+language lookup in its existing minimum scan; query counts and name fanout stay
+unchanged (1,000 names for 1,000 properties by 1,000 roads). National skew and
+memory acceptance remain unknown.
