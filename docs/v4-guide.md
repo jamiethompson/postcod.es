@@ -39,8 +39,9 @@ The current delivery boundary is as follows.
   [#52](https://github.com/jamiethompson/postcod.es/pull/52).
 - Connecting admitted native records to matching is still in progress under
   [#50](https://github.com/jamiethompson/postcod.es/issues/50), starting with
-  [#53](https://github.com/jamiethompson/postcod.es/pull/53). Language selection
-  and the dates behind property/street relationships need their own checks.
+  [#53](https://github.com/jamiethompson/postcod.es/pull/53). We have tested
+  language selection through lookup in [#60](https://github.com/jamiethompson/postcod.es/pull/60).
+  We still need to establish when the property and street links were valid.
 - Complete native builds remain blocked in the executable path. There is no
   accepted national V4 dataset or published V4 release yet.
 
@@ -122,10 +123,16 @@ add up to exactly `1.0000`.
 
 Suppose the supplier also calls High Street **Stryd Fawr**. Sorting by the
 displayed words would move it from first to last when someone switches to Welsh.
-That could even move the extra fraction to Market Road. The rule we need to
-verify in [#50](https://github.com/jamiethompson/postcod.es/issues/50) is that
-both labels refer to one street with a stable sorting key. Changing language
-should change the label and leave the votes, position and share alone.
+That could move the extra fraction to Market Road. The version under review
+uses the same sorting key for both labels. It compares the two standardized
+names and uses the one that comes first in byte order, here HIGH STREET.
+That key stays put when the reader switches languages.
+
+In the [three-street test](https://github.com/jamiethompson/postcod.es/pull/60),
+Stryd Fawr keeps first place and its `0.3334` share. Market Road and Park Lane
+each keep `0.3333`. A second record saying only Stryd Fawr adds evidence for
+the same street. It cannot give one property a second vote. If the supplier
+also gives a different, unrelated name, we withhold the disputed vote.
 
 ## Why a plausible street name may still be withheld
 
@@ -198,6 +205,11 @@ deliberately changes the final tile during import. The first 818 completed tiles
 remain available, the failing tile is rolled back, and a resumed run checks the
 earlier work before completing the restored tile.
 
+The system checks the exact stored copy it intends to reuse. If another
+worker wants to replace that copy, it must wait until verification finishes.
+If the check fails, the incident identifies the copy that failed, even if a
+replacement arrives immediately afterwards.
+
 Reuse also checks current permission. A result does not remain usable merely
 because a previous run was allowed to produce it. Damaged stored output causes
 an integrity failure; explicit recovery must reproduce the expected answer and
@@ -212,11 +224,21 @@ millions of records tests something else. Even a tenth of a millisecond of
 extra work per record adds about 72 minutes across 43 million records.
 That is the size of a reported historical import, not a measured V4 runtime.
 
-A second trap comes at the end of the build. We can read source files in small
+File count can cause a different problem. Imagine checking a folder of
+100 files before reusing each file in it. We would inspect 10,000 entries.
+A folder of 1,000 would mean a million inspections. We measured this pattern
+in the [cache checks](https://github.com/jamiethompson/postcod.es/issues/49).
+We removed a duplicate check, but still revisit the whole folder for each
+decision. A faster design must still notice a changed file or revoked permission.
+
+Another trap comes at the end of the build. We can read source files in small
 batches and still run out of memory if we collect every evidence record in a
 list to calculate the final fingerprint. The order and exact bytes matter.
 We can feed those bytes to the calculation a batch at a time, checking that
-the resulting fingerprint and release identifier stay identical.
+the resulting fingerprint and release identifier stay identical. We checked
+that on two builds, one with 526 evidence records and one with 5,260. Within
+each build the old and new calculations agreed. A particularly large postcode
+or a single record listing thousands of links could still use substantial memory.
 
 We check file count, record count and unusually large groups separately.
 The [scale notes](agent/scale.md) explain what we have measured and which
