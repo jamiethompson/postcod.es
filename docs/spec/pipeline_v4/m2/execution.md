@@ -166,3 +166,16 @@ The stored numeric-set validator checks list shape and each positive signed
 `usrns=[[]]` now fails with exit 4, exactly one integrity incident and quarantined
 admission; no raw Python type error escapes. All eight store tests pass against
 disposable PostgreSQL (15.33 seconds at this checkpoint).
+
+At the admission write boundary, recheck the time limits of the exact lock grants
+whose current revisions were verified under transaction locks, after physical and
+stage validation. Candidate registration repeats this same time rule after
+coverage hashing and capability validation. A shared registry lock cannot prevent
+`valid_until` or `review_due` passing during expensive verification. Expiry raises
+the existing rights error and rolls back the transaction, preserving admissions
+and candidate metadata. These checks do not repeat source roster walks, decoding,
+input evaluation or database queries: added work is linear in distinct lock grants
+per admission/candidate, with no added per-file, per-batch or per-row work. Valid
+build identities and deterministic outputs are unchanged. National row totals,
+fan-out, largest groups and memory budgets remain unmeasured; this closes the
+expiry defect, not the broader national execution blockers in #49.

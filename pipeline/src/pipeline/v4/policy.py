@@ -90,12 +90,7 @@ def _evaluate(grant, *, profile, environment, scope, envelope, role, selected_fi
     code = {"deny": "grant_denied", "review": "grant_review_required", "qa_only": "grant_scope_mismatch", "revoked": "grant_revoked"}.get(grant["decision"])
     if code:
         raise V4Error(code, "The declared grant does not authorize this influencing input.", "Obtain a reviewed in-scope grant or remove the influence.", 3)
-    if now < c.instant(grant["valid_from"]):
-        raise V4Error("grant_scope_mismatch", "The grant is not effective at the operation clock.", "Use an effective reviewed grant.", 3)
-    if grant["valid_until"] is not None and now >= c.instant(grant["valid_until"]):
-        raise V4Error("grant_expired", "The grant has expired at the operation clock.", "Obtain a current reviewed grant; semantic as-of does not extend validity.", 3)
-    if now >= c.instant(grant["review_due"]):
-        raise V4Error("grant_review_required", "The grant review obligation is due.", "Complete a new reviewed grant revision.", 3)
+    check_time(grant, now=now)
     if environment == "production" and (grant["fixture_only"] or profile != "gb_open" or scope["kind"] != "national"):
         raise V4Error("target_scope_forbidden", "Fixture, regional and control work cannot target production.", "Use the isolated lab environment.", 3)
     matches = (environment in grant["environments"] and envelope["product"] in grant["products"] and
@@ -118,3 +113,14 @@ def rights_slice(grant, role, fields, scope, purposes, *, grant_digest=None):
             "valid_from": grant["valid_from"], "valid_until": grant["valid_until"], "review_due": grant["review_due"],
             "terms_sha256": grant["terms_sha256"], "reviewer": grant["reviewer"], "evidence_id": grant["evidence_id"],
             "purposes": {purpose: grant["purposes"][purpose] for purpose in sorted(purposes)}}
+
+
+def check_time(grant, *, now=None):
+    """Recheck an already validated, locked declaration without input traversal."""
+    now = operation_time() if now is None else now
+    if now < c.instant(grant["valid_from"]):
+        raise V4Error("grant_scope_mismatch", "The grant is not effective at the operation clock.", "Use an effective reviewed grant.", 3)
+    if grant["valid_until"] is not None and now >= c.instant(grant["valid_until"]):
+        raise V4Error("grant_expired", "The grant has expired at the operation clock.", "Obtain a current reviewed grant; semantic as-of does not extend validity.", 3)
+    if now >= c.instant(grant["review_due"]):
+        raise V4Error("grant_review_required", "The grant review obligation is due.", "Complete a new reviewed grant revision.", 3)

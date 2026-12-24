@@ -238,6 +238,9 @@ class PostgresStore:
         mismatch=original[0]=='complete' and original[1:]!=(semantic,lineage)
         prior=conn.execute('SELECT a.materialization_id,a.state,i.code FROM v4_meta.node_admission a LEFT JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s FOR UPDATE OF a',(node['node_key'],)).fetchone()
         require(not prior or prior[2]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
+        from .policy import check_time
+        for grant in lock['grants']:
+            check_time(grant)
         identifier=str(uuid.uuid4())
         manifest={'schema':'v4.materialization/1','node_key':node['node_key'],'outputs':outputs,
                   'physical_encoding':'postgres-ordered-copy-binary/1','repair_of':str(prior[0]) if prior else None}
