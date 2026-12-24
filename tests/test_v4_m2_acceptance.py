@@ -545,6 +545,21 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(one_worker["nodes"]), 17)
         self.assert_answers(first, one_worker)
         self.assert_lineage(first, one_worker, first_lock)
+        # Independently retain the previous full-array identity oracle on this
+        # small fixture, including the full descriptor and release claim.
+        import psycopg
+        from pipeline.v4.candidate import read_candidate
+        from pipeline.v4.capabilities import fixture_capabilities
+        from pipeline.v4.canonical import canonical_digest
+        from pipeline.v4.identity import identity_digest
+        lineage = sorted(self.rows(first, self.node(one_worker, "L")["outputs"], "lineage"),
+                         key=lambda row: row["record_id"])
+        expected_descriptor = fixture_capabilities(first_lock, coverage_evidence_digest=canonical_digest(lineage))
+        with psycopg.connect(first["dsn"]) as conn:
+            retained = read_candidate(conn, one_worker["release_id"])
+        self.assertEqual(retained["capability_descriptor"], expected_descriptor)
+        expected_claim = dict(retained["release_claim"], capability_digest=canonical_digest(expected_descriptor))
+        self.assertEqual(identity_digest(expected_claim), one_worker["release_id"])
         property_outputs = self.node(one_worker, "U")["outputs"]
         self.assertEqual(len(self.rows(first, property_outputs, "property_postcode")), 26)
         self.assertEqual(len(self.rows(first, property_outputs, "property_street")), 25)
