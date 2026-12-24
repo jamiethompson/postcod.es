@@ -64,6 +64,17 @@ class NativeNameSelectionIndependentTests(unittest.TestCase):
                 self.assertEqual(facts['selected_slot'], slot)
                 self.assertEqual(typed, before)
 
+    def test_usable_welsh_label_survives_english_route_alternative(self):
+        typed = native_names.parse_row(record(NAME1='Stryd Fawr', NAME1_LANG='cym',
+                                             NAME2='A123', NAME2_LANG='eng'))
+        for preferences in (['en', 'cy'], ['cy', 'en']):
+            facts, selected = names.select_native_name(typed, preferences)
+            self.assertEqual(selected['display_name'], 'Stryd Fawr')
+            self.assertEqual(len(facts['slots']), 2)
+        route = native_names.parse_row(record(NAME1='A123', NAME1_LANG='cym',
+                                             NAME2='B456', NAME2_LANG='eng'))
+        self.assertFalse(names.plausible(names.select_native_name(route, ['en'])[1]['display_name']))
+
     def test_invalid_preferences_are_safe_errors_and_input_restrictions_remain_sorted_sets(self):
         for invalid in (None, {}, (), 'en', [True], [0], [[]], [{}], [], ['en', 'en'], ['en', 'eng']):
             config = manifest.default_config()
@@ -133,7 +144,7 @@ class NativeNameClaimsIndependentTests(unittest.TestCase):
         cls.lab = cls.cluster.__enter__()
         cls.addClassCleanup(cls.cluster.__exit__, None, None, None)
 
-    def test_equal_language_aliases_form_one_claim_but_independent_record_keeps_a_competing_claim(self):
+    def test_explicit_alias_pair_and_single_label_witness_form_one_claim(self):
         # This explicitly bounded I/N component resolves the full mandatory roster
         # but admits only one invented tile, plus fixture USRN/LIDS inputs.
         with tempfile.TemporaryDirectory() as temporary:
@@ -183,13 +194,13 @@ class NativeNameClaimsIndependentTests(unittest.TestCase):
                 postgres.materialize(conn, node={'stage': 'N', 'role': 'N'}, lock=lock,
                                      root=root, tables=tables, parents=parents)
                 result = {role: rows(conn, ref) for role, ref in tables.items()}
-            self.assertEqual({row['display_name'] for row in result['street_name']}, {'Primary Road', 'Different Road'})
-            self.assertEqual(len(result['street_name']), 2)
+            self.assertEqual({row['display_name'] for row in result['street_name']}, {'Primary Road'})
+            self.assertEqual(len(result['street_name']), 1)
             claims = [row for row in result['evidence'] if row['method'] == 'whole_road_name/1']
             paired = next(row for row in claims if len(row['facts']['name_selection']['slots']) == 2)
             self.assertEqual(paired['grant_digests'], [canonical.canonical_digest(lock['grants'][0])])
             self.assertEqual(paired['facts']['name_selection']['selected_slot'], 'primary')
-            self.assertEqual(len([parent for parent in paired['parents'] if parent['role'] == 'whole_road_name']), 2)
+            self.assertEqual(len([parent for parent in paired['parents'] if parent['role'] == 'whole_road_name']), 3)
             self.assertTrue(all(row['status'] is None and row['valid_from'] is None and row['valid_until'] is None
                                 and row['quality'] == {'eligible_name': True} for row in result['street_name']))
             self.assertEqual(len([row for row in result['evidence'] if row['input_id'] == selected['input_id']]), 3)

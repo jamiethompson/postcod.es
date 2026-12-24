@@ -71,6 +71,10 @@ def _route(cells):
             detail="An Open Names postcode identifier has a conflicting local type.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
+    if postcode_norm is not None:
+        require(_postcode(cells[0]) == postcode_norm
+                and (not cells[4].strip() or _postcode(cells[4]) == postcode_norm),
+                detail="The Open Names postcode names and identifier disagree.")
     if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):
         return {"excluded": True}
     require(country in COUNTRIES, "territory_country_unknown",
@@ -105,13 +109,13 @@ def parse_row(row):
     typed = _route([row[key] for key in HEADER])
     if typed["excluded"]:
         return typed
-    require(all(row[key] for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
+    require(all(row[key].strip() for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
             detail="A mandatory Open Names text field is blank.")
     require(row["TYPE"] in PLACE_TYPES and len(row["NAME1"]) <= 250 and len(row["NAME2"]) <= 250,
             detail="An Open Names type or name is outside the documented schema.")
     require(row["NAME1_LANG"] in LANGUAGES
             and row["NAME2_LANG"] in LANGUAGES
-            and (row["NAME2"] != "" or row["NAME2_LANG"] == ""),
+            and (row["NAME2"].strip() != "" or row["NAME2_LANG"] == ""),
             detail="An Open Names language tag is unsupported or has no corresponding name.")
     require(all("\x00" not in value and "\ufeff" not in value for value in row.values()),
             detail="An Open Names field contains an embedded control marker.")
@@ -143,9 +147,9 @@ def parse_row(row):
         require(row["TYPE"] == "other" and all(value == "" for value in bounds),
                 detail="An Open Names postcode has an inconsistent type or rectangle.")
     typed.update(source_id=row["ID"], local_type=local_type, feature_type=row["TYPE"],
-                 display_name=row["NAME1"], alternative_name=row["NAME2"] or None,
+                 display_name=row["NAME1"], alternative_name=row["NAME2"] if row["NAME2"].strip() else None,
                  name_language=LANGUAGES[row["NAME1_LANG"]],
-                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"] else None,
+                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"].strip() else None,
                  whole_road_toid=whole_road_toid, easting=east, northing=north,
                  most_detail_view_res=most, least_detail_view_res=least,
                  related_spatial_object=row["RELATED_SPATIAL_OBJECT"] or None)

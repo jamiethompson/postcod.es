@@ -74,6 +74,26 @@ class NativeNamesTests(unittest.TestCase):
                 self.assertEqual(rows[0][2]["alternative_language"], "en")
                 self.assertEqual(rows, list(self.reader(tile_bytes([first, second], bom))))
 
+    def test_postcode_second_name_must_agree_before_territory_routing(self):
+        row = record(ID="AB12AA", NAME1="AB1 2AA", TYPE="other", LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")
+        for alternative in ("ab12aa", "AB1  2AA", "   "):
+            typed = list(self.reader(tile_bytes([row | {"NAME2": alternative}])))[0][2]
+            self.assertEqual(typed["postcode_norm"], "AB12AA")
+        for alternative in ("AB1 2AB", "BT1 2AA", "JE1 1AA"):
+            with self.subTest(alternative=alternative), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([row | {"NAME2": alternative}])))
+            self.assertNotIn(alternative, str(caught.exception))
+
+    def test_blank_names_and_orphan_language_tags(self):
+        for changes in ({"NAME1": "  "}, {"NAME2": "  ", "NAME2_LANG": "eng"}):
+            with self.subTest(changes=changes), self.assertRaises(V4Error):
+                list(self.reader(tile_bytes([record(**changes)])))
+        raw = record(NAME2="  ")
+        parsed = list(self.reader(tile_bytes([raw])))[0]
+        self.assertEqual(parsed[1], raw)
+        self.assertIsNone(parsed[2]["alternative_name"])
+        self.assertIsNone(parsed[2]["alternative_language"])
+
     def test_postcodes_remain_distinct_from_outward_districts(self):
         row = record(ID="AB12AA", NAME1="AB1 2AA", TYPE="other", LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")
         typed = list(self.reader(tile_bytes([row])))[0][2]

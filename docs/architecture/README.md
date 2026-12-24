@@ -80,3 +80,8 @@ for unchanged identities, live-check boundaries and remaining roster scaling lim
 The [property processing notes](../spec/pipeline_v4/m3/property-batches.md)
 describe how ordered reads, temporary tables and indexed evidence lookups
 replace whole input lists in directory and property processing.
+
+V4 native Names correction: postcode alternative labels must normalize to the primary
+postcode and identifier before territory routing. Whitespace-only alternative names
+are typed as absent (raw untagged cells remain preserved); blank primary names and
+orphan language tags fail with redacted errors. V3 behavior is unchanged.

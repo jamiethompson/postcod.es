@@ -205,6 +205,32 @@ class NativeNamesIntakeTests(unittest.TestCase):
         allowed = deepcopy(self.request['scope']); allowed['territories'] = sorted([*allowed['territories'], 'GB-WLS'])
         native_names_intake.validate_scope(typed, allowed, self.request['grants'][0])
 
+    def test_contradictory_postcode_alternative_refuses_fresh_and_replay_redacted(self):
+        from pipeline.v4.engines.common import create_tables
+        item = self.names_items(self.request)[0]
+        path = self.root / item['acquisition']['path']
+        item = self.names_items(self.resolve())[0]
+        for alternative in ('AB1 2AB', 'BT1 2AA', 'JE1 1AA'):
+            row = record(ID='AB12AA', NAME1='AB1 2AA', NAME2=alternative,
+                         LOCAL_TYPE='Postcode', TYPE='other', POSTCODE_DISTRICT='')
+            path.write_bytes(tile_bytes([row]))
+            item['envelope'].update(bytes=path.stat().st_size, records=1,
+                                    member_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            for operation in (native_names_intake.materialize, native_names_intake.validate):
+                tables = {'source': ('v4_work', 'contradiction_source'),
+                          'quarantine': ('v4_work', 'contradiction_quarantine')}
+                with self.subTest(alternative=alternative, operation=operation.__name__):
+                    with self.store.connect() as conn:
+                        create_tables(conn, tables)
+                        with self.assertRaises(V4Error) as caught, conn.transaction():
+                            operation(conn, self.root, item, tables,
+                                      scope=self.request['scope'], grant=self.request['grants'][0])
+                        self.assertNotIn(alternative, str(caught.exception))
+                        for table in tables.values():
+                            self.assertEqual(conn.execute(sql.SQL('SELECT count(*) FROM {}.{}').format(
+                                *map(sql.Identifier, table))).fetchone()[0], 0)
+                        conn.rollback()
+
     def test_non_gb_postal_domains_refuse_fresh_intake_and_cached_reuse_without_retention(self):
         from pipeline.v4.engines.common import create_tables
         from psycopg.types.json import Jsonb

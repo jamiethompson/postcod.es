@@ -31,7 +31,8 @@ def select_native_name(typed, languages):
     if typed["alternative_name"] is not None:
         slots.append({"slot": "alternative", "display_name": typed["alternative_name"],
                       "language": typed["alternative_language"]})
-    selected = next((slot for language in languages for slot in slots if slot["language"] == language), slots[0])
+    usable = [slot for slot in slots if plausible(slot["display_name"])] or slots
+    selected = next((slot for language in languages for slot in usable if slot["language"] == language), usable[0])
     return {"slots": slots, "selected_slot": selected["slot"], "language_preferences": languages}, selected
 
 
@@ -69,8 +70,48 @@ def materialize(conn, *, node, lock, root, tables, parents):
       GROUP BY u.usrn,n.display_name,n.language,n.native_name,n.name_selection,l.whole_road_toid ORDER BY u.usrn,n.display_name COLLATE "C",l.whole_road_toid COLLATE "C"
     """, [records("os_open_usrn"), records("lids_10"), records("os_open_names")])
     aliases = lock["config"]["N"]["parameters"]["aliases"]
+    # Only one explicit pair signature on a road may reconcile a single-slot
+    # witness. Never infer translations from proximity or unrelated road names.
+    pairs = {}
     for row in joined:
+        if row["native_name"]:
+            keys = frozenset(name_key(slot["display_name"], aliases)
+                             for slot in row["name_selection"]["slots"]
+                             if plausible(slot["display_name"]))
+            if len(keys) == 2:
+                pairs.setdefault((row["usrn"], row["whole_road_toid"]), set()).add(keys)
+    expanded = []
+    for row in joined:
+        if row["native_name"] and len(pairs.get((row["usrn"], row["whole_road_toid"]), set())) > 1:
+            for slot in row["name_selection"]["slots"]:
+                if plausible(slot["display_name"]) or not plausible(row["display_name"]):
+                    expanded.append({**row, "display_name": slot["display_name"], "language": slot["language"],
+                                     "name_selection": {**row["name_selection"], "selected_slot": slot["slot"]}})
+        else:
+            expanded.append(row)
+    # Coalesce a supplied pair and its single-label witnesses, retaining every
+    # source parent and the pair's preferred display rather than alphabetic luck.
+    paired_rows = {}
+    for row in expanded:
+        group = (row["usrn"], row["whole_road_toid"])
+        if row["native_name"] and len(pairs.get(group, set())) == 1 and len(row["name_selection"]["slots"]) == 2:
+            paired_rows[group] = row
+    reconciled = []
+    for row in expanded:
+        pair_row = paired_rows.get((row["usrn"], row["whole_road_toid"]))
+        pair = next(iter(pairs.get((row["usrn"], row["whole_road_toid"]), [])), ())
+        if pair_row is not None and row is not pair_row and name_key(row["display_name"], aliases) in pair:
+            for field in ("usrn_parents", "link_parents", "name_parents"):
+                pair_row[field] = sorted(set(pair_row[field]) | set(row[field]))
+        else:
+            reconciled.append(row)
+    for row in reconciled:
         key = name_key(row["display_name"], aliases)
+        signatures = pairs.get((row["usrn"], row["whole_road_toid"]), set())
+        if row["native_name"] and len(signatures) == 1:
+            pair = next(iter(signatures))
+            if key in pair:
+                key = min(pair, key=lambda value: value.encode("utf-8"))
         facts = {"usrn": row["usrn"], "name_key": key, "whole_road_toid": row["whole_road_toid"]}
         if row["native_name"]:
             facts["name_selection"] = row["name_selection"]
