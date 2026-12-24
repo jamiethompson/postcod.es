@@ -58,3 +58,69 @@ class BoundedClosureTests(unittest.TestCase):
             evidence_id='missing',purpose='lookup',decision='include',reason_codes=[])])
         with self.assertRaises(V4Error):
             list(lineage_rows(self.conn,lock,{'bad':tables}))
+
+    def test_intermediate_closure_rejects_invalid_subjects_with_valid_evidence(self):
+        from psycopg import sql
+        from pipeline.v4.engines.closure import lineage_rows
+        from pipeline.v4.engines.common import table
+        from pipeline.v4.errors import V4Error
+        _, lock, outputs, _ = self.run_fixture()
+        for stage, subject_kind in [('E', 'postcode'), ('R', 'candidate')]:
+            with self.subTest(stage=stage):
+                self.conn.execute('SAVEPOINT invalid_subject')
+                ref = table(outputs[stage]['influence'])
+                self.conn.execute(sql.SQL("UPDATE {} SET subject_id='!' WHERE subject_kind=%s").format(ref), (subject_kind,))
+                self.assertGreater(self.conn.execute(sql.SQL("SELECT count(*) FROM {} WHERE subject_id='!'").format(ref)).fetchone()[0], 0)
+                parents = {key: outputs[key] for key in ['D','U','N','O','E','S','R'][:5 if stage == 'E' else 7]}
+                with self.assertRaises(V4Error):
+                    list(lineage_rows(self.conn, lock, parents, flatten=False))
+                self.conn.execute('ROLLBACK TO SAVEPOINT invalid_subject')
+                # A subsequent valid validation in the same session remains usable.
+                self.assertEqual(list(lineage_rows(self.conn, lock, parents, flatten=False)), [])
+
+    def test_executor_refuses_invalid_influence_before_first_admission(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from psycopg import sql
+        from pipeline.v4 import service
+        from pipeline.v4.engines import postgres
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request
+        from pipeline.v4.store import PostgresStore, engine_fingerprint
+        from pipeline.v4.errors import V4Error
+        from v4_m2_store_fixture import database, register_grants
+        for stage, kind in [('E', 'postcode'), ('R', 'candidate')]:
+            with self.subTest(stage=stage), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                dsn, target = database(self.lab, root)
+                store = PostgresStore(dsn, target)
+                with store.connect() as conn:
+                    fingerprint = engine_fingerprint(conn)
+                generate_fixture(root)
+                request = root/'request.json'
+                request.write_text(json.dumps(make_request(root, engine_fingerprint=fingerprint)))
+                lock = service.resolve_lock(request, environment='lab', root=root)
+                path = root/'resolved.json'
+                service.write_lock(lock, path)
+                with store.connect() as conn:
+                    register_grants(conn, lock)
+                original = postgres.materialize
+                changed = []
+                def corrupt(conn, **kwargs):
+                    result = original(conn, **kwargs)
+                    if kwargs['node']['stage'] == stage:
+                        ref = kwargs['tables']['influence']
+                        changed.append(ref)
+                        conn.execute(sql.SQL("UPDATE {} SET subject_id='!' WHERE ctid=(SELECT ctid FROM {} WHERE subject_kind=%s LIMIT 1)").format(sql.Identifier(*ref), sql.Identifier(*ref)), (kind,))
+                    return result
+                with patch.object(postgres, 'materialize', corrupt), self.assertRaises(V4Error):
+                    run_lock(dsn, target, path, checkout='a'*40, workers=1)
+                self.assertEqual(len(changed), 1)
+                node = next(n for n in service.plan_lock(path, environment='lab', root=root)['nodes'] if n['role'] == stage)
+                with store.connect() as conn:
+                    for relation in ('node_admission', 'materialization'):
+                        self.assertEqual(conn.execute(sql.SQL('SELECT count(*) FROM v4_meta.{} WHERE node_key=%s').format(sql.Identifier(relation)), (node['node_key'],)).fetchone()[0], 0)
+                    self.assertIsNone(conn.execute('SELECT to_regclass(%s)', ('.'.join(changed[0]),)).fetchone()[0])

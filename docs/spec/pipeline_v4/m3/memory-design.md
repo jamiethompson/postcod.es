@@ -81,3 +81,15 @@ bound on their combined size. No truncation or weakening of checks is allowed.
 
 See [the combined measurements](property-recovery-evidence.md) for the
 same-input comparisons, the 10× fixture and what the query plans showed.
+
+Intermediate closure validation applies the same canonical subject check as
+flattened lineage, including postcode syntax and candidate digest identities.
+Previously malformed influence subjects could pass E/R validation until L;
+they now fail before admission even when flattening is disabled. Valid output
+bytes, ordering and provenance are unchanged. Influence rows are streamed in
+bounded cursor batches with one constant-size subject check per row and no
+per-row SQL. The added scan is once per closure invocation, independent of files
+and distinct keys; ten times the influence rows means ten times these checks.
+SQL temporary storage remains proportional to closure size. National V4 row
+counts, skew, fan-out and memory budget remain unknown; this check is not national
+acceptance evidence.
