@@ -15,6 +15,19 @@ spec.loader.exec_module(ci)
 
 
 class InstalledAcceptanceGates(unittest.TestCase):
+    def test_installer_selects_only_exact_reviewed_runtime_platforms(self):
+        import install
+        self.assertEqual(install.select_platform([[3,15,0], '17.0.0', 'linux-x86_64', 'x86_64']),
+                         ('linux-x86_64', 'manylinux_2_17_x86_64'))
+        self.assertEqual(install.select_platform([[3,15,0], '17.0.0', 'macosx-11.0-arm64', 'arm64']),
+                         ('macos-arm64', 'macosx_11_0_arm64'))
+        for info in ([[3,15,1], '17.0.0', 'linux-x86_64', 'x86_64'],
+                     [[3,15,0], '16.0.0', 'linux-x86_64', 'x86_64'],
+                     [[3,15,0], '17.0.0', 'linux-aarch64', 'aarch64'],
+                     [[3,15,0], '17.0.0', 'win-amd64', 'AMD64']):
+            with self.subTest(info=info), self.assertRaises(ValueError):
+                install.select_platform(info)
+
     def test_changed_missing_or_extra_installed_resource_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             source, installed = [Path(directory)/part for part in ('source', 'installed')]
@@ -54,6 +67,7 @@ class InstalledAcceptanceGates(unittest.TestCase):
                     summary = json.loads((root/'pytest-summary.json').read_text())
                     if content == 'def test_case(): pass\n':
                         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                        self.assertIn('slowest 10 durations', result.stdout)
                         self.assertEqual(summary, {'collected':1,'passed':1,'failed':0,'skipped':0})
                     else:
                         self.assertNotEqual(result.returncode, 0, result.stdout+result.stderr)
