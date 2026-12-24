@@ -39,10 +39,16 @@ The transform test compares all persisted contents with the original matching
 loops. Canonical order determines receipts independently of insertion order.
 A changed executable fingerprint legitimately changes node identities.
 
-The complete native build remains guarded. This checkpoint alone does not
-bound naming, flattened lineage, repeated ancestor validation or final candidate
-hashing. The [memory issue](https://github.com/jamiethompson/postcod.es/issues/59)
-tracks those stages and their verification.
+## Road names and geometry
+
+The naming stage reads 500 source rows at a time. PostgreSQL groups identical
+identifiers, links and labels before joining. A repeated USRN, road link and
+label therefore retain all their parents without first producing every possible
+combination of those duplicates. The client processes one USRN and whole-road
+group at a time. A single group can still have a large number of observations.
+Synthetic geometry is decoded by batch in source order. Native geometry keeps
+its original verified EWKB. [The memory review](memory-design.md) covers
+verification and the remaining limits.
 
 ## Lookup and coverage
 

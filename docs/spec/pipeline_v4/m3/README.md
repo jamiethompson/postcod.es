@@ -102,5 +102,7 @@ E/R/lookup scans and batches touched output writes. Complete before/after lineag
 comparisons cover many keys and skew; whole-relation memory and national SQL
 limits remain explicit blockers.
 
-The [bounded receipt and final identity design](memory-design.md) records the
-#59 review checkpoint and remaining national memory blockers.
+The [memory review](memory-design.md) follows one property through the final
+candidate. The [combined evidence](property-recovery-evidence.md) covers
+[translation voting](native-names-corrections.md), [property batches](property-batches.md)
+and [cache costs](authorization-scaling.md). National memory limits remain open.

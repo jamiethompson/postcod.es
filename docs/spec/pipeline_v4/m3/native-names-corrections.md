@@ -12,9 +12,24 @@ conflicting by emitting their explicitly supplied usable slots, without inferrin
 transitive translation. Preference changes display, never the normalized pair key.
 Existing E grouping and ranking therefore retain identity and share tie order.
 
-Parsing inspects two slots per row. Pair collection and reconciliation visit each
-joined row once, with bounded two-slot work; retained group signatures scale with
-input. National relation buffering remains unresolved. Historical inputs total
-26.76 GB across 18 files, LIDS approximately 43 million rows and Names 819 tiles;
-actual distinct keys, maximum group size and fan-out remain unknown. Complete
-native execution stays guarded. Temporal rules are unchanged.
+Two translated observations that reverse the primary and alternative slots
+keep both selection records. A single-slot witness attaches once to a
+deterministic orientation of the pair. Its own original record remains
+traceable. Scope is one USRN and whole-road identifier. The same spelling on
+another road cannot supply a missing translation.
+
+Three equally supported streets leave one ten-thousandth to distribute.
+High Street and Stryd Fawr share the normalized key HIGH STREET. They retain
+rank 1 and share 0.3334 under English and Welsh preferences. Market Road and
+Park Lane keep ranks 2 and 3 and receive 0.3333 each. Changing the preference
+changes display and selection evidence. The three candidate IDs stay the same.
+The build identity may change because the configuration and evidence changed.
+
+An English route number cannot displace an eligible Welsh street label. When
+both slots are route numbers, neither earns a vote. A third unrelated label or
+overlapping, inconsistent pairs still prevent automatic selection. We retain
+the existing [matching contract](../contracts/matching-v1.md) for genuine
+conflicts. Unknown validity remains unresolved. The native build stays gated.
+
+See [the growth checks](property-recovery-evidence.md) for duplicate-heavy
+and many-road cases and the limits of the evidence.

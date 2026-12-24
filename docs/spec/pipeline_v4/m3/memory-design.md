@@ -1,95 +1,83 @@
-# M3 bounded receipt and final identity design
+# How a property reaches a verified candidate
 
-Design checkpoint for [#59](https://github.com/jamiethompson/postcod.es/issues/59),
-against `e56f97e`. Alex and Quinn review this before runtime changes.
+This is the implementation record for [#59](https://github.com/jamiethompson/postcod.es/issues/59).
+The team reviewed the original design in `35a84db`. PostgreSQL already provides
+a spillable sort, so the implementation uses it for the unusual text keys that
+need replay. There is no client file sorter to operate or recover.
 
-The historical evidence is 26,760,151,616 bytes in 18 files, approximately
-43 million LIDS rows in V3, and 819 Names tiles. Current national rows,
-distinct keys, join fan-out, worst postcode/property/ancestor group and usable
-memory are unknown. These are separate workloads, not national acceptance.
+The 18 historical inputs total 26,760,151,616 bytes. A V3 import reported
+roughly 43 million LIDS rows. The 819 Names tiles test file count. We still
+need V4 row counts, data skew, worst join expansion, a memory budget and
+temporary storage measurements before national execution.
 
-## One property from input to candidate
+## Follow one property
 
-Intake reads one admitted member, retains its source identity and position, and
-writes source/quarantine relations. Source receipt verification already uses a
-named cursor. File integrity and live grants remain checked on fresh execution,
-reuse and recovery; no receipt optimization authorizes skipping these checks.
+1. Resolution pins the grant, the original bytes and the position of each
+   source record. Native intake streams admitted and excluded records into
+   separate tables. The small invented CSV adapter still reads a complete
+   member. That adapter cannot serve as a national input reader.
+2. The directory identifies the relevant postcode history. The property
+   assignment, street link and name each keep their source evidence. Repeated
+   observations may add evidence without adding votes. See
+   [property batches](property-batches.md) and [translation rules](native-names-corrections.md).
+3. Matching considers competing assignments before counting a property.
+   Ranking allocates shares within the postcode. Lookup gathers the distinct
+   source products that contributed to the answer. The private spatial check
+   has no vote. Its search remains unsuitable for a national run.
+4. A receipt describes one stored table. Its logical hash depends on the
+   schema and the normalized rows in contract order. Its physical hash
+   describes the original binary COPY. The [receipt checks](streaming.md)
+   include normalized collisions, order changes and the empty relation.
+5. A separate coverage hash describes the array of flattened evidence records,
+   ordered by record ID. Lookup and final candidate creation feed the same
+   canonical bytes to this hash in batches, including the brackets and commas.
+   Candidate creation rebuilds the plan, checks the supplied node identities,
+   and verifies the capability descriptor and release claim. This identifies
+   an unpublished fixture candidate.
 
-`engines/common.py` currently fetches whole relations and builds source lists.
-Property matching retains keyed source/evidence collections; a property can
-have multiple relationships and contributing parents, so neither row count nor
-maximum group size bounds its lineage. Ranking groups support by postcode and
-street, retaining reasons and shares. Projection reads directory, decisions,
-summaries and ranked rows, recursively resolves source products and flattens
-lineage. Whole-relation lists, grouped references, ancestry maps and emitted
-rows can coexist. Removing repeated scans does not bound these objects.
+## What happens on a second attempt
 
-Writes must retain all evidence/parent/exclusion identities. Validation traverses
-ancestors and can fetch source payloads again. Reuse still verifies physical
-relations and closure; recovery verifies committed ancestors before admitting
-resumed work. Later changes must coordinate exact stored-copy identity and live
-authorization with Grace. This first change leaves those paths intact.
+A hit takes a shared lock on the admission and records the exact copy being
+checked. Recovery can therefore attribute damage to that copy even if a writer
+later replaces it. The worker verifies stored bytes, logical receipts and the
+recorded parent copies. A shared ancestor can be reused within a transaction
+only under the same node key, copy ID and historical mode. The handles expire
+with their locks. The final candidate transaction independently checks every
+selected copy and repeats authorization before recording its result.
 
-`verify_relation` currently copies non-intake rows into a list, NFC-normalizes
-another list, sorts it, and creates the complete serialized receipt. Physical
-COPY hashing then separately streams the original database order. Candidate
-creation rebuilds the plan, fetches flattened lineage, sorts by raw `record_id`,
-and canonicalizes the complete array. That last array digest becomes coverage
-evidence in the capability descriptor, which affects the release claim and ID.
-The relation receipt is not interchangeable with this array digest.
+A fresh write, reuse and recovery all check the applicable source facts and
+grants. Reuse still reads source bytes. An expired grant or altered source
+can prevent reuse even when the earlier result was correct.
+[Cache measurements](authorization-scaling.md) explain what still repeats.
 
-## First implementation boundary
+## Where the evidence lives
 
-Use named-cursor bounded reads and a temporary disk-backed ordering step for
-non-intake logical receipts. Normalize and validate with the existing pinned
-Python canonical implementation before ordering. Prefer a simple external
-merge of bounded runs using the existing relation comparator; merge with bounded
-fan-in so file descriptors and merge heads cannot grow with total rows. Retain
-only the current row and previous key while emitting canonical chunks to SHA256.
-Keep the physical COPY query and hash unchanged. Preserve schema prefix, newline
-framing, decimal semantics, null ordering, direction and duplicate refusal.
+PostgreSQL collects distinct evidence, parent links and decision influences
+from the participating tables. Large JSON rows are never index keys. The
+index on evidence ID is fixed width. The validator checks each claim's
+identity, its source grant or the exact union of its parents' grants, and both
+directions of the claimed edges. It rejects references to unseen records.
 
-PostgreSQL raw `COLLATE "C"` is insufficient: distinct spellings `e\u0301`
-and `\u00e9` normalize to the same key. Database Unicode normalization must not
-replace the pinned Unicode implementation. Duplicate checks occur after
-normalization, including across run and batch boundaries. JSON key ordering
-continues to come from canonical bytes, not JSONB textual rendering.
+Each pruning round removes claims whose parents have all been accounted for.
+A remaining group that cannot shrink is a cycle. This takes a scan per graph
+level. Ten times as many claims at fixed depth increases the work per scan.
+Ten times as many levels can also increase the number of scans. A deep graph
+and an unusually wide claim are separate risks.
 
-After receipts, stream candidate lineage in raw `record_id` C order only after
-proving that PostgreSQL UTF-8 ordering equals the current Python string order
-for admitted text. Canonicalize each row separately and hash literal `[` then
-comma-separated row bytes then `]`, including `[]` for empty lineage. Preserve
-raw ordering before NFC normalization: candidate array semantics differ from
-normalized relation key ordering. Compare against the old full-array oracle.
-The plan rebuild stays unchanged; coordinate its call counts with Grace.
+The validator compares source coordinates and facts with a set difference.
+It checks foreign keys and both directions of exact postcode coverage against
+the original tables. Only lookup needs a temporary expected copy of the
+flattened records. A two-way comparison with duplicate counts rejects extra,
+missing, substituted and duplicate records. Temporary tables are dropped
+after use or discarded with the failed transaction.
 
-## Bounds, repeated work and evidence
+## What still needs measuring
 
-Once per relation: load its contract, validate metadata, open a cursor, create
-sort runs and merge; once per row: validate, normalize, encode and hash. Sort
-comparisons cost O(N log N), with bounded client run memory and temporary disk
-proportional to serialized rows; merge passes add sequential disk work. At 10x
-rows this is about 10x row processing plus logarithmic sort growth, not 100x
-cross-scanning. File count affects input admission, not per-receipt scans of all
-files. Physical hashing remains one additional ordered database scan. PostgreSQL
-sort memory and temporary disk must be reported, not called client memory.
+A server cursor limits the rows transferred together. It cannot limit the size
+of one postcode, a list of parents or a geometry. PostgreSQL also needs space
+for temporary relations, grouping, sorting and joins. The original data,
+evidence and flattened records can all coexist. We have no national upper
+bound on their combined size. No truncation or weakening of checks is allowed.
 
-A row batch alone is not a byte bound. Run accumulation needs a byte budget;
-one oversized row still requires decoded and canonical row memory. Worst row,
-JSON ancestry array and lineage group sizes remain unknown. Record that maximum
-and fail explicitly if a documented implementation budget is exceeded rather
-than silently truncating lineage. No national buffering claim is made here.
-
-Measure full fixture execution through candidate creation at 1x and 10x lineage
-volume, separately varying distinct keys, duplicate/shared parents and one skewed
-group. Compare every logical output and complete lineage, coverage digest,
-capability descriptor and release ID against identical admitted inputs/lock at
-each size. Record cursor fetches, database calls, row visits, largest payload,
-peak client memory through final hashing, merge runs/passes and temporary disk.
-Test empty, decimals/nulls, Unicode collisions, corrupted rows and boundaries.
-Measure reuse and recovery separately. Integrated acceptance includes one/two
-workers. Existing fixture outputs are the oracle; timings are not growth proofs.
-
-Property processing, whole-list JSON parameters, ancestor validation and spatial
-search remain separate national blockers. No national/full-819 run, native gate
-change, new engine, publication or release sealing is authorized by this design.
+See [the combined measurements](property-recovery-evidence.md) for the
+same-input comparisons, the 10× fixture and what the query plans showed.

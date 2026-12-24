@@ -21,9 +21,9 @@ record-by-record scope checks and admission transactions remain required. See
 [the measured validation change](native-intake-performance.md#bounded-native-validation-fetches)
 for operation counts, receipt parity and remaining limits.
 
-This path requires ASCII text order keys: `source.input_id`, and `quarantine.input_id`, `source_record`, `rule_id`. Existing intake uses digest identifiers, `row:N` coordinates and internal rule identifiers. PostgreSQL `COLLATE "C"` and canonical NFC order agree for these values. Non-ASCII keys fail explicitly. Non-key source text, JSON and quarantine diagnostic text still support Unicode normalization. Other relations retain the existing complete normalized sort because unrestricted text can change relative order under NFC; for example decomposed `é` sorts before `z` in raw bytes but normalized `é` sorts after it.
+This path requires ASCII text order keys: `source.input_id`, and `quarantine.input_id`, `source_record`, `rule_id`. Existing intake uses digest identifiers, `row:N` coordinates and internal rule identifiers. PostgreSQL `COLLATE "C"` and canonical NFC order agree for these values. Non-ASCII keys fail explicitly. Non-key source text, JSON and quarantine diagnostic text still support Unicode normalization. Other relations allow unrestricted text. Decomposed `é` sorts before `z` in raw bytes but normalized `é` sorts after it. The replay described below handles that change of order.
 
-Client memory is bounded by a cursor batch plus the largest row and canonical row chunk, rather than total relation size. PostgreSQL still owns the ordered query and may sort or spill; this change does not claim constant server memory, cap individual JSON row sizes, or make downstream matching stages bounded. Native source reading, COPY and source validation already stream in the native intake path; fixture-only validation and later stage closure logic retain their existing behavior.
+Client memory is bounded by a cursor batch plus the largest row and canonical row chunk, rather than total relation size. PostgreSQL still owns the ordered query and may sort or spill; this change does not claim constant server memory, cap individual JSON row sizes, or make downstream matching stages bounded. Native source reading, COPY and source validation already stream in the native intake path; the [closure notes](memory-design.md) cover the later stages.
 
 ## Acceptance evidence
 
@@ -80,8 +80,8 @@ historical LIDS import was approximately 43 million rows; native Names has 819
 tiles. Current relation row counts, skew and maximum row width remain unknown.
 At 10x rows, key inspection, validation, hashing and COPY each perform 10x row
 work; database sorting grows with ordering cost. Python retains a cursor batch
-and a row; PostgreSQL owns sorting and spill space. Non-NFC replay adds one COPY
-and one database relation, never a Python national collection. These changes
+and a row; PostgreSQL owns sorting and spill space. Non-NFC replay adds one COPY per batch
+and one temporary relation. These changes
 are a bounded correction, not national or full-819 acceptance evidence.
 
 The correction's fixture checks compare the complete same-input capability
