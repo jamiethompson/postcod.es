@@ -9,6 +9,24 @@ from .errors import require
 from .identity import identity_digest
 
 
+def coverage_digest(conn, lineage_table):
+    """Hash the canonical lineage array with bounded client buffering."""
+    import hashlib
+    digest = hashlib.sha256()
+    digest.update(b"[")
+    with conn.cursor(name="v4_candidate_coverage", row_factory=dict_row) as cursor:
+        cursor.itersize = 512
+        cursor.execute(sql.SQL('SELECT * FROM {} ORDER BY record_id COLLATE "C"').format(
+            sql.Identifier(*lineage_table)))
+        separator = b""
+        for row in cursor:
+            digest.update(separator)
+            digest.update(c.canonical_bytes(row))
+            separator = b","
+    digest.update(b"]")
+    return digest.hexdigest()
+
+
 def candidate_identity(conn, lock, result):
     """Caller holds current grants and verifies all output handles in this transaction."""
     require(lock["profile"] == "fixture" and result["published"] is False)
@@ -25,8 +43,9 @@ def candidate_identity(conn, lock, result):
         output = outputs[role]
         with conn.cursor(row_factory=dict_row) as cursor:
             return cursor.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(output["table_schema"], output["table_name"]))).fetchall()
-    lineage = sorted(rows("lineage"), key=lambda row: row["record_id"])
-    descriptor = fixture_capabilities(lock, coverage_evidence_digest=c.canonical_digest(lineage))
+    lineage = outputs["lineage"]
+    descriptor = fixture_capabilities(lock, coverage_evidence_digest=coverage_digest(
+        conn, (lineage["table_schema"], lineage["table_name"])))
     require(sorted(rows("capabilities"), key=lambda row: row["domain"]) == descriptor["domains"],
             "schema_mismatch", "Materialized capability rows disagree with their full descriptor.", "Rebuild the candidate from its reviewed lock.")
     claim = {"schema": "v4.release/1", "lock_digest": lock["lock_digest"],

@@ -52,3 +52,23 @@ python tests/test_v4_streaming.py --measure 100000
 ```
 
 The baseline command requires checkpoint `b435301` in local history. This is a bounded manual experiment; normal tests contain no elapsed-time or RSS threshold. See the [M3 overview](README.md) and [acceptance scope](acceptance.md) for remaining work.
+
+### Bounded receipt and coverage correction (#59)
+
+Non-intake receipts now stream 512-row named cursor batches through the existing
+canonical encoder. Text ordering keys receive an NFC check during the ordinary semantic stream.
+If any key is non-NFC, the partial digest is discarded and a transaction-private typed PostgreSQL temporary table
+receives a COPY replay with normalized keys; PostgreSQL sorts that relation in C
+order. Duplicate normalized keys still refuse admission. The temporary relation
+is removed on completion; transaction rollback also removes it. Physical COPY
+continues to describe the original table. Candidate coverage hashes stream the
+canonical JSON array in raw UTF-8 record_id order, preserving the existing claim.
+
+Scale context: M0 inspected 26,760,151,616 bytes in 18 historical files; the
+historical LIDS import was approximately 43 million rows; native Names has 819
+tiles. Current relation row counts, skew and maximum row width remain unknown.
+At 10x rows, key inspection, validation, hashing and COPY each perform 10x row
+work; database sorting grows with ordering cost. Python retains a cursor batch
+and a row; PostgreSQL owns sorting and spill space. Non-NFC replay adds one COPY
+and one database relation, never a Python national collection. These changes
+are a bounded correction, not national or full-819 acceptance evidence.
