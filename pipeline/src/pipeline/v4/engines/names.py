@@ -148,7 +148,8 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
     # A shared label never establishes transitive translation equivalence.
     pairs = set()
     supplied = []
-    for row in joined:
+    single_labels = {}
+    for index, row in enumerate(joined):
         if not row["native_name"]:
             continue
         keys = frozenset(name_key(slot["display_name"], aliases)
@@ -157,6 +158,8 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
         if len(keys) == 2:
             pairs.add(keys)
             supplied.append(row)
+        elif len(keys) == 1:
+            single_labels[index] = next(iter(keys))
 
     pair = next(iter(pairs)) if len(pairs) == 1 else ()
     if pair:
@@ -172,13 +175,9 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
                 targets[road] = row
         parents = {road: set(row["name_parents"]) for road, row in targets.items()}
         retained = []
-        for row in joined:
+        for index, row in enumerate(joined):
             road = row["whole_road_toid"]
-            if (row["native_name"] and road in targets
-                    and len({name_key(slot["display_name"], aliases)
-                             for slot in row["name_selection"]["slots"]
-                             if plausible(slot["display_name"])}) == 1
-                    and name_key(row["display_name"], aliases) in pair):
+            if road in targets and single_labels.get(index) in pair:
                 parents[road].update(row["name_parents"])
             else:
                 retained.append(row)
