@@ -27,7 +27,7 @@ STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
-                 "L": ("engines/projection.py", "capabilities.py", "candidate.py")}
+                 "L": ("engines/projection.py", "engines/closure.py", "capabilities.py", "candidate.py")}
 MODULE_PREFIX = "pipeline/src/pipeline/v4/"
 
 

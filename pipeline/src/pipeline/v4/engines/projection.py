@@ -7,62 +7,8 @@ from psycopg.types.json import Jsonb
 from ..canonical import canonical_digest, fixed_decimal
 from ..candidate import coverage_digest
 from ..capabilities import fixture_capabilities
-from ..lineage import evidence_id, lineage_record_id
-from ..errors import require
-from .common import rows
+from .closure import lineage_rows
 from .common import append_output, flush_outputs, insert, postcode_groups, stream, table
-
-
-def lineage_rows(conn, lock, parents):
-    evidence, edges, influences = {}, {}, {}
-    for outputs in parents.values():
-        for relation, target in (("evidence",evidence),("parent",edges),("influence",influences)):
-            if relation not in outputs:
-                continue
-            for row in rows(conn,outputs[relation]):
-                key=canonical_digest(row) if relation!="evidence" else row["evidence_id"]
-                require(key not in target or target[key]==row,"lineage_mismatch","Provenance rows conflict.","Rebuild the affected closure.",4)
-                target[key]=row
-    grants={item["input_id"]:canonical_digest(next(grant for grant in lock["grants"] if grant["id"]==item["grant_id"])) for item in lock["inputs"]}
-    visited,visiting=set(),set()
-    expected_edges={}
-    def visit(identifier):
-        require(identifier in evidence,"lineage_mismatch","An evidence parent is unavailable.","Rebuild the complete provenance closure.",4)
-        if identifier in visited: return
-        require(identifier not in visiting,"lineage_mismatch","The provenance graph contains a cycle.","Rebuild the complete provenance closure.",4)
-        visiting.add(identifier)
-        row=evidence[identifier]
-        require(evidence_id({"schema":"v4.evidence/1",**{key:value for key,value in row.items() if key!="evidence_id"}})==identifier,
-                "lineage_mismatch","An evidence digest differs from its contents.","Rebuild the affected closure.",4)
-        if row["input_id"] is not None:
-            require(row["input_id"] in grants and row["grant_digests"]==[grants[row["input_id"]]],"grant_scope_mismatch",
-                    "Source provenance lacks its exact locked grant.","Review the source grant and rebuild.",3)
-        else:
-            for parent in row["parents"]:
-                visit(parent["parent_evidence_id"])
-                edge={"evidence_id":identifier,**parent}
-                expected_edges[canonical_digest(edge)]=edge
-            expected=sorted({grant for parent in row["parents"] for grant in evidence[parent["parent_evidence_id"]]["grant_digests"]})
-            require(row["grant_digests"]==expected,"lineage_mismatch","Derived grants differ from the lawful parent union.","Rebuild the affected closure.",4)
-        visiting.remove(identifier); visited.add(identifier)
-    for identifier in evidence: visit(identifier)
-    require(edges==expected_edges,"lineage_mismatch","Parent edges differ from evidence claims.","Rebuild the complete provenance closure.",4)
-    result=[]
-    def append(**values):
-        record={"kind":None,"subject_kind":None,"subject_id":None,"parent_ids":[],"parent_role":None,"purpose":None,
-                "input_id":None,"source_record":None,"method":None,"grant_digests":[],"decision":None,"reason_codes":[],"facts":{}}
-        record.update(values)
-        result.append({"record_id":lineage_record_id(record),**record})
-    for identifier,row in evidence.items():
-        append(kind="evidence",subject_kind="evidence",subject_id=identifier,parent_ids=sorted({parent["parent_evidence_id"] for parent in row["parents"]}),
-               **{field:row[field] for field in ("input_id","source_record","method","grant_digests","facts")})
-    for row in edges.values():
-        append(kind="parent",subject_kind="evidence",subject_id=row["evidence_id"],parent_ids=[row["parent_evidence_id"]],parent_role=row["role"])
-    for row in influences.values():
-        require(row["evidence_id"] in evidence,"lineage_mismatch","An influence points outside the evidence closure.","Rebuild the affected closure.",4)
-        append(kind="influence",subject_kind=row["subject_kind"],subject_id=row["subject_id"],parent_ids=[row["evidence_id"]],
-               purpose=row["purpose"],decision=row["decision"],reason_codes=row["reason_codes"])
-    return result
 
 
 def lookup_rows(conn, parents, lineage, products):
