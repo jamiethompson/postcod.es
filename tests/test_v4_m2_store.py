@@ -193,6 +193,63 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
 
+    def test_full_candidate_matches_array_oracle_at_ten_times_the_lineage(self):
+        from pipeline.v4 import candidate, canonical, stage_validation
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import refresh_request
+        from psycopg.rows import dict_row
+
+        def previous_array_digest(conn, table):
+            with conn.cursor(row_factory=dict_row) as cursor:
+                rows = cursor.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(*table))).fetchall()
+            return canonical.canonical_digest(sorted(rows, key=lambda row: row["record_id"]))
+
+        base_count = 0
+        for factor in (1, 10):
+            root = self.root / str(factor)
+            root.mkdir()
+            dsn, target = database(self.lab, root)
+            store = PostgresStore(dsn, target)
+            with store.connect() as conn:
+                fingerprint = engine_fingerprint(conn)
+            generate_fixture(root)
+            # Each unmatched name contributes exactly one source claim. Keep
+            # answers and property fan-out fixed while growing the final hash.
+            with (root / "inputs/names.csv").open("a") as stream:
+                for i in range((factor - 1) * base_count):
+                    stream.write(f"osgb{100000+i},Named Road,Unlinked Road,LN1\n")
+            request = root / "request.json"
+            request.write_text(json.dumps(refresh_request(root, engine_fingerprint=fingerprint)))
+            lock = service.resolve_lock(request, environment="lab", root=root)
+            path = root / "resolved.json"
+            service.write_lock(lock, path)
+            with store.connect() as conn:
+                register_grants(conn, lock)
+
+            visits = {}
+            original = stage_validation.validate
+            def counted(conn, node, *args, **kwargs):
+                # Keep the connection objects to prevent address reuse.
+                seen = visits.setdefault(conn, [])
+                seen.append(node["node_key"])
+                return original(conn, node, *args, **kwargs)
+
+            with patch.object(stage_validation, "validate", counted):
+                actual = run_lock(dsn, target, path, checkout="a"*40, workers=1 if factor == 1 else 2)
+            count = actual["outputs"]["lineage"]["row_count"]
+            base_count = base_count or count
+            self.assertEqual(count, factor * base_count)
+            # Every admission in the final transaction is verified once, even
+            # when several downstream stages depend on the same parent.
+            self.assertEqual(list(visits.values())[-1], [n["node_key"] for n in actual["nodes"]])
+            with store.connect() as conn, patch.object(candidate, "coverage_digest", previous_array_digest):
+                oracle = candidate.candidate_identity(conn, lock, actual)
+                self.assertEqual(oracle["capability_descriptor"], actual["capability_descriptor"])
+                self.assertEqual(oracle["release_claim"], actual["release_claim"])
+                self.assertEqual(oracle["release_id"], actual["release_id"])
+
+
     def test_nested_cached_usrn_array_is_quarantined_as_physical_damage(self):
         from pipeline.v4.executor import run_lock
         from pipeline.v4.fixtures.golden import generate_fixture

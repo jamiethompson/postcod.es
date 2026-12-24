@@ -220,6 +220,9 @@ class PostgresStore:
                 'outputs':{row['role']:row for row in observed},'superseded':current is not None and current[0]!=identifier,
                 'admission_state':current[1] if current else 'missing'}
         _visited[visit_key]=result
+        # A current-admission lookup has now pinned a concrete replica.
+        # A later parent edge can reuse only that exact identity.
+        _visited[(node['node_key'], str(identifier), historical)] = result
         return result
 
     def commit_materialization(self,conn,node,claim,tables,lock):
