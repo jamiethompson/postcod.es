@@ -134,6 +134,25 @@ each keep `0.3333`. A second record saying only Stryd Fawr adds evidence for
 the same street. It cannot give one property a second vote. If the supplier
 also gives a different, unrelated name, we withhold the disputed vote.
 
+### What if two records disagree about the Welsh name?
+
+Imagine two road records linked to the same street identifier (USRN).
+
+| Road record | English | Welsh |
+| --- | --- | --- |
+| A | High Street | Stryd Fawr |
+| B | High Street | Stryd Newydd |
+
+Reading just the English column hides a disagreement. We compare the pairs
+before choosing what to display. In this example the property still counts
+towards the postcode total, but it casts no street vote. We keep both records
+so someone investigating the result can see why.
+
+Now suppose we have only road A and a second observation of that same road
+saying “High Street” with “A123” in the other name field. A123 is a route
+number. It supplies no competing street name. A Welsh reader still sees
+**Stryd Fawr**, and both observations support the same vote.
+
 ## Why a plausible street name may still be withheld
 
 A link can be well-formed and still be unsuitable evidence. A road number such
@@ -193,6 +212,11 @@ and results it belongs to. We separately check the answer, its supporting
 evidence, and the stored output. That lets us distinguish a changed decision from
 a missing or damaged stored copy.
 
+A genuine source record can still point to the wrong kind of identifier.
+For example, a matching result might say it influenced postcode `!`. We
+reject that result before saving it for reuse. Waiting until the final
+lookup would let a later run pick up the same broken result.
+
 ## What happens when a run fails
 
 Imports are admitted transactionally: a failed member does not become a
@@ -229,6 +253,15 @@ evidence before a replacement is accepted. See the
 [execution and recovery contract](spec/pipeline_v4/m2/execution.md) for the
 commands and exact checks.
 
+### What if permission expires while we work?
+
+Imagine a review is due at noon. We start checking a result at 11:59 and
+finish at 12:01. Nobody edited the permission record, but the deadline passed.
+We check the clock again as we record the result. If the deadline has passed,
+the database undoes that write. The previous result stays on file and still
+needs current permission before anyone can reuse it. Checking the time again
+doesn’t require another walk through the folder.
+
 ## Why a small build can hide a big problem
 
 The 819-tile example tests recovery across many files. A file containing
@@ -242,6 +275,19 @@ A folder of 1,000 would mean a million inspections. We measured this pattern
 in the [cache checks](https://github.com/jamiethompson/postcod.es/issues/49).
 We removed a duplicate check, but still revisit the whole folder for each
 decision. A faster design must still notice a changed file or revoked permission.
+
+The same problem can hide inside a single postcode. In one test, 1,000
+properties shared a street and 1,000 separate road records supplied the name
+Quay Road. We used to copy the whole list of names for every property. That
+gave us **a million references** to sort through. We now collect the properties
+for that street first and attach the 1,000 name records once. We still know
+which properties voted and where every name came from.
+
+We compared [all 46 output tables](https://github.com/jamiethompson/postcod.es/pull/60)
+on five invented examples, including one where a property had two competing
+street links. Every row matched. The test process used about 200 MB at its
+peak, down from 965 MB. That includes the test code and excludes PostgreSQL.
+We still need to measure how large a real street or postcode group gets.
 
 Another trap comes at the end of the build. We can read source files in small
 batches and still run out of memory if we collect every evidence record in a
