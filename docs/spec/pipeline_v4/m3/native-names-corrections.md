@@ -47,3 +47,10 @@ Original source slots and source parents remain available through provenance.
 The scan builds pair sets once per joined row and adds no per-group database
 calls or pairwise comparisons. Memory remains bounded by the existing batch and
 largest USRN group; national group skew and memory acceptance remain unknown.
+
+When compatible explicit pairs occur on several roads for one USRN, each road
+chooses its own deterministic paired witness orientation. Eligible single-label
+observations attach only to that road's witness. A map of road targets is built
+once, followed by one witness scan; no road rescans the USRN group. This also
+covers identical pairs supplied with reversed slots and preserves each road's
+separate source-parent set.

@@ -162,20 +162,28 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
     if pair:
         # Keep mirrored source slots as separate selection claims. Assign
         # single-label witnesses once, to the same orientation in either language.
-        target = min(supplied, key=lambda row: [
-            (slot["display_name"], slot["language"]) for slot in row["name_selection"]["slots"]])
-        parents = set(target["name_parents"])
+        targets = {}
+        def orientation(row):
+            return [(slot["display_name"], slot["language"])
+                    for slot in row["name_selection"]["slots"]]
+        for row in supplied:
+            road = row["whole_road_toid"]
+            if road not in targets or orientation(row) < orientation(targets[road]):
+                targets[road] = row
+        parents = {road: set(row["name_parents"]) for road, row in targets.items()}
         retained = []
         for row in joined:
-            if (row["native_name"] and row["whole_road_toid"] == target["whole_road_toid"]
+            road = row["whole_road_toid"]
+            if (row["native_name"] and road in targets
                     and len({name_key(slot["display_name"], aliases)
                              for slot in row["name_selection"]["slots"]
                              if plausible(slot["display_name"])}) == 1
                     and name_key(row["display_name"], aliases) in pair):
-                parents.update(row["name_parents"])
+                parents[road].update(row["name_parents"])
             else:
                 retained.append(row)
-        target["name_parents"] = sorted(parents)
+        for road, target in targets.items():
+            target["name_parents"] = sorted(parents[road])
     elif pairs:
         # Conflicting pairs must remain conflicting even when the preferred
         # language happens to show the same label for both.

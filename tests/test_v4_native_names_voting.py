@@ -191,6 +191,27 @@ class NativeNamesVotingTests(unittest.TestCase):
                 for label in ('High Street', 'Stryd Fawr', 'Stryd Newydd'):
                     self.assertIn(label, serialized)
 
+    def test_compatible_pairs_absorb_witness_on_each_original_road(self):
+        for swapped in (False, True):
+            first = record(NAME1='High Street', NAME1_LANG='eng', NAME2='Stryd Fawr', NAME2_LANG='cym')
+            second = record(ID='osgb1000000000000004', NAME1='Stryd Fawr' if swapped else 'High Street',
+                            NAME1_LANG='cym' if swapped else 'eng', NAME2='High Street' if swapped else 'Stryd Fawr',
+                            NAME2_LANG='eng' if swapped else 'cym')
+            for witness_road in ('osgb1000000000000001', 'osgb1000000000000004'):
+                supplied = [first, second, record(ID=witness_road, NAME1='High Street', NAME1_LANG='eng', NAME2='A123', NAME2_LANG='cym'),
+                            record(ID='osgb1000000000000002', NAME1='Market Road', NAME1_LANG='eng'),
+                            record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng')]
+                for reverse in (False, True):
+                    for preferences, output in self.project(supplied, reverse=reverse, cross_road=True).items():
+                        street = next(row for row in output['L']['street'] if row['postcode_norm'] == 'LN11AA' and row['usrn'] == 101)
+                        self.assertEqual(street['street_name'], 'Stryd Fawr' if preferences[0] == 'cy' else 'High Street')
+                        self.assertEqual(street['property_count'], 1)
+                        claims = [row for row in output['N']['evidence'] if row['method'] == 'whole_road_name/1' and row['facts']['usrn'] == 101]
+                        self.assertEqual(len(claims), 2)
+                        for claim in claims:
+                            self.assertEqual(sum(parent['role'] == 'whole_road_name' for parent in claim['parents']),
+                                             2 if claim['facts']['whole_road_toid'] == witness_road else 1)
+
     def test_unusable_alternative_does_not_change_paired_display(self):
         for reverse in (False, True):
             result = self.project([
