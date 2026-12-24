@@ -7,6 +7,7 @@ from . import canonical as c
 from .capabilities import fixture_capabilities
 from .errors import require
 from .identity import identity_digest
+from .policy import check_grant_times
 
 
 def coverage_digest(conn, lineage_table):
@@ -61,9 +62,7 @@ def candidate_identity(conn, lock, result):
                 "checks": ["current_grants", "physical_relations", "source_bytes", "typed_lineage_closure"]}
     retained = {"schema": "v4.unpublished-candidate/1", "release_claim": claim,
                 "capability_descriptor": descriptor, "build_evidence": evidence}
-    from .policy import check_time
-    for grant in lock["grants"]:
-        check_time(grant)
+    check_grant_times(lock["grants"])
     conn.execute("""INSERT INTO v4_meta.release(release_id,scope,contract_digest,lock_hash,root_keys,projection_manifests,
         qa_report_digest,eligibility,calibration_claim_digest,sealed) VALUES(%s,%s,%s,%s,%s,%s,%s,'ineligible',NULL,false)
         ON CONFLICT(release_id) DO NOTHING""", (release_id, Jsonb(lock["scope"]), claim["contract_digest"], lock["lock_digest"],

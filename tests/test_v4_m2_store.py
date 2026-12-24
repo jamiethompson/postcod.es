@@ -1,5 +1,6 @@
 """Real SQL proof of fences, atomic admission and immutable recovery history."""
 from contextlib import ExitStack
+from datetime import timedelta
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'pipeline/src'))
 sys.path.insert(0,str(ROOT/'scripts/v4_registry'))
 from pipeline.v4.errors import V4Error
-from pipeline.v4 import service
+from pipeline.v4 import canonical, policy, service, stage_validation
 from pipeline.v4.store import PostgresStore,engine_fingerprint,normalize_postgis_version
 import harness
 from v4_m2_store_fixture import database,register_grants
@@ -67,6 +68,88 @@ class StoreTests(unittest.TestCase):
     def commit(self,claim,*,decision='allow'):
         with self.store.connect() as conn:
             return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
+
+    def test_expiry_during_validation_rolls_back_admission(self):
+        original_claim = self.store.acquire(self.run, self.node, owner='original')
+        admitted = self.commit(original_claim)
+        for field, code in [('valid_until', 'grant_expired'), ('review_due', 'grant_review_required')]:
+            with self.subTest(field=field):
+                grant = self.lock['grants'][0]
+                boundary = grant[field]
+                future = canonical.instant(boundary) + timedelta(seconds=1)
+                original = stage_validation.validate
+                clock = [policy.operation_time()]
+                def validate(*args, **kwargs):
+                    original(*args, **kwargs)
+                    clock[0] = future
+                claim = self.store.acquire(self.run, self.node, owner='expiry')
+                with patch.object(stage_validation, 'validate', side_effect=validate), patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+                    with self.assertRaises(V4Error) as caught:
+                        self.commit(claim)
+                self.assertEqual(caught.exception.code, code)
+                with self.store.connect() as conn:
+                    self.store.check_fence(conn, claim)
+                    pointer = conn.execute('SELECT materialization_id::text, state FROM v4_meta.node_admission WHERE node_key=%s',
+                                           (self.node['node_key'],)).fetchone()
+                    self.assertEqual(pointer, (admitted['materialization_id'], 'admitted'))
+                    self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0], 1)
+                    self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.release').fetchone()[0], 0)
+                self.store.fail_attempt(claim, code)
+
+    def test_review_due_at_final_fence_undoes_receipt_writes(self):
+        claim = self.store.acquire(self.run, self.node, owner='late_expiry')
+        check_fence = self.store.check_fence
+        clock = [policy.operation_time()]
+
+        def check_after_receipt(conn, claim):
+            check_fence(conn, claim)
+            if conn.execute('SELECT EXISTS(SELECT 1 FROM v4_meta.materialization)').fetchone()[0]:
+                clock[0] = canonical.instant(self.lock['grants'][0]['review_due'])
+
+        with patch.object(self.store, 'check_fence', side_effect=check_after_receipt), \
+             patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+            with self.assertRaises(V4Error) as caught:
+                self.commit(claim)
+        self.assertEqual(caught.exception.code, 'grant_review_required')
+        with self.store.connect() as conn:
+            check_fence(conn, claim)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0], 0)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.node_admission').fetchone()[0], 0)
+
+    def test_expiry_after_real_coverage_hash_rolls_back_candidate(self):
+        from pipeline.v4 import candidate
+        from pipeline.v4.engines import projection
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request
+        root = self.root / 'candidate'; root.mkdir()
+        dsn, target = database(self.lab, root)
+        store = PostgresStore(dsn, target)
+        with store.connect() as conn:
+            fingerprint = engine_fingerprint(conn)
+        generate_fixture(root)
+        request = root / 'request.json'
+        request.write_text(json.dumps(make_request(root, engine_fingerprint=fingerprint)))
+        lock = service.resolve_lock(request, environment='lab', root=root)
+        path = root / 'lock.json'; service.write_lock(lock, path)
+        with store.connect() as conn:
+            register_grants(conn, lock)
+        # Bind lookup's own coverage function before patching candidate registration.
+        original = candidate.coverage_digest
+        self.assertIs(projection.coverage_digest, original)
+        for field in ('valid_until', 'review_due'):
+            clock = [policy.operation_time()]
+            def coverage(*args, **kwargs):
+                digest = original(*args, **kwargs)
+                clock[0] = canonical.instant(lock['grants'][0][field]) + timedelta(seconds=1)
+                return digest
+            with patch.object(candidate, 'coverage_digest', side_effect=coverage), patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+                with self.assertRaises(V4Error) as caught:
+                    run_lock(dsn, target, path, checkout='a'*40)
+            self.assertEqual(caught.exception.code, 'grant_expired' if field == 'valid_until' else 'grant_review_required')
+            with store.connect() as conn:
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.release').fetchone()[0], 0)
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.run WHERE candidate_release_id IS NOT NULL').fetchone()[0], 0)
 
     def test_cache_probe_authorizes_once_and_locks_one_admission(self):
         for populated in (False, True):

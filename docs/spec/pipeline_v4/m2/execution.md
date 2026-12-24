@@ -167,15 +167,18 @@ The stored numeric-set validator checks list shape and each positive signed
 admission; no raw Python type error escapes. All eight store tests pass against
 disposable PostgreSQL (15.33 seconds at this checkpoint).
 
-At the admission write boundary, recheck the time limits of the exact lock grants
-whose current revisions were verified under transaction locks, after physical and
-stage validation. Candidate registration repeats this same time rule after
-coverage hashing and capability validation. A shared registry lock cannot prevent
-`valid_until` or `review_due` passing during expensive verification. Expiry raises
-the existing rights error and rolls back the transaction, preserving admissions
-and candidate metadata. These checks do not repeat source roster walks, decoding,
-input evaluation or database queries: added work is linear in distinct lock grants
-per admission/candidate, with no added per-file, per-batch or per-row work. Valid
-build identities and deterministic outputs are unchanged. National row totals,
-fan-out, largest groups and memory budgets remain unmeasured; this closes the
-expiry defect, not the broader national execution blockers in #49.
+## Permission deadlines during a write
+
+The database holds each current grant revision under a shared lock while the
+writer verifies its work. Time can still pass. Immediately before recording a
+materialization and after the last writer check, compare the locked grants with
+a fresh clock reading. Do the same after hashing coverage and again after
+linking the candidate to the run, inside the same transaction. Reaching
+`review_due` or `valid_until` rolls back the write, including the admission
+pointer or candidate link. A previously admitted result remains in place.
+
+Each check reads the clock once and checks each distinct grant once. It adds no
+directory walks, input parsing or database queries. Output identities for valid
+builds are unchanged. This closes the write deadline gap. The cost of checking
+the full file list on every operation remains open in
+[issue #49](https://github.com/jamiethompson/postcod.es/issues/49).

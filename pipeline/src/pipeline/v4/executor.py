@@ -116,6 +116,7 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
         candidate={}
         if through=='L':
             from .candidate import candidate_identity
+            from .policy import check_grant_times
             with store.connect() as conn:
                 store.authorize(conn,lock)
                 # Re-read every admission while retaining table/grant locks for
@@ -134,6 +135,7 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                 store.authorize(conn, lock)
                 candidate=candidate_identity(conn,lock,{'published':False,'nodes':results})
                 conn.execute('UPDATE v4_meta.run SET candidate_release_id=%s WHERE run_id=%s',(candidate['release_id'],run_id))
+                check_grant_times(lock['grants'])
         store.finish_run(run_id)
     except Exception as error:
         store.finish_run(run_id,error_code=error.code if isinstance(error,V4Error) else 'engine_failure')
