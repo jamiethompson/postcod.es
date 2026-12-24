@@ -124,7 +124,7 @@ def verify_relation(conn,relation,table):
         if needs_replay:
             from psycopg.types.json import Jsonb
             conn.execute(sql.SQL('CREATE TEMP TABLE {} (LIKE {}) ON COMMIT DROP').format(
-                sql.Identifier(temporary),qualified(table)))
+                sql.Identifier("pg_temp",temporary),qualified(table)))
             created=True
             with conn.cursor(name='v4_relation_replay') as source, conn.cursor() as target:
                 source.itersize=512

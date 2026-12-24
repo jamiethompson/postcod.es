@@ -74,7 +74,7 @@ and one database relation, never a Python national collection. These changes
 are a bounded correction, not national or full-819 acceptance evidence.
 
 The correction's fixture checks compare the complete same-input capability
- descriptor and release identity with the previous full-array coverage oracle,
+descriptor and release identity with the previous full-array coverage oracle,
 then check canonical coverage parity at 513 and 5,130 lineage rows. A diagnostic
 `tracemalloc` run around coverage hashing alone observed 280,489 and 552,675
 peak Python bytes respectively (same local Python/PostgreSQL environment as the
