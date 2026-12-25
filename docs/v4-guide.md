@@ -4,9 +4,9 @@ This guide explains what postcod.es builds, how it reaches an answer, and how to
 read the results. It assumes you are comfortable with code and databases, but
 does not assume specialist knowledge of address datasets or data pipelines.
 
-**Owner: Alex, lead developer.** I maintain this explanation alongside the code.
-The detailed specifications remain the authority for exact rules; this guide is
-the starting point for understanding those rules and their consequences.
+I’m Alex, the lead developer. I maintain this explanation alongside the code.
+The [developer map](agent/codebase-map.md#v4) shows where to find a rule, how
+it affects an answer and which test to run before changing it.
 
 ## What we are building
 
@@ -49,6 +49,18 @@ Passing a small fixture proves a particular behavior. It does not establish
 national coverage, national performance or permission to use a supplier's data.
 The [M3 delivery issue](https://github.com/jamiethompson/postcod.es/issues/19)
 holds the current implementation status and review evidence.
+
+### Can I build it on a Mac and run it on Linux?
+
+The installed suite has passed on Apple Silicon. We are testing Ubuntu on
+64-bit Intel or AMD machines with the same code and invented inputs. Until
+the [paired checks](spec/pipeline_v4/linux-install-proof.md) pass on the
+combined revision, keep using the Mac for routine acceptance.
+
+Two machines can give the same answer for the same reasons even if they
+use different database builds. We keep each machine’s build record, then
+compare the actual streets in order, their shares, why each answer was
+offered or withheld, and every link back to the source.
 
 ## Follow one postcode through the build
 
@@ -258,6 +270,13 @@ worker wants to replace that copy, it must wait until verification finishes.
 If the check fails, the incident identifies the copy that failed, even if a
 replacement arrives immediately afterwards.
 
+When you inspect an earlier build, several streets may depend on one stored
+table. We check that table once while the database keeps it locked. If you
+rebuilt the input later, two copies can exist. Inspecting the old answer
+still requires the exact copy it used. A healthy replacement cannot hide
+damage to the original. Each inspection starts again with current permission
+and checks the deadline before returning anything.
+
 Reuse also checks current permission. A result does not remain usable merely
 because a previous run was allowed to produce it. Damaged stored output causes
 an integrity failure; explicit recovery must reproduce the expected answer and
@@ -294,6 +313,12 @@ check read the expected list 819 times, once for each tile. [The correction
 in #61](https://github.com/jamiethompson/postcod.es/pull/61) reads it once
 during that check. We still inspect the folder, so a missing or extra file
 cannot slip through.
+
+We also found that all 819 tiles described the same columns in the same way.
+We now calculate a fingerprint of that description once per check. Every
+tile must still match the description and its fingerprint. If either changes,
+we check the new values in full. The [measurements](spec/pipeline_v4/m3/authorization-profile-b6894df.md)
+show the saving and the work that still repeats.
 
 The same problem can hide inside a single postcode. In one test, 1,000
 properties shared a street and 1,000 separate road records supplied the name
