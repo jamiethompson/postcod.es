@@ -165,4 +165,3 @@ class GeoPackageAdmissionReviewTests(unittest.TestCase):
                     for row in result['nodes'] if row['stage'] == 'I'}
         self.assertEqual(receipts(first), receipts(second))
         self.assertTrue(all(row['decision'] == 'verified_reuse' for row in second['nodes'] if row['stage'] == 'I'))
-

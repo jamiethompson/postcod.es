@@ -62,6 +62,9 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          # Prove that the checkout distinguishes file name case.
+          test -f README.md
+          test ! -e readme.md
           mkdir -p "$V4_EVIDENCE"
           curl --fail --location --retry 3 https://www.postgresql.org/media/keys/ACCC4CF8.asc --output "$RUNNER_TEMP/pgdg.asc"
           printf '%s  %s\n' 0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76 "$RUNNER_TEMP/pgdg.asc" | sha256sum --check

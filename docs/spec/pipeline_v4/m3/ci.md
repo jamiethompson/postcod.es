@@ -45,6 +45,43 @@ Every database is created by the existing owned harness in a fresh temporary dir
 
 The 14-day run artifact contains the built application wheel, install/dependency receipts, CLI help, C0 output, full pytest output, JUnit report and JSON counts, installed-file SHA-256 manifest, actual environment fingerprint and tested git commit. GitHub retains the job's setup log separately. Failed runs retain any evidence already written. Unit regressions specifically prove that missing/changed/extra package resources and real skipped/empty/failing pytest suites cannot produce a passing gate.
 
+## Compare the same fixtures across platforms
+
+Use the Mac and Linux artifacts for the same checkout. Confirm that both
+`verification.json` files identify that commit and report successful runs
+with zero skips. Keep both files, including the installed inventory, engine
+fingerprint and environment details.
+
+The [acceptance test](../../../../tests/test_v4_m2_acceptance.py) retains
+the rows from seven invented examples when `V4_EVIDENCE` is set by the CI
+driver. No extra build is needed. For each example, `fixture-rows` contains
+eight ordered streams covering directory entries, streets, postcode evidence,
+decisions, spatial checks, source history, capabilities and notices. Each
+stream starts with the schema fingerprint. Subsequent lines are canonical
+rows. Their combined bytes must match the build receipt before the test passes.
+
+After unpacking the two artifacts into `mac` and `linux`, compare the files.
+
+```sh
+diff -ru mac/fixture-rows linux/fixture-rows
+```
+
+Expect 56 files on each side and no differences. An interrupted job may
+leave partial files. Reject evidence from failed jobs or missing cases even
+if both folders look alike. Compare each case with its
+namesake. For instance, reordering input records changes the source positions
+even when street choices agree. The cases cover clean and reused builds with
+one and two workers, a changed street link, reordered inputs and recovery after
+damage. The separate 819-tile test must still prove restart after interruption.
+
+The `fixture-builds` folder preserves each run's own receipts. Build, release
+and table identities can depend on the machine or execution. Keep those
+differences visible and investigate any difference in the ordered streams,
+including identifiers. This export only reads the invented test databases.
+It uses a server cursor with a 512-row fetch size and writes each row as it
+is checked. Ten times as many rows means ten times the stream writes, plus
+the database's cost of ordering each relation.
+
 ## Verification status
 
 Local and hosted validation results will be recorded against exact commits in the delivery PR. A local pass is not hosted evidence; issue #37 remains open until an actual hosted run passes or an external runner blocker is recorded explicitly with ownership. This change does not alter pipeline runtime semantics, contracts, source data or matching results. A changed engine installation may change engine-bound identities, as designed.

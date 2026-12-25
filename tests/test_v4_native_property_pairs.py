@@ -99,4 +99,3 @@ class NativePropertyPairsTests(unittest.TestCase):
         self.assertEqual(len(unresolved), 11)
         self.assertTrue(all(len(row['parents']) == 1 for row in unresolved))
         self.assertEqual(len([row for row in result['evidence'] if row['input_id'] is not None]), 14)
-

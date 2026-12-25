@@ -98,4 +98,3 @@ class NativeDirectoryTests(unittest.TestCase):
         with self.assertRaises(V4Error) as caught:
             self.project([first, second])
         self.assertEqual(caught.exception.code, 'directory_lifetime_overlap')
-

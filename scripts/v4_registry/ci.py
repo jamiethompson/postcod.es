@@ -77,7 +77,8 @@ def main():
     if not cli.is_file():
         raise RuntimeError('The selected environment does not own an installed pipeline command')
     env = {k:v for k,v in os.environ.items() if not k.startswith(('PYTHON', 'PG', 'PIPELINE_'))}
-    env.update(V4_TEST_POSTGRES_BIN=str(args.postgres_bin.resolve()), V4_INSTALLED_CLI=str(cli))
+    env.update(V4_TEST_POSTGRES_BIN=str(args.postgres_bin.resolve()), V4_INSTALLED_CLI=str(cli),
+               V4_EVIDENCE=str(evidence))
     receipt = {'schema':'v4.ci/1', 'status':'running',
         'checkout':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
         'python':platform.python_version(), 'unicode':unicodedata.unidata_version,
