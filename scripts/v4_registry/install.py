@@ -16,11 +16,32 @@ import sys
 import tempfile
 
 
+def select_platform(info):
+    """Select only reviewed interpreter/platform combinations before installing."""
+    if (info['implementation'] != 'CPython' or info['version'] != [3, 15, 0]
+            or info['unicode'] != '17.0.0'):
+        raise ValueError('Requires CPython 3.15.0 / Unicode 17.0.0')
+    if info['free_threaded']:
+        raise ValueError('Reviewed cp315 wheels require a GIL-enabled interpreter')
+    if info['machine'] == 'arm64' and info['platform'].startswith('macosx-'):
+        return 'macos-arm64', 'macosx_11_0_arm64'
+    if info['machine'] == 'x86_64' and info['platform'] == 'linux-x86_64':
+        libc, version = info['libc']
+        try:
+            glibc_version = tuple(int(part) for part in version.split('.'))
+        except ValueError:
+            glibc_version = ()
+        if libc != 'glibc' or glibc_version < (2, 17):
+            raise ValueError('Linux wheels require glibc 2.17 or newer')
+        return 'linux-x86_64', 'manylinux_2_17_x86_64'
+    raise ValueError('Supported locks: macOS arm64 and glibc Linux x86-64 only')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--python',required=True,type=Path,help='CPython 3.15 / Unicode 17 interpreter')
     parser.add_argument('--venv',required=True,type=Path,help='New isolated environment; must not already exist')
-    parser.add_argument('--wheelhouse',type=Path,help='Optional predownloaded locked macOS arm64 wheels')
+    parser.add_argument('--wheelhouse',type=Path,help='Optional predownloaded locked platform wheels')
     parser.add_argument('--evidence-dir',type=Path,help='Optional directory retaining the application wheel and install receipt')
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[2]
@@ -28,9 +49,16 @@ def main():
     def run(command,**kwargs):
         subprocess.run([str(x) for x in command],env=env,check=True,**kwargs)
     info=json.loads(subprocess.check_output([str(args.python),'-c',
-        'import json,platform,sys,sysconfig,unicodedata;print(json.dumps([list(sys.version_info[:2]),unicodedata.unidata_version,sysconfig.get_platform(),platform.machine()]))'],env=env,text=True))
-    if info[0] != [3,15] or info[1]!='17.0.0' or info[3]!='arm64' or not info[2].startswith('macosx-'):
-        parser.error('This lock supports tested macOS arm64 CPython 3.15 / Unicode 17 only')
+        "import json,platform,sys,sysconfig,unicodedata;print(json.dumps("
+        "dict(implementation=platform.python_implementation(),version=list(sys.version_info[:3]),"
+        "unicode=unicodedata.unidata_version,platform=sysconfig.get_platform(),"
+        "machine=platform.machine(),libc=platform.libc_ver(),"
+        "free_threaded=bool(sysconfig.get_config_var('Py_GIL_DISABLED')))))"],env=env,text=True))
+    try:
+        platform_name, wheel_platform = select_platform(info)
+    except ValueError as error:
+        parser.error(str(error))
+    lock = root/'scripts/v4_registry'/('requirements-'+platform_name+'-py315.lock')
     if args.venv.exists():
         parser.error('The destination environment must not exist')
     args.venv=args.venv.resolve()
@@ -40,8 +68,8 @@ def main():
         temporary=Path(d)
         wheels=temporary/'wheels'
         command=[sys.executable,'-m','pip','download','--require-hashes','--only-binary=:all:',
-            '--platform','macosx_11_0_arm64','--python-version','3.15','--implementation','cp','--abi','cp315',
-            '--dest',wheels,'-r',root/'scripts/v4_registry/requirements-macos-arm64-py315.lock']
+            '--platform',wheel_platform,'--python-version','3.15','--implementation','cp','--abi','cp315',
+            '--dest',wheels,'-r',lock]
         if args.wheelhouse:
             command += ['--no-index','--find-links',args.wheelhouse.resolve()]
         run(command)
@@ -56,9 +84,9 @@ def main():
         shutil.copytree(root/'pipeline',build_source,ignore=lambda directory,names:[name for name in names if name.endswith('.egg-info') or name=='__pycache__' or (name=='build' and Path(directory)==root/'pipeline')])
         run([target,'-c','import setuptools.build_meta; setuptools.build_meta.build_wheel('+repr(str(temporary))+')'],cwd=build_source)
         package=next(temporary.glob('postcodes_pipeline-*.whl'))
-        receipt={'schema':'v4.install/1','status':'ok','python':'3.15','unicode':'17.0.0','platform':'macos-arm64',
+        receipt={'schema':'v4.install/1','status':'ok','python':'3.15.0','unicode':'17.0.0','platform':platform_name,
             'wheel':package.name,'wheel_bytes':package.stat().st_size,'wheel_sha256':hashlib.sha256(package.read_bytes()).hexdigest(),
-            'dependency_lock_sha256':hashlib.sha256((root/'scripts/v4_registry/requirements-macos-arm64-py315.lock').read_bytes()).hexdigest()}
+            'dependency_lock_sha256':hashlib.sha256(lock.read_bytes()).hexdigest()}
         run([target,'-m','installer',package])
         run([args.venv/'bin/pipeline','v4','--help'],cwd=temporary)
         run([target,root/'scripts/v4_registry/check_dependencies.py'],cwd=temporary)

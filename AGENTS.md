@@ -79,6 +79,18 @@ Jamie's standing guidance, recorded by Kevin in [coordination issue #13](https:/
 - Retain established `uprn` and `usrn`; spell out unfamiliar abbreviations. Prefer descriptive implementation names over diagram stage letters, and explicit units such as `distance_m` and `lease_timeout_ms`.
 - Name tests after the behavior they prove. Flag ambiguous names during review. Rename preproduction fields consistently across code, tests and docs. Check for actual consumers before adding aliases or migration work. Prefer a clean install and rebuild from original inputs when simpler; keep the pinned V3 checkout and M0 evidence as the M4 comparison baseline. This does not authorize deletion of inputs, work in progress or recorded evidence.
 
+### V4 portability
+
+Include [Jamie's portability question](https://github.com/jamiethompson/postcod.es/issues/13#issuecomment-8049196081)
+in developer briefs, handoffs and reviews. **Would this still work on a clean
+Linux checkout with a case-sensitive filesystem and no Homebrew?**
+
+Keep platform setup and wheel hashes in the installer and CI. Use one pipeline
+and one suite. Check path spelling, explicit ordering and any dependence on
+the local environment. For platform changes, compare installed builds of the
+same revision on macOS and Linux. Compare ordered answers, reasons and source
+history. Retain each environment's own fingerprint and identify untested paths.
+
 ## 10. Scale Is a Design and Review Requirement
 
 This is a national data pipeline. Every developer and reviewer brief, including

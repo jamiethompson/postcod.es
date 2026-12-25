@@ -45,7 +45,7 @@ def run_pytest(root: Path, evidence: Path):
                 session.exitstatus = 1
             (evidence/'pytest-summary.json').write_text(json.dumps(self.counts,sort_keys=True)+'\n')
 
-    return pytest.main([str(root/'tests'),str(root/'pipeline/tests'),'-q',
+    return pytest.main([str(root/'tests'),str(root/'pipeline/tests'),'-q','--durations=10',
                         '--junitxml='+str(evidence/'pytest.xml')],plugins=[RequiredTests()])
 
 
@@ -62,10 +62,10 @@ def main():
         return run_pytest(root, evidence)
     if args.postgres_bin is None:
         parser.error('--postgres-bin is required')
-    if sys.version_info[:3] != (3, 15, 0) or unicodedata.unidata_version != '17.0.0':
+    if platform.python_implementation() != 'CPython' or sys.version_info[:3] != (3, 15, 0) or unicodedata.unidata_version != '17.0.0':
         parser.error('CI is pinned to CPython 3.15.0 / Unicode 17.0.0')
-    if platform.system() != 'Darwin' or platform.machine() != 'arm64':
-        parser.error('CI uses the reviewed macOS arm64 dependency lock')
+    if (platform.system(), platform.machine()) not in {('Darwin','arm64'), ('Linux','x86_64')}:
+        parser.error('CI requires a reviewed macOS arm64 or Linux x86-64 dependency lock')
     import pipeline
     import psycopg
     from pipeline.v4.engines.postgres import engine_fingerprint
