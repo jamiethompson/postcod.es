@@ -160,6 +160,15 @@ these cases, including the redacted CLI error and a repeated walk after
 removing the header. Folder and file names are sorted within each directory
 to give a stable first error for a fixed set of faults.
 
+The CLI requires a real data root. Within it, the declared input folder can
+be a link to another folder under that root. For example, if `data/inputs`
+points to `data/store`, the roster check walks all of `data/store` under
+the declared name. An extra file there still fails. A target outside
+`data` fails even if the contents match. A directory link found *below*
+the starting folder is refused, since skipping it could hide files and
+following it could visit the same files twice. Individual source readers
+can impose stricter rules.
+
 ### Comparison with `baf093c`
 
 We used the [invented native Names request](../../../../tests/test_v4_native_names_intake.py)

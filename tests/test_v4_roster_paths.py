@@ -80,6 +80,33 @@ def test_standalone_safe_path_resolves_a_symlink_root(tmp_path):
     assert manifest.safe_path(alias, relative) == (root / relative).resolve(strict=True)
 
 
+def test_declared_input_folder_link_is_walked_only_inside_the_data_root(tmp_path):
+    root = tmp_path / 'data'
+    inputs = roster(root, 2)
+    declared = root / 'inputs'
+    store = root / 'store'
+    declared.rename(store)
+    declared.symlink_to(store, target_is_directory=True)
+    manifest.check_roster(root, 'inputs', inputs)
+
+    # The linked folder must still be listed in full.
+    extra = store / 'extra.csv'
+    extra.write_bytes(b'extra')
+    with pytest.raises(V4Error) as caught:
+        manifest.check_roster(root, 'inputs', inputs)
+    assert caught.value.code == 'unexpected_part'
+    extra.unlink()
+
+    # Identical contents outside the data root cannot satisfy the declaration.
+    outside = tmp_path / 'outside'
+    store.rename(outside)
+    declared.unlink()
+    declared.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(V4Error) as caught:
+        manifest.check_roster(root, 'inputs', inputs)
+    assert caught.value.code == 'unsafe_path'
+
+
 def test_walking_the_same_root_again_detects_a_missing_header(tmp_path):
     inputs = roster(tmp_path, 10)
     manifest.check_roster(tmp_path, 'inputs', inputs)
