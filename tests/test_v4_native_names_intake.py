@@ -152,6 +152,60 @@ class NativeNamesIntakeTests(unittest.TestCase):
             manifest.validate_shared(self.request, environment='lab', resolved=False)
         self.assertEqual(caught.exception.code, 'schema_mismatch')
 
+    def test_identical_names_descriptors_are_hashed_once_per_roster_check(self):
+        tiles = self.names_items(self.request)
+        other = [item for item in self.request["inputs"] if not manifest.is_native_names(item)]
+        digest = c.canonical_digest
+        names = ("selection", "parser", "mapping")
+
+        def count_digest(value):
+            if id(value) in descriptors:
+                calls[descriptors[id(value)]] += 1
+            return digest(value)
+
+        for size in (10, 100, len(tiles)):
+            descriptors = {id(item[name]): name for item in tiles[:size] for name in names}
+            calls = dict.fromkeys(names, 0)
+            request = {**self.request, "inputs": other + tiles[:size]}
+            with self.subTest(size=size), patch.object(c, "canonical_digest", count_digest):
+                if size == len(tiles):
+                    manifest.validate_shared(request, environment="lab", resolved=False)
+                else:
+                    with self.assertRaises(V4Error) as caught:
+                        manifest.validate_shared(request, environment="lab", resolved=False)
+                    self.assertEqual(caught.exception.code, "source_roster_mismatch")
+                self.assertEqual(calls, dict.fromkeys(names, 1))
+
+    def test_late_names_descriptor_and_digest_changes_cannot_borrow_the_first_tiles_check(self):
+        last = self.names_items(self.request)[-1]
+        for change in ("mapping", "selection", "parser_digest", "nullable_integer"):
+            changed = deepcopy(last)
+            if change == "mapping":
+                changed["mapping"]["columns"][0]["nullable"] = True
+            elif change == "selection":
+                changed["selection"]["languages"] = ["cym"]
+            elif change == "parser_digest":
+                changed["envelope"]["parser_digest"] = "0" * 64
+            else:
+                # Python considers 0 equal to False. The column schema must
+                # still reject it before comparing two mappings for reuse.
+                changed["mapping"]["columns"][0]["nullable"] = 0
+            inputs = [changed if item is last else item for item in self.request["inputs"]]
+            with self.subTest(change=change), self.assertRaises(V4Error) as caught:
+                manifest.validate_shared({**self.request, "inputs": inputs}, environment="lab", resolved=False)
+            self.assertEqual(caught.exception.code, "schema_mismatch")
+
+    def test_next_roster_check_rejects_changed_tile_identity_or_descriptor(self):
+        lock = self.resolve()
+        manifest.validate_shared(lock, environment="lab", resolved=True)
+        last = self.names_items(lock)[-1]
+        for record, field in ((last, "input_id"), (last["envelope"], "mapping_digest"),
+                              (last["envelope"], "member_sha256")):
+            with self.subTest(field=field), patch.dict(record, {field: "0" * 64}):
+                with self.assertRaises(V4Error) as caught:
+                    manifest.validate_shared(lock, environment="lab", resolved=True)
+                self.assertEqual(caught.exception.code, "schema_mismatch")
+
     def test_each_authorization_rechecks_packaged_resources_and_the_physical_roster(self):
         lock = self.resolve()
         original = Path.read_bytes

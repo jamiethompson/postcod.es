@@ -105,4 +105,6 @@ limits remain explicit blockers.
 The [memory review](memory-design.md) follows one property through the final
 candidate. The [combined evidence](property-recovery-evidence.md) covers
 [translation voting](native-names-corrections.md), [property batches](property-batches.md)
-and [cache costs](authorization-scaling.md). National memory limits remain open.
+and [cache costs](authorization-scaling.md). The [Open Names measurements](authorization-profile-b6894df.md)
+show which checks repeat on every file and which definitions can be checked once.
+National memory limits remain open.
