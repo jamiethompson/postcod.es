@@ -14,6 +14,7 @@ import tempfile
 import unicodedata
 
 from harness import postgres
+from install import verify_runtime
 
 
 def verify_installed(source: Path, installed: Path):
@@ -28,12 +29,46 @@ def verify_installed(source: Path, installed: Path):
     return expected
 
 
+FIXTURE_SCENARIOS = ('clean-1', 'clean-2', 'reuse-1', 'reuse-2',
+                     'changed-link', 'reordered', 'recovered')
+FIXTURE_RELATIONS = ('capabilities', 'directory', 'lineage', 'notices', 'street',
+                     'postcode_evidence', 'postcode_decision', 'spatial')
+
+
+def prepare_fixture_evidence(evidence: Path):
+    """Never allow previous capture files to satisfy this run's acceptance."""
+    directories = [evidence / name for name in ('fixture-rows', 'fixture-builds')]
+    if any(path.exists() or path.is_symlink() for path in directories):
+        raise RuntimeError('Fixture capture directories must be fresh')
+    for directory in directories:
+        directory.mkdir()
+
+
+def verify_fixture_evidence(evidence: Path):
+    """Require the complete reviewed capture roster before declaring success."""
+    expected_rows = {f'{scenario}/{relation}.rows'
+                     for scenario in FIXTURE_SCENARIOS for relation in FIXTURE_RELATIONS}
+    expected_receipts = {f'{scenario}.json' for scenario in FIXTURE_SCENARIOS}
+    for name, expected in (('fixture-rows', expected_rows), ('fixture-builds', expected_receipts)):
+        root = evidence / name
+        paths = list(root.rglob('*'))
+        actual = {path.relative_to(root).as_posix() for path in paths if path.is_file()}
+        if (not root.is_dir() or root.is_symlink() or any(path.is_symlink() for path in paths)
+                or actual != expected):
+            raise RuntimeError(f'Incomplete fixture evidence in {name}: '
+                               f'missing={sorted(expected - actual)}, extra={sorted(actual - expected)}')
+
+
 def run_pytest(root: Path, evidence: Path):
     """Use pytest's reports, including setup skips, to enforce complete acceptance."""
     import pytest
     class RequiredTests:
         def __init__(self):
             self.counts = {'passed':0, 'failed':0, 'skipped':0}
+
+        def pytest_collectreport(self, report):
+            if report.failed or report.skipped:
+                self.counts[report.outcome] += 1
 
         def pytest_runtest_logreport(self, report):
             if report.failed or report.skipped or report.when == 'call':
@@ -62,8 +97,10 @@ def main():
         return run_pytest(root, evidence)
     if args.postgres_bin is None:
         parser.error('--postgres-bin is required')
-    if platform.python_implementation() != 'CPython' or sys.version_info[:3] != (3, 15, 0) or unicodedata.unidata_version != '17.0.0':
-        parser.error('CI is pinned to CPython 3.15.0 / Unicode 17.0.0')
+    try:
+        verify_runtime(platform.python_implementation(), sys.version_info, unicodedata.unidata_version)
+    except ValueError as error:
+        parser.error(str(error))
     if (platform.system(), platform.machine()) not in {('Darwin','arm64'), ('Linux','x86_64')}:
         parser.error('CI requires a reviewed macOS arm64 or Linux x86-64 dependency lock')
     import pipeline
@@ -98,6 +135,7 @@ def main():
         print((evidence/name).read_text(),end='',flush=True)
         result.check_returncode()
     try:
+        prepare_fixture_evidence(evidence)
         with postgres(args.postgres_bin.resolve()) as lab:
             with psycopg.connect(lab['dsn'],autocommit=True) as conn:
                 conn.execute('CREATE EXTENSION postgis')
@@ -112,6 +150,7 @@ def main():
             run([sys.executable,root/'docs/spec/pipeline_v4/contracts/validate_vectors.py'],'contracts.txt',outside)
         run([sys.executable,__file__,'--pytest-only','--evidence-dir',evidence],'pytest.txt',root)
         receipt['tests'] = json.loads((evidence/'pytest-summary.json').read_text())
+        verify_fixture_evidence(evidence)
         receipt['status'] = 'passed'
     except BaseException:
         receipt['status'] = 'failed'

@@ -16,11 +16,16 @@ import sys
 import tempfile
 
 
+def verify_runtime(implementation, version, unicode_version):
+    """The installer and acceptance driver must both reject prerelease builds."""
+    if (implementation != 'CPython' or tuple(version) != (3, 15, 0, 'final', 0)
+            or unicode_version != '17.0.0'):
+        raise ValueError('Requires final CPython 3.15.0 / Unicode 17.0.0')
+
+
 def select_platform(info):
     """Select only reviewed interpreter/platform combinations before installing."""
-    if (info['implementation'] != 'CPython' or info['version'] != [3, 15, 0]
-            or info['unicode'] != '17.0.0'):
-        raise ValueError('Requires CPython 3.15.0 / Unicode 17.0.0')
+    verify_runtime(info['implementation'], info['version'], info['unicode'])
     if info['free_threaded']:
         raise ValueError('Reviewed cp315 wheels require a GIL-enabled interpreter')
     if info['machine'] == 'arm64' and info['platform'].startswith('macosx-'):
@@ -50,7 +55,7 @@ def main():
         subprocess.run([str(x) for x in command],env=env,check=True,**kwargs)
     info=json.loads(subprocess.check_output([str(args.python),'-c',
         "import json,platform,sys,sysconfig,unicodedata;print(json.dumps("
-        "dict(implementation=platform.python_implementation(),version=list(sys.version_info[:3]),"
+        "dict(implementation=platform.python_implementation(),version=list(sys.version_info),"
         "unicode=unicodedata.unidata_version,platform=sysconfig.get_platform(),"
         "machine=platform.machine(),libc=platform.libc_ver(),"
         "free_threaded=bool(sysconfig.get_config_var('Py_GIL_DISABLED')))))"],env=env,text=True))
