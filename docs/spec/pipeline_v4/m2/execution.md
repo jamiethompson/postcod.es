@@ -35,6 +35,31 @@ current grant pointers before cache reads, and rehashes every original member
 even on fully cached runs. A path/size/mtime-preserving change therefore fails
 against an old lock. Planning remains an intent check with physical work pending.
 
+### Stopping work when permission is lost
+
+[`run_lock`](../../../../pipeline/src/pipeline/v4/executor.py) gives each
+worker at most one outstanding job. When all slots are occupied it waits for
+a completion before submitting more. A rights or target refusal (exit 3)
+stops submission as soon as the scheduler observes it. Work already in flight
+keeps its normal transaction, permission and lease checks. The executor waits
+for that work to settle before it marks the run failed.
+
+An individual file failure still permits independent work to finish.
+Dependent jobs check their parents before taking a lease. The reported
+error stays the first failure in plan order, even if a later refusal stops
+submission. A retry still requires current permission for the original lock.
+
+In the [eight-input tests](../../../../tests/test_v4_permission_stop.py),
+a refusal on the first input previously started all eight probes with either
+worker count. Now the bound is one or two. With a local file failure all
+seven unrelated files still finish. Tests also cover a refusal after taking
+a lease and a successful resume once the injected refusal is removed.
+
+The scheduler retains results and dependencies for the submitted plan.
+Ten times as many successful jobs still means ten times the scheduling work
+and result metadata for the same dependency pattern. Only the number of
+outstanding jobs is bounded by the worker count.
+
 ## Operational leases and admission
 
 Additive migration `0003_execution.sql` leaves the original migrations intact.

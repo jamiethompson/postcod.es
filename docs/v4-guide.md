@@ -244,10 +244,14 @@ lookup would let a later run pick up the same broken result.
 
 ## What happens when a run fails
 
-Imports are admitted transactionally: a failed member does not become a
-partially accepted source. Successfully completed members can be checked and
-reused on a later attempt. A resume is therefore more than starting at a saved
-line number; it verifies what it is about to trust.
+If one file is damaged, its partial import is discarded. Other independent
+files can still finish. When a worker reports that permission has been
+withdrawn, the scheduler stops handing out new work. The one or two jobs
+already in progress must still pass their final checks before saving anything.
+
+On a later attempt we check permission again and verify each completed file
+before reusing it. If several things went wrong, the error you see is the
+first one in the build plan. Fixing it may reveal another problem.
 
 ### What is a tile?
 
