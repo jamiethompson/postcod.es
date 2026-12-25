@@ -151,17 +151,19 @@ class StoreTests(unittest.TestCase):
                 self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.release').fetchone()[0], 0)
                 self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.run WHERE candidate_release_id IS NOT NULL').fetchone()[0], 0)
 
-    def test_cache_probe_authorizes_once_and_locks_one_admission(self):
+    def test_reuse_checks_one_admission_and_records_hits_on_the_same_connection(self):
         for populated in (False, True):
             if populated:
                 claim=self.store.acquire(self.run,self.node,owner='probe')
                 self.commit(claim)
             queries=[]
+            connections=[]
             original_connect=self.store.connect
             from contextlib import contextmanager
             @contextmanager
             def traced():
                 with original_connect() as conn:
+                    connections.append(conn.info.backend_pid)
                     class Connection:
                         def execute(inner, query, *args, **kwargs):
                             queries.append(str(query))
@@ -170,7 +172,9 @@ class StoreTests(unittest.TestCase):
                             return getattr(conn,name)
                     yield Connection()
             with patch.object(self.store,'connect',traced), patch.object(self.store,'authorize',wraps=self.store.authorize) as authorize:
-                result=self.store.cached(self.node,self.lock)
+                result=self.store.reuse_if_verified(self.run, self.node, self.lock)
+            self.assertEqual(len(connections), 1)
+            self.assertEqual(sum('INSERT INTO v4_meta.run_node' in query for query in queries), int(populated))
             self.assertEqual(authorize.call_count,1)
             self.assertEqual(sum('SELECT materialization_id,state FROM v4_meta.node_admission' in query for query in queries),1)
             self.assertEqual(result is not None,populated)
@@ -202,7 +206,7 @@ class StoreTests(unittest.TestCase):
             raise V4Error('cache_integrity_mismatch','damage','rebuild',4)
         with patch.object(materialization,'verify_relation',side_effect=blocked_replacement), patch.object(self.store,'incident',side_effect=replace_then_record):
             with self.assertRaises(V4Error):
-                self.store.cached(self.node,self.lock)
+                self.store.reuse_if_verified(self.run, self.node, self.lock)
         with self.store.connect() as conn:
             self.assertEqual(conn.execute('SELECT materialization_id::text,state FROM v4_meta.node_admission WHERE node_key=%s',(self.node['node_key'],)).fetchone(),
                              (replacement['materialization_id'],'admitted'))
@@ -270,7 +274,7 @@ class StoreTests(unittest.TestCase):
             conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
             conn.execute(sql.SQL("UPDATE {} SET fields=%s WHERE row_number=1").format(table),(Jsonb({"bad":1.5}),))
             conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
-        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        with self.assertRaises(V4Error) as caught: store.reuse_if_verified(result['run_id'], node, lock)
         self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
         with store.connect() as conn:
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
@@ -402,7 +406,7 @@ class StoreTests(unittest.TestCase):
             conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
             conn.execute(sql.SQL("UPDATE {} SET usrns=%s WHERE postcode_norm=(SELECT min(postcode_norm) FROM {})").format(table,table),(Jsonb([[]]),))
             conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
-        with self.assertRaises(V4Error) as caught: store.cached(node,lock)
+        with self.assertRaises(V4Error) as caught: store.reuse_if_verified(result['run_id'], node, lock)
         self.assertEqual((caught.exception.code,caught.exception.exit_code),('cache_integrity_mismatch',4))
         with store.connect() as conn:
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
@@ -461,13 +465,13 @@ class StoreTests(unittest.TestCase):
             conn.execute(sql.SQL('ALTER TABLE {} DISABLE TRIGGER USER').format(table))
             conn.execute(sql.SQL("UPDATE {} SET decision='deny'").format(table))
             conn.execute(sql.SQL('ALTER TABLE {} ENABLE TRIGGER USER').format(table))
-        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        with self.assertRaises(V4Error) as caught: self.store.reuse_if_verified(self.run, self.node, self.lock)
         self.assertEqual(caught.exception.code,'cache_integrity_mismatch')
         repaired=self.commit(self.store.acquire(self.run,self.node,owner='repair'))
         self.assertEqual(repaired['decision'],'recovered')
         self.assertEqual(repaired['semantic_sha256'],first['semantic_sha256'])
         self.assertNotEqual(repaired['outputs']['policy']['table_name'],old['table_name'])
-        self.assertEqual(self.store.cached(self.node,self.lock)['materialization_id'],repaired['materialization_id'])
+        self.assertEqual(self.store.reuse_if_verified(self.run, self.node, self.lock)['materialization_id'],repaired['materialization_id'])
         with self.store.connect() as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0],1)
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],2)
@@ -495,7 +499,7 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0],3)
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission').fetchone()[0],'quarantined')
             original_incident=conn.execute('SELECT incident_id FROM v4_meta.node_admission').fetchone()[0]
-        with self.assertRaises(V4Error) as caught: self.store.cached(self.node,self.lock)
+        with self.assertRaises(V4Error) as caught: self.store.reuse_if_verified(self.run, self.node, self.lock)
         self.assertEqual(caught.exception.code,'determinism_incident')
         with self.assertRaises(V4Error) as caught: self.store.acquire(self.run,self.node,owner='ordinary_policy_retry')
         self.assertEqual(caught.exception.code,'determinism_incident')
