@@ -43,6 +43,10 @@ rollback the replacement succeeds and the incident still names the original
 copy. The verifier also checks the grant at the operation clock, the roster
 on disk, applicable source bytes, receipts and locked parent copies.
 
+To reproduce the historical counts, use the checkout at `86f1299`. The
+current [recorded reuse path](../m2/execution.md#recording-reuse-while-permission-is-still-current)
+also writes run history on a hit.
+
 To isolate file count, extend the invented request in `tests/v4_policy_fixture.py`
 with distinct one-record LIDS 10 members under the same grant. Resolve each
 request, register it in the owned test database, and call `store.cached` on the

@@ -67,10 +67,8 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
     def execute(node,dependencies):
         parents={role:future.result() for role,future in dependencies.items()}
         if not rebuild and node['stage']!='P':
-            result=store.cached(node,lock)
+            result = store.reuse_if_verified(run_id, node, lock)
             if result is not None:
-                result['decision']='verified_reuse'
-                with store.connect() as conn: store.record_run_node(conn,run_id,result)
                 return result
         deadline=time.monotonic()+lease_wait_timeout_ms/1000
         while True:
@@ -100,7 +98,9 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                                 parents={role:{name:(row['table_schema'],row['table_name']) for name,row in parent['outputs'].items()} for role,parent in checked.items()})
                     if heartbeat.error: raise heartbeat.error
                     result=store.commit_materialization(conn,node,claim,tables,lock)
-                    if result['decision']!='determinism_incident': store.record_run_node(conn,run_id,result)
+                    if result['decision'] != 'determinism_incident':
+                        store.record_run_node(conn, run_id, result)
+                        check_grant_times(lock['grants'])
             if result['decision']=='determinism_incident':
                 raise V4Error('determinism_incident','The same node identity produced different semantic or lineage content.','Preserve both materialization receipts and investigate the earliest differing ancestor.',4)
             return result

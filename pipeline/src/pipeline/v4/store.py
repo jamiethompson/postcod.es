@@ -288,11 +288,20 @@ class PostgresStore:
         conn.execute('INSERT INTO v4_meta.run_node(run_id,node_role,node_key,materialization_id,decision) VALUES(%s,%s,%s,%s,%s)',
                      (run_id,result['role'],result['node_key'],result['materialization_id'],result['decision']))
 
-    def cached(self,node,lock):
-        observation={}
+    def reuse_if_verified(self, run_id, node, lock):
+        """Record the exact copy while the grant, admission and table locks still hold."""
+        observation = {}
         try:
             with self.connect() as conn:
-                return self.verified(conn,node,lock,_observation=observation)
+                result = self.verified(conn, node, lock, _observation=observation)
+                if result is None:
+                    return None
+                result['decision'] = 'verified_reuse'
+                self.record_run_node(conn, run_id, result)
+                # A lock prevents replacement of a grant, but time can still
+                # pass during verification or the final run history write.
+                check_grant_times(lock['grants'])
+                return result
         except V4Error as error:
             identifier=observation.get('materialization_id')
             if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch','provenance_broken','lineage_mismatch'):

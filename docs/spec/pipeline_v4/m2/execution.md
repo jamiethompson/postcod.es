@@ -105,6 +105,36 @@ of the declared columns, with byte counts. It is a verified database export
 encoding, not a PostgreSQL heap-file checksum. Execution identifiers and physical
 table names stay outside semantic and lineage identities.
 
+### Recording reuse while permission is still current
+
+[`reuse_if_verified`](../../../../pipeline/src/pipeline/v4/store.py) verifies
+the exact copy and records its use in one PostgreSQL transaction. A miss
+writes no reuse entry. On a hit the grant, admission and table locks stay
+held until commit. Previously a second connection wrote the entry after
+the first had released its locks. A grant could change in between.
+
+Time can pass even under a lock. After inserting the history entry, both
+the reuse and fresh build paths check grant deadlines. A refusal rolls back
+the entry and any new admission in that transaction. It leaves earlier
+entries intact. Expired permission does not indicate damaged storage.
+Lease acquisition, failed attempts and reporting physical damage still
+use separate transactions.
+
+The [permission tests](../../../../tests/test_v4_permission_stop.py) use a
+second session to try to lock the grant for replacement during registration.
+They move the clock to the review or expiry deadline after the last real
+insert, check the retained copies and resume with two workers.
+
+For eight invented inputs, counting entries to `PostgresStore.connect` and
+distinct PostgreSQL backend process IDs across `run_lock` through intake
+gave 28 connections on a clean one-worker run before and after. An all-hit
+retry went from 20 to 12 with either one or two workers. Each hit saves one
+connection. The final clock check visits grants once per successful entry.
+It does not scan input rows or repeat the directory walk. The existing
+whole-roster check per probe still scales poorly as file count grows.
+
+### Damage and recovery
+
 Default reuse of changed/missing physical data records a separate integrity
 incident, quarantines admission and fails the current run. It never edits a
 completed node or erases its original receipt. Explicit rebuild computes fresh

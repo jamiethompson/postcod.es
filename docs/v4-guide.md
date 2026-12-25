@@ -249,9 +249,14 @@ files can still finish. When a worker reports that permission has been
 withdrawn, the scheduler stops handing out new work. The one or two jobs
 already in progress must still pass their final checks before saving anything.
 
-On a later attempt we check permission again and verify each completed file
-before reusing it. If several things went wrong, the error you see is the
-first one in the build plan. Fixing it may reveal another problem.
+On a later attempt we check permission again and verify each completed file.
+The database holds the permission record steady until it has saved which
+copy this run used. Time can still run out. If the permission expires or
+comes up for review during that step, the database undoes that entry.
+Earlier entries stay in the history. A later run has to check them again.
+
+If several things went wrong, the error you see is the first one in the
+build plan. Fixing it may reveal another problem.
 
 ### What is a tile?
 

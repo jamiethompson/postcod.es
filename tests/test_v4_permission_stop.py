@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'pipeline/src'), str(ROOT / 'scripts/v4_registry')]
 import harness
-from pipeline.v4 import service
+from pipeline.v4 import canonical, policy, service
 from pipeline.v4.errors import V4Error
 from pipeline.v4.executor import run_lock
 from pipeline.v4.fixtures.golden import generate_fixture
@@ -52,18 +52,18 @@ class PermissionStopTests(unittest.TestCase):
         """Count actual input starts, independently of thread scheduling."""
         starts = []
         guard = threading.Lock()
-        cached = PostgresStore.cached
+        reuse = PostgresStore.reuse_if_verified
 
-        def probe(instance, node, value):
+        def probe(instance, run_id, node, value):
             if node['stage'] == 'I':
                 with guard:
                     starts.append(node['role'])
                     if len(starts) == 1:
                         raise refusal
-            return cached(instance, node, value)
+            return reuse(instance, run_id, node, value)
 
         run_id = str(uuid.uuid4())
-        with patch.object(PostgresStore, 'cached', probe), self.assertRaises(V4Error) as caught:
+        with patch.object(PostgresStore, 'reuse_if_verified', probe), self.assertRaises(V4Error) as caught:
             run_lock(dsn, target, path, checkout='a' * 40, workers=workers, through='I', run_id=run_id)
         self.assertIs(caught.exception, refusal)
         return run_id, starts
@@ -97,12 +97,107 @@ class PermissionStopTests(unittest.TestCase):
             recorded = conn.execute('SELECT node_role FROM v4_meta.run_node WHERE run_id=%s', (run_id,)).fetchall()
         self.assertCountEqual([row[0] for row in recorded if row[0].startswith('I:')], starts[1:])
 
+    def test_permission_deadline_at_last_reuse_rolls_back_only_that_record(self):
+        dsn, target, store, path, lock = self.fixture()
+        cold = run_lock(dsn, target, path, checkout='a' * 40, through='I')
+        copies = {n['role']: n['materialization_id'] for n in cold['nodes'] if n['stage'] == 'I'}
+        record = PostgresStore.record_run_node
+
+        for field, code in [('review_due', 'grant_review_required'), ('valid_until', 'grant_expired')]:
+            with self.subTest(deadline=field):
+                run_id = str(uuid.uuid4())
+                now = policy.operation_time()
+                recorded = []
+
+                def advance_after_insert(instance, conn, run_id, result):
+                    nonlocal now
+                    record(instance, conn, run_id, result)
+                    if result['decision'] == 'verified_reuse':
+                        recorded.append(result['role'])
+                        if len(recorded) == len(copies):
+                            now = canonical.instant(lock['grants'][0][field])
+
+                with patch.object(PostgresStore, 'record_run_node', advance_after_insert), \
+                     patch.object(policy, 'operation_time', side_effect=lambda: now):
+                    with self.assertRaises(V4Error) as caught:
+                        run_lock(dsn, target, path, checkout='a' * 40, through='I', run_id=run_id)
+                self.assertEqual(caught.exception.code, code)
+                self.assertCountEqual(recorded, copies)
+                with store.connect() as conn:
+                    self.assertEqual(conn.execute(
+                        'SELECT state,error_code FROM v4_meta.run WHERE run_id=%s', (run_id,)
+                    ).fetchone(), ('failed', code))
+                    saved = conn.execute(
+                        "SELECT node_role,materialization_id::text FROM v4_meta.run_node "
+                        "WHERE run_id=%s AND decision='verified_reuse'", (run_id,)
+                    ).fetchall()
+                    self.assertEqual(dict(saved), {role: copies[role] for role in recorded[:-1]})
+                    self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident').fetchone()[0], 0)
+
+        resumed = run_lock(dsn, target, path, checkout='a' * 40, through='I', resume=run_id, workers=2)
+        self.assertEqual({n['role']: n['materialization_id'] for n in resumed['nodes']
+                          if n['decision'] == 'verified_reuse'}, copies)
+
+    def test_permission_deadline_at_fresh_record_rolls_back_admission_and_history(self):
+        dsn, target, store, path, lock = self.fixture()
+        run_id = str(uuid.uuid4())
+        record = PostgresStore.record_run_node
+        now = policy.operation_time()
+        attempted = []
+
+        def advance_after_insert(instance, conn, run_id, result):
+            nonlocal now
+            record(instance, conn, run_id, result)
+            if result['stage'] == 'I':
+                attempted.append(result['node_key'])
+                now = canonical.instant(lock['grants'][0]['review_due'])
+
+        with patch.object(PostgresStore, 'record_run_node', advance_after_insert), \
+             patch.object(policy, 'operation_time', side_effect=lambda: now):
+            with self.assertRaises(V4Error) as caught:
+                run_lock(dsn, target, path, checkout='a' * 40, through='I', run_id=run_id)
+        self.assertEqual(caught.exception.code, 'grant_review_required')
+        self.assertEqual(len(attempted), 1)
+        with store.connect() as conn:
+            for table in ('node_admission', 'materialization', 'run_node'):
+                self.assertIsNone(conn.execute(
+                    f'SELECT 1 FROM v4_meta.{table} WHERE node_key=%s', (attempted[0],)
+                ).fetchone())
+            self.assertEqual(conn.execute(
+                'SELECT state,error_code FROM v4_meta.attempt WHERE run_id=%s AND node_key=%s',
+                (run_id, attempted[0])
+            ).fetchone(), ('failed', 'grant_review_required'))
+
+    def test_reuse_keeps_current_permission_locked_until_recorded(self):
+        from psycopg.errors import LockNotAvailable
+
+        dsn, target, store, path, lock = self.fixture()
+        run_lock(dsn, target, path, checkout='a' * 40, through='I')
+        record = PostgresStore.record_run_node
+        checked = []
+        grant = lock['grants'][0]['id']
+        query = 'SELECT grant_id FROM v4_meta.grant_current WHERE grant_id=%s FOR UPDATE NOWAIT'
+
+        def try_to_replace_grant(instance, conn, run_id, result):
+            if result['decision'] == 'verified_reuse' and not checked:
+                with store.connect() as other:
+                    with self.assertRaises(LockNotAvailable), other.transaction():
+                        other.execute(query, (grant,))
+                checked.append(result['role'])
+            record(instance, conn, run_id, result)
+
+        with patch.object(PostgresStore, 'record_run_node', try_to_replace_grant):
+            run_lock(dsn, target, path, checkout='a' * 40, through='I')
+        self.assertEqual(len(checked), 1)
+        with store.connect() as other:
+            self.assertEqual(other.execute(query, (grant,)).fetchone(), (grant,))
+
     def test_later_permission_refusal_stops_work_without_replacing_first_file_error(self):
         dsn, target, store, path, _ = self.fixture()
         damage = V4Error('input_digest_mismatch', 'Invented local damage.', 'Restore file.')
         refusal = V4Error('grant_revoked', 'Invented revoked permission.', 'Restore permission.', 3)
         run_id = str(uuid.uuid4())
-        with patch.object(PostgresStore, 'cached', side_effect=[damage, refusal]) as probe:
+        with patch.object(PostgresStore, 'reuse_if_verified', side_effect=[damage, refusal]) as probe:
             with self.assertRaises(V4Error) as caught:
                 run_lock(dsn, target, path, checkout='a' * 40, workers=1, through='I', run_id=run_id)
         self.assertEqual(probe.call_count, 2)
