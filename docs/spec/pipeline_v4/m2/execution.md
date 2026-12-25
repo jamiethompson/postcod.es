@@ -69,6 +69,12 @@ the worker count and resume after the original folder is restored. This
 avoids further failed probes. A healthy run still checks the complete
 roster at each authorization.
 
+An unreadable subdirectory also makes the shared check fail. The CLI
+returns `required_part_missing` (exit 2) with advice to restore access.
+It does not expose the private path or write a new lock. When access is
+restored, an undeclared file inside that folder gives `unexpected_part`.
+See [the directory check and measurements](../m3/authorization-scaling.md#checking-the-input-folder).
+
 The scheduler retains results and dependencies for the submitted plan.
 Ten times as many successful jobs still means ten times the scheduling work
 and result metadata for the same dependency pattern. Only the number of
