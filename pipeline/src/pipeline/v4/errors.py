@@ -7,6 +7,8 @@ class V4Error(Exception):
         self.detail = detail
         self.recovery = recovery
         self.exit_code = exit_code
+        # A rights or target refusal affects every job in this run.
+        self.stops_run = exit_code == 3
         super().__init__(detail)
 
 

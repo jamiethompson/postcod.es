@@ -245,8 +245,11 @@ lookup would let a later run pick up the same broken result.
 ## What happens when a run fails
 
 If one file is damaged, its partial import is discarded. Other independent
-files can still finish. When a worker reports that permission has been
-withdrawn, the scheduler stops handing out new work. The one or two jobs
+files can still finish. But every worker needs the same agreed list of files.
+If a check of the whole folder finds an extra or missing file, the scheduler
+stops handing out work. Restore the original folder before trying again.
+
+The scheduler also stops when permission is withdrawn. The one or two jobs
 already in progress must still pass their final checks before saving anything.
 
 On a later attempt we check permission again and verify each completed file.

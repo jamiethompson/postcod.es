@@ -35,25 +35,39 @@ current grant pointers before cache reads, and rehashes every original member
 even on fully cached runs. A path/size/mtime-preserving change therefore fails
 against an old lock. Planning remains an intent check with physical work pending.
 
-### Stopping work when permission is lost
+### When the scheduler stops handing out work
 
 [`run_lock`](../../../../pipeline/src/pipeline/v4/executor.py) gives each
 worker at most one outstanding job. When all slots are occupied it waits for
 a completion before submitting more. A rights or target refusal (exit 3)
-stops submission as soon as the scheduler observes it. Work already in flight
+or failure of the shared input directory check stops submission as soon
+as the scheduler observes it. Work already in flight
 keeps its normal transaction, permission and lease checks. The executor waits
 for that work to settle before it marks the run failed.
 
 An individual file failure still permits independent work to finish.
 Dependent jobs check their parents before taking a lease. The reported
 error stays the first failure in plan order, even if a later refusal stops
-submission. A retry still requires current permission for the original lock.
+submission. A retry still requires the original directory contents and
+current permission for the original lock.
+
+The error code alone cannot tell the scheduler which jobs are affected.
+[`validate_lock`](../../../../pipeline/src/pipeline/v4/service.py) sets
+`stops_run` when the shared directory check fails. For instance, a missing
+file there invalidates the roster for every worker. The same
+`required_part_missing` from an individual read leaves other jobs eligible
+to run. Both keep the original error message, recovery advice and exit 2.
 
 In the [eight-input tests](../../../../tests/test_v4_permission_stop.py),
 a refusal on the first input previously started all eight probes with either
 worker count. Now the bound is one or two. With a local file failure all
 seven unrelated files still finish. Tests also cover a refusal after taking
 a lease and a successful resume once the injected refusal is removed.
+Adding an undeclared file or moving one declared file out of the directory
+after preflight also used to start all eight probes. Both now stop within
+the worker count and resume after the original folder is restored. This
+avoids further failed probes. A healthy run still checks the complete
+roster at each authorization.
 
 The scheduler retains results and dependencies for the submitted plan.
 Ten times as many successful jobs still means ten times the scheduling work
