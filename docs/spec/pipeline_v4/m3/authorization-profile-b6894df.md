@@ -75,3 +75,50 @@ checks per file across a whole run still matters. If ten times as many files
 each trigger a walk of a tenfold larger folder, directory work can grow a
 hundredfold. [Issue #49](https://github.com/jamiethompson/postcod.es/issues/49)
 remains open for that reason. No change to national execution is implied.
+
+## What a restart saves
+
+We measured the [last-file failure and restart](../../../../tests/test_v4_native_names_intake.py)
+at `b6894df` and `42da879`. One worker admitted 818 of the 819 invented
+Names tiles before the last one failed. The restart used two workers.
+They verified and reused the 818 tiles and seven other input files, then
+recovered the remaining tile. Both revisions retained 820 records, excluded
+one and returned receipt
+`cc524770280140652d2ac9c473a36be444d1ee251df3c2b169b3d3e9d07191a6`.
+
+| Input tasks | Physical connections before → after | Setup statements before → after |
+| --- | ---: | ---: |
+| First attempt | 2,479 → 2,479 | 19,832 → 19,832 |
+| Restart | 1,653 → 828 | 13,224 → 6,624 |
+| Both phases | 4,132 → 3,307 | 33,056 → 26,456 |
+
+Each new input needs a probe, a lease and a write. A separate connection
+records the failed attempt. Each reused input now saves one connection.
+[The transaction that verifies the copy also records it](../m2/execution.md#recording-reuse-while-permission-is-still-current).
+The one miss still needs all three.
+
+### What the counters include
+
+Both runs used CPython 3.15.0, PostgreSQL 18.2 and PostGIS 3.6.2 on Apple
+Silicon. We left `V4_INSTALLED_CLI` unset so both `run_lock` calls used the
+instrumented checkout. We counted physical `psycopg.connect` calls and cursor
+executions from entry to `PostgresStore.connect` until it yielded the
+connection, grouped by phase and worker stage. Each connection ran eight
+setup statements. Each phase used four additional connections for policy
+and run management outside the input tasks. The counts exclude test setup,
+migrations and post-run assertions.
+
+| Input tasks | Opening connections, seconds before → after | Opening plus setup, seconds before → after |
+| --- | ---: | ---: |
+| First attempt | 3.780 → 3.201 | 6.265 → 5.032 |
+| Restart | 2.273 → 1.111 | 4.125 → 1.815 |
+
+These are sums across calls. Workers overlap and concurrent load differed
+between the two runs. Use the counts to assess the change. These timings
+cannot predict national throughput.
+
+In a separate Python call profile of `b6894df`, the installed CLI restart
+returned the same receipt. The parent process performed 2,481 directory
+checks during lock validation and the installed restart performed 832.
+Resolving the request added one more. The next scaling question is how
+often a healthy run must check every file in the folder.
