@@ -406,7 +406,22 @@ def validate_transforms(transforms, config):
                     "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
 
 
-def validate_input(item, *, resolved, names_parser=native_names_parser_descriptor):
+def _check_descriptor_digests(item, checked_names):
+    """Reuse the first Open Names tile's three checks within this roster only."""
+    for name in ("selection", "parser", "mapping"):
+        descriptor = item[name]
+        declared = item["envelope"][name + "_digest"]
+        # Only compare after checking the field types on this tile. In
+        # particular, Python equality alone cannot distinguish False from 0.
+        if checked_names is not None and checked_names.get(name) == (descriptor, declared):
+            continue
+        require(declared == c.canonical_digest(descriptor),
+                detail="A retained semantic descriptor does not match its digest.")
+        if checked_names is not None and name not in checked_names:
+            checked_names[name] = (deepcopy(descriptor), declared)
+
+
+def validate_input(item, *, resolved, names_parser=native_names_parser_descriptor, checked_names=None):
     c.fields(item, WRAPPER_FIELDS if resolved else WRAPPER_FIELDS.replace("input_id ", ""))
     c.text(item["role"]); c.text(item["grant_id"])
     envelope = deepcopy(item["envelope"])
@@ -512,8 +527,7 @@ def validate_input(item, *, resolved, names_parser=native_names_parser_descripto
         sources.append(column["source"]); targets.append(column["target"])
     require(set(sources) == set(item["selection"]["fields"]) and len(sources) == len(set(sources)) and len(targets) == len(set(targets)))
     c.ordered(item["mapping"]["columns"], lambda column: column["target"].encode())
-    for name, descriptor in (("selection", item["selection"]), ("parser", item["parser"]), ("mapping", item["mapping"])):
-        require(envelope[name + "_digest"] == c.canonical_digest(descriptor), detail="A retained semantic descriptor does not match its digest.")
+    _check_descriptor_digests(item, checked_names if is_native_names(item) else None)
     if is_native_geopackage(item):
         require(envelope["format"] == "gpkg" and envelope["encoding"] is None,
                 detail="Native GeoPackage requires its binary format and null text encoding.")
@@ -618,8 +632,9 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
             expected_names = native_names_parser_descriptor(header_digest)
         return {**expected_names, "header_sha256": header_digest}
 
+    checked_names = {}
     for item in value["inputs"]:
-        validate_input(item, resolved=resolved, names_parser=names_parser)
+        validate_input(item, resolved=resolved, names_parser=names_parser, checked_names=checked_names)
         role = item["role"]
         require(role not in roles, "duplicate_file_identity", "A globally unique input role occurs twice.", "Bind each role once.")
         roles.add(role)
