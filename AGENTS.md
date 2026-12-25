@@ -115,3 +115,24 @@ repeated, and how often?** Alex owns enforcement before implementation and merge
 - Keep this proportionate: a short scale note in the existing task and review
   is enough. No new framework or arbitrary timing threshold. M4 measures and
   tunes an already credible design; it does not excuse obvious growth defects.
+
+## 11. Keep V4 understandable and navigable for human developers
+
+Every V4 brief, handoff and review asks **Could a developer new to this code
+find the rule, explain why it works and identify the test that would catch a
+mistake, using the checkout alone?** Alex checks this before integration,
+including for performance work.
+
+- Start from the [codebase map](docs/agent/codebase-map.md#v4). Give each rule
+  one clear home. Keep related logic together and make the path from input to
+  decision visible in the code. Use descriptive names and readable control
+  flow. Break up dense one-liners and remove needless indirection in the path
+  you touch.
+- Explain non-obvious constraints beside the relevant code, including why a
+  query is shaped a particular way or why a check must run again. Keep the
+  explanation short and leave the full contract in the specification.
+- For a changed rule, point to its implementation and a focused test in the PR.
+  The reviewer follows a representative case without relying on the author's
+  chat. If the path is hard to follow, simplify it before merging. When an
+  entry point, responsibility or example moves, update the map and affected
+  guide links in the same change.

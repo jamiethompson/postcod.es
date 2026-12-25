@@ -11,6 +11,7 @@ from . import canonical as c,manifest
 from .errors import V4Error,require
 from .execution import run_uuid
 from .planner import build_plan
+from .policy import check_grant_times
 from .store import PostgresStore,engine_fingerprint
 from . import materialization as physical
 
@@ -116,7 +117,6 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
         candidate={}
         if through=='L':
             from .candidate import candidate_identity
-            from .policy import check_grant_times
             with store.connect() as conn:
                 store.authorize(conn,lock)
                 # Re-read every admission while retaining table/grant locks for
@@ -156,13 +156,20 @@ def inspect_run(dsn,selected,lock_path,run_id):
         rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest,e.materialization_id
             FROM v4_meta.run_node e JOIN v4_meta.node n USING(node_key) WHERE e.run_id=%s
             ORDER BY e.node_role,e.event_id DESC''',(run_id,)).fetchall()
-        results=[]
-        for role,key,decision,envelope,receipt in rows:
-            node={'role':role,'node_key':key,'stage':envelope['stage'],'envelope':envelope}
-            result=store.verified(conn,node,lock,materialization_id=receipt,historical=True)
-            require(result is not None,'cache_integrity_mismatch','A run output is no longer admitted.','Inspect the retained incident and rebuild explicitly.',4)
-            result['decision']=decision
-            results.append(result)
+        # Several run outputs can share an ancestor. Reuse its verification
+        # only while this transaction holds the grant and table locks.
+        verified_copies = {}
+        results = []
+        for role, key, decision, envelope, receipt in rows:
+            node = {"role": role, "node_key": key, "stage": envelope["stage"], "envelope": envelope}
+            result = store.verified(
+                conn, node, lock, verified_copies, materialization_id=receipt, historical=True
+            )
+            require(result is not None, "cache_integrity_mismatch",
+                    "A run output is no longer admitted.",
+                    "Inspect the retained incident and rebuild explicitly.", 4)
+            # The event belongs to this run, even if a parent was checked first.
+            results.append({**result, "role": role, "decision": decision})
         candidate={}
         if run[3] is not None:
             from .candidate import read_candidate
@@ -175,6 +182,9 @@ def inspect_run(dsn,selected,lock_path,run_id):
             require(c.canonical_bytes(observed)==c.canonical_bytes(candidate['release_claim']['outputs'])
                     and candidate['release_claim']['lock_digest']==lock['lock_digest'],
                     'cache_integrity_mismatch','The candidate claim differs from the run output content.','Investigate the retained candidate and materialization receipts.',4)
+        # A shared database lock cannot freeze the source directory or time.
+        store.authorize(conn, lock)
+        check_grant_times(lock["grants"])
     return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,
             'resumed_from':str(run[2]) if run[2] else None,'nodes':results,**candidate,
             'outputs':next((row['outputs'] for row in results if row['stage']=='L'),{})}
