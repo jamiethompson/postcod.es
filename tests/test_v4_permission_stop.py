@@ -1,4 +1,4 @@
-"""Run-wide permission refusal stops queued work; local failures do not."""
+"""Permission or roster failures stop queued work. Local failures do not."""
 from contextlib import ExitStack
 import json
 import os
@@ -48,7 +48,7 @@ class PermissionStopTests(unittest.TestCase):
             register_grants(conn, lock)
         return dsn, target, store, path, lock
 
-    def fail_first_probe(self, dsn, target, path, workers, refusal):
+    def fail_at_first_probe(self, dsn, target, path, workers, on_first):
         """Count actual input starts, independently of thread scheduling."""
         starts = []
         guard = threading.Lock()
@@ -59,21 +59,23 @@ class PermissionStopTests(unittest.TestCase):
                 with guard:
                     starts.append(node['role'])
                     if len(starts) == 1:
-                        raise refusal
+                        on_first()
             return reuse(instance, run_id, node, value)
 
         run_id = str(uuid.uuid4())
         with patch.object(PostgresStore, 'reuse_if_verified', probe), self.assertRaises(V4Error) as caught:
             run_lock(dsn, target, path, checkout='a' * 40, workers=workers, through='I', run_id=run_id)
-        self.assertIs(caught.exception, refusal)
-        return run_id, starts
+        return run_id, starts, caught.exception
 
     def test_permission_refusal_stops_queued_probes_and_resume_is_safe(self):
         for workers in (1, 2):
             with self.subTest(workers=workers):
                 dsn, target, store, path, lock = self.fixture()
                 refusal = V4Error('grant_revoked', 'Invented revoked permission.', 'Restore permission.', 3)
-                run_id, starts = self.fail_first_probe(dsn, target, path, workers, refusal)
+                def revoke():
+                    raise refusal
+                run_id, starts, error = self.fail_at_first_probe(dsn, target, path, workers, revoke)
+                self.assertIs(error, refusal)
                 self.assertGreater(len(starts), 0)
                 self.assertLessEqual(len(starts), workers, starts)
                 with store.connect() as conn:
@@ -88,14 +90,51 @@ class PermissionStopTests(unittest.TestCase):
                 self.assertCountEqual([n['role'] for n in resumed['nodes'] if n['stage'] == 'I'],
                                       ['I:' + item['role'] for item in lock['inputs']])
 
+    def test_shared_directory_change_stops_probes_and_restoration_allows_resume(self):
+        for workers in (1, 2):
+            for code in ('unexpected_part', 'required_part_missing'):
+                with self.subTest(workers=workers, code=code):
+                    dsn, target, store, path, lock = self.fixture()
+                    extra = path.parent / lock['input_directory'] / 'undeclared.csv'
+                    member = path.parent / lock['inputs'][0]['acquisition']['path']
+                    parked = path.parent / 'outside-inputs.csv'
+
+                    def change_directory():
+                        if code == 'unexpected_part':
+                            extra.touch()
+                        else:
+                            member.rename(parked)
+
+                    run_id, starts, error = self.fail_at_first_probe(dsn, target, path, workers, change_directory)
+                    self.assertEqual((error.code, error.exit_code), (code, 2))
+                    self.assertGreater(len(starts), 0)
+                    self.assertLessEqual(len(starts), workers, starts)
+                    with store.connect() as conn:
+                        self.assertFalse(conn.execute(
+                            "SELECT EXISTS(SELECT 1 FROM v4_meta.attempt WHERE run_id=%s AND state='running')",
+                            (run_id,)
+                        ).fetchone()[0])
+                    if code == 'unexpected_part':
+                        extra.unlink()
+                    else:
+                        parked.rename(member)
+                    resumed = run_lock(dsn, target, path, checkout='a' * 40, workers=workers, through='I', resume=run_id)
+                    self.assertCountEqual([n['role'] for n in resumed['nodes'] if n['stage'] == 'I'],
+                                          ['I:' + item['role'] for item in lock['inputs']])
+
     def test_file_local_failure_does_not_drop_unrelated_inputs(self):
-        dsn, target, store, path, lock = self.fixture()
-        refusal = V4Error('input_digest_mismatch', 'Invented local file damage.', 'Restore file.')
-        run_id, starts = self.fail_first_probe(dsn, target, path, 2, refusal)
-        self.assertCountEqual(starts, ['I:' + item['role'] for item in lock['inputs']])
-        with store.connect() as conn:
-            recorded = conn.execute('SELECT node_role FROM v4_meta.run_node WHERE run_id=%s', (run_id,)).fetchall()
-        self.assertCountEqual([row[0] for row in recorded if row[0].startswith('I:')], starts[1:])
+        for code in ('input_digest_mismatch', 'required_part_missing'):
+            with self.subTest(code=code):
+                dsn, target, store, path, lock = self.fixture()
+                refusal = V4Error(code, 'Invented local file damage.', 'Restore file.')
+                def damage_member():
+                    raise refusal
+                run_id, starts, error = self.fail_at_first_probe(dsn, target, path, 2, damage_member)
+                self.assertIs(error, refusal)
+                self.assertCountEqual(starts, ['I:' + item['role'] for item in lock['inputs']])
+                with store.connect() as conn:
+                    recorded = conn.execute('SELECT node_role FROM v4_meta.run_node WHERE run_id=%s', (run_id,)).fetchall()
+                self.assertCountEqual([row[0] for row in recorded if row[0].startswith('I:')], starts[1:])
 
     def test_permission_deadline_at_last_reuse_rolls_back_only_that_record(self):
         dsn, target, store, path, lock = self.fixture()

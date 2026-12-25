@@ -112,13 +112,13 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
         with ThreadPoolExecutor(max_workers=workers) as pool:
             active = set()
             for node in nodes:
-                # Keep only one outstanding job per worker. A rights or target
-                # refusal (CLI exit 3) invalidates the run. A damaged file can
-                # still leave independent work worth completing for a resume.
+                # A permission refusal or invalid shared directory affects
+                # every job. A damaged file can still leave independent work
+                # worth completing for a resume.
                 if len(active) == workers:
                     completed, active = wait(active, return_when=FIRST_COMPLETED)
                     errors = (job.exception() for job in completed)
-                    if any(isinstance(error, V4Error) and error.exit_code == 3 for error in errors):
+                    if any(isinstance(error, V4Error) and error.stops_run for error in errors):
                         break
                 dependencies = {
                     item["role"]: futures[item["role"]]
