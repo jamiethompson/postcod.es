@@ -13,6 +13,25 @@ December relationship format and connects invented native-format fixtures to
 the existing restartable intake. Native matching and national execution remain
 gated. [Intake receipt verification](streaming.md) now uses bounded source and
 quarantine cursors; independent measurements preserve both receipt digests.
+The [native directory projection](native-directory-projection.md) starts the
+domain integration tracked by #50; complete native builds remain refused.
+The [native property-pair projection](native-property-projection.md) preserves
+unassigned NSUL evidence and deduplicates pairs with all original parents.
+The [native road projection](native-road-projection.md) retains validated EWKB
+without decoding it again and preserves unnamed segments and supplier evidence.
+The [independent domain review](native-domain-independent-review.md) checks
+conflicts, denominator inputs, provenance, geometry trust and the retained gate.
+The [native per-member measurements](native-intake-performance.md) cover CSV and
+spatial audit, COPY, verification and rollback/retry at 10,000 and 100,000 rows.
+
+The [ONS readers](ons-readers.md) now have a [restartable fixture intake](ons-intake.md).
+[Open Names](open-names-reader.md) and [GeoPackage readers](geopackage-readers.md)
+have independent standalone acceptance, including the [GeoPackage review](geopackage-review.md).
+The [GeoPackage fixture intake](geopackage-intake.md) defines its complete-file,
+caller-owned PostGIS and lossless native-cell boundary. Independent installed
+intake and recovery acceptance remains a separate gate. The
+[installed CI foundation](ci.md) has passed its own hosted acceptance; each later
+runtime change receives separate installed verification.
 
 The user authorized autonomous execution on 19 December 2026. Alex leads
 contracts, allocation, review and integration. The initial allocation is Pip on
@@ -73,3 +92,19 @@ evidence. Native adapters and fixture performance evidence confer no new source
 permission, national-run authorization, optional-source activation, release
 sealing or publication. The [M2 acceptance](../m2/acceptance.md) remains the
 completed synthetic execution baseline.
+
+The [native name projection checkpoint](native-name-projection.md) selects explicit
+primary/alternative source aliases using ordered display-language preferences.
+It retains unknown native temporal validity; full native execution remains gated.
+
+The [guarded matching-loop scale correction](matching-scale.md) removes repeated
+E/R/lookup scans and batches touched output writes. Complete before/after lineage
+comparisons cover many keys and skew; whole-relation memory and national SQL
+limits remain explicit blockers.
+
+The [memory review](memory-design.md) follows one property through the final
+candidate. The [combined evidence](property-recovery-evidence.md) covers
+[translation voting](native-names-corrections.md), [property batches](property-batches.md)
+and [cache costs](authorization-scaling.md). The [Open Names measurements](authorization-profile-b6894df.md)
+show which checks repeat on every file and which definitions can be checked once.
+National memory limits remain open.

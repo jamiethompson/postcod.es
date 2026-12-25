@@ -64,7 +64,7 @@ class IndependentNamesTests(unittest.TestCase):
             self.assertEqual(native, row)
             self.assertEqual(typed['display_name'], 'Cafe\u0301,\r\nCrescent')
             self.assertEqual(typed['alternative_name'], 'Heol Dŵr')
-            self.assertEqual((typed['name_language'], typed['alternative_language']), ('eng','cym'))
+            self.assertEqual((typed['name_language'], typed['alternative_language']), ('en','cy'))
             self.assertEqual(typed['country_context'], 'WLS')
             self.assertIsNone(typed['postcode_norm'])
 

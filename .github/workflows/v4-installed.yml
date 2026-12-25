@@ -5,18 +5,25 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos_proof:
+        description: Run the Apple Silicon comparison on macOS
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: v4-installed-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: v4-installed-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.macos_proof && 'macos' || 'linux' }}
   cancel-in-progress: true
 
 jobs:
   installed-postgres:
-    runs-on: macos-15
-    timeout-minutes: 35
+    runs-on: ${{ inputs.macos_proof && 'macos-15' || 'ubuntu-24.04' }}
+    # Complete 819-tile cold/recovery acceptance exceeds the earlier fixture
+    # budget on slower hosted runners; retain every check.
+    timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
@@ -24,6 +31,7 @@ jobs:
       - name: Set disposable installation and evidence paths
         shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/v4-evidence"
           echo "V4_EVIDENCE=$RUNNER_TEMP/v4-evidence" >> "$GITHUB_ENV"
           echo "V4_VENV=$RUNNER_TEMP/v4-installed" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,20 +43,41 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.0'
-          architecture: arm64
+          architecture: ${{ inputs.macos_proof && 'arm64' || 'x64' }}
       - name: Select pinned V4 runtime
         id: runtime
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.0'
-          architecture: arm64
+          architecture: ${{ inputs.macos_proof && 'arm64' || 'x64' }}
       - name: Install PostgreSQL tools and PostGIS build dependencies
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           mkdir -p "$V4_EVIDENCE"
           brew install postgresql@18 geos proj json-c libxml2 pkgconf gettext
           brew info --json=v2 --installed > "$V4_EVIDENCE/homebrew.json"
           echo "V4_TEST_POSTGRES_BIN=$(brew --prefix postgresql@18)/bin" >> "$GITHUB_ENV"
+      - name: Install PostgreSQL 18 and PostGIS build dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # Prove that the checkout distinguishes file name case.
+          test -f README.md
+          test ! -e readme.md
+          mkdir -p "$V4_EVIDENCE"
+          curl --fail --location --retry 3 https://www.postgresql.org/media/keys/ACCC4CF8.asc --output "$RUNNER_TEMP/pgdg.asc"
+          printf '%s  %s\n' 0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76 "$RUNNER_TEMP/pgdg.asc" | sha256sum --check
+          sudo install -m 644 "$RUNNER_TEMP/pgdg.asc" /usr/share/keyrings/v4-pgdg.asc
+          mkdir -p "$RUNNER_TEMP/v4-apt-sources"
+          cp /etc/apt/sources.list.d/ubuntu.sources "$RUNNER_TEMP/v4-apt-sources/ubuntu.sources"
+          echo 'deb [signed-by=/usr/share/keyrings/v4-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' > "$RUNNER_TEMP/v4-apt-sources/pgdg.list"
+          # Isolate sources from any PGDG configuration already on the image.
+          apt_options=(-o Dir::Etc::sourcelist=/dev/null -o "Dir::Etc::sourceparts=$RUNNER_TEMP/v4-apt-sources")
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y postgresql-18 postgresql-server-dev-18 libgeos-dev libproj-dev libjson-c-dev libxml2-dev pkg-config build-essential
+          dpkg-query -W > "$V4_EVIDENCE/debian-packages.txt"
+          echo "V4_TEST_POSTGRES_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"
       - name: Build the pinned PostGIS geometry extension
         shell: bash
         working-directory: ${{ runner.temp }}
@@ -62,19 +91,25 @@ jobs:
           shasum -a 256 postgis-3.6.2.tar.gz > "$V4_EVIDENCE/postgis-source.sha256"
           tar -xzf postgis-3.6.2.tar.gz
           cd postgis-3.6.2
-          CPPFLAGS="-I$(brew --prefix gettext)/include" \
-          LDFLAGS="-L$(brew --prefix gettext)/lib" ./configure \
+          configure_options=()
+          install_command=(make install)
+          if [ "$RUNNER_OS" = macOS ]; then
+            export CPPFLAGS="-I$(brew --prefix gettext)/include"
+            export LDFLAGS="-L$(brew --prefix gettext)/lib"
+            configure_options+=(--with-geosconfig="$(brew --prefix geos)/bin/geos-config"
+              --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config"
+              --with-projdir="$(brew --prefix proj)" --with-jsondir="$(brew --prefix json-c)")
+          else
+            install_command=(sudo make install)
+          fi
+          ./configure "${configure_options[@]}" \
             --prefix="$RUNNER_TEMP/postgis-tools" \
             --with-pgconfig="$V4_TEST_POSTGRES_BIN/pg_config" \
-            --with-geosconfig="$(brew --prefix geos)/bin/geos-config" \
-            --with-xml2config="$(brew --prefix libxml2)/bin/xml2-config" \
-            --with-projdir="$(brew --prefix proj)" \
-            --with-jsondir="$(brew --prefix json-c)" \
             --without-raster --without-topology --without-protobuf --without-sfcgal --without-tiger \
             --without-address-standardizer --with-gettext=no \
             2>&1 | tee "$V4_EVIDENCE/postgis-configure.txt"
           make > "$V4_EVIDENCE/postgis-build.txt" 2>&1
-          make install MKDIR_P='/bin/mkdir -p' > "$V4_EVIDENCE/postgis-install.txt" 2>&1
+          "${install_command[@]}" MKDIR_P='/bin/mkdir -p' > "$V4_EVIDENCE/postgis-install.txt" 2>&1
           echo "elapsed_seconds=$(( $(date +%s) - V4_BUILD_STARTED ))" > "$V4_EVIDENCE/postgis-timing.txt"
       - name: Install reviewed wheel and hash-locked dependencies
         shell: bash
@@ -93,7 +128,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: v4-installed-${{ github.run_id }}-${{ github.run_attempt }}
+          name: v4-installed-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/v4-evidence
           if-no-files-found: warn
           retention-days: 14

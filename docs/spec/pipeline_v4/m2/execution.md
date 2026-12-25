@@ -35,6 +35,51 @@ current grant pointers before cache reads, and rehashes every original member
 even on fully cached runs. A path/size/mtime-preserving change therefore fails
 against an old lock. Planning remains an intent check with physical work pending.
 
+### When the scheduler stops handing out work
+
+[`run_lock`](../../../../pipeline/src/pipeline/v4/executor.py) gives each
+worker at most one outstanding job. When all slots are occupied it waits for
+a completion before submitting more. A rights or target refusal (exit 3)
+or failure of the shared input directory check stops submission as soon
+as the scheduler observes it. Work already in flight
+keeps its normal transaction, permission and lease checks. The executor waits
+for that work to settle before it marks the run failed.
+
+An individual file failure still permits independent work to finish.
+Dependent jobs check their parents before taking a lease. The reported
+error stays the first failure in plan order, even if a later refusal stops
+submission. A retry still requires the original directory contents and
+current permission for the original lock.
+
+The error code alone cannot tell the scheduler which jobs are affected.
+[`validate_lock`](../../../../pipeline/src/pipeline/v4/service.py) sets
+`stops_run` when the shared directory check fails. For instance, a missing
+file there invalidates the roster for every worker. The same
+`required_part_missing` from an individual read leaves other jobs eligible
+to run. Both keep the original error message, recovery advice and exit 2.
+
+In the [eight-input tests](../../../../tests/test_v4_permission_stop.py),
+a refusal on the first input previously started all eight probes with either
+worker count. Now the bound is one or two. With a local file failure all
+seven unrelated files still finish. Tests also cover a refusal after taking
+a lease and a successful resume once the injected refusal is removed.
+Adding an undeclared file or moving one declared file out of the directory
+after preflight also used to start all eight probes. Both now stop within
+the worker count and resume after the original folder is restored. This
+avoids further failed probes. A healthy run still checks the complete
+roster at each authorization.
+
+An unreadable subdirectory also makes the shared check fail. The CLI
+returns `required_part_missing` (exit 2) with advice to restore access.
+It does not expose the private path or write a new lock. When access is
+restored, an undeclared file inside that folder gives `unexpected_part`.
+See [the directory check and measurements](../m3/authorization-scaling.md#checking-the-input-folder).
+
+The scheduler retains results and dependencies for the submitted plan.
+Ten times as many successful jobs still means ten times the scheduling work
+and result metadata for the same dependency pattern. Only the number of
+outstanding jobs is bounded by the worker count.
+
 ## Operational leases and admission
 
 Additive migration `0003_execution.sql` leaves the original migrations intact.
@@ -79,6 +124,36 @@ The physical hash covers actual PostgreSQL **ordered binary COPY serialization**
 of the declared columns, with byte counts. It is a verified database export
 encoding, not a PostgreSQL heap-file checksum. Execution identifiers and physical
 table names stay outside semantic and lineage identities.
+
+### Recording reuse while permission is still current
+
+[`reuse_if_verified`](../../../../pipeline/src/pipeline/v4/store.py) verifies
+the exact copy and records its use in one PostgreSQL transaction. A miss
+writes no reuse entry. On a hit the grant, admission and table locks stay
+held until commit. Previously a second connection wrote the entry after
+the first had released its locks. A grant could change in between.
+
+Time can pass even under a lock. After inserting the history entry, both
+the reuse and fresh build paths check grant deadlines. A refusal rolls back
+the entry and any new admission in that transaction. It leaves earlier
+entries intact. Expired permission does not indicate damaged storage.
+Lease acquisition, failed attempts and reporting physical damage still
+use separate transactions.
+
+The [permission tests](../../../../tests/test_v4_permission_stop.py) use a
+second session to try to lock the grant for replacement during registration.
+They move the clock to the review or expiry deadline after the last real
+insert, check the retained copies and resume with two workers.
+
+For eight invented inputs, counting entries to `PostgresStore.connect` and
+distinct PostgreSQL backend process IDs across `run_lock` through intake
+gave 28 connections on a clean one-worker run before and after. An all-hit
+retry went from 20 to 12 with either one or two workers. Each hit saves one
+connection. The final clock check visits grants once per successful entry.
+It does not scan input rows or repeat the directory walk. The existing
+whole-roster check per probe still scales poorly as file count grows.
+
+### Damage and recovery
 
 Default reuse of changed/missing physical data records a separate integrity
 incident, quarantines admission and fails the current run. It never edits a
@@ -154,6 +229,41 @@ admission pointers. Supersession and current admission state are separate fields
 historical table handles and producing decisions remain unchanged after warm
 replay or rebuild.
 
+### How inspection checks a shared input
+
+When two results use the same input table, [`inspect_run`](../../../../pipeline/src/pipeline/v4/executor.py)
+checks that copy once while it holds the database locks. Each result keeps its
+own role and the decision recorded for that run. The record of completed checks
+lasts for one inspection transaction. [`verified`](../../../../pipeline/src/pipeline/v4/store.py)
+uses the node key, the exact stored copy identifier and the historical flag.
+Only a successfully verified copy enters that record.
+
+For example, rebuilding only the inputs can leave an older result pointing
+at the original table. Inspection checks both copies even though they describe
+the same logical input. Damage to the original still fails inspection. Each
+new inspection starts again with current permissions. Before returning, the
+executor checks the grant and file list again and reads the clock after the
+directory walk. An expired grant or a review deadline reached during the
+last check prevents a result from being returned.
+
+[PostgreSQL tests](../../../../tests/test_v4_m2_store.py) counted the actual
+validation calls on the same invented graph before and after this change.
+
+| Source history rows | Stage validations before → after | Table verifications before → after |
+| ---: | ---: | ---: |
+| 526 | 80 → 17 | 209 → 47 |
+| 5,260 | 80 → 17 | 209 → 47 |
+
+At both sizes the 17 results reference 47 distinct tables. Their decisions,
+exact copies, output receipts, lineage hashes and release identifier match the
+build. [CLI tests](../../../../tests/test_v4_m2_acceptance.py) cover a mixed
+history, damaged copies and revoked permission. The counts measure repeated
+checks. Reading a larger table still costs more. Memory for checked handles
+grows with distinct copies and output descriptors, without retaining table
+rows. Each new copy still requires permission checks and a walk of its
+ancestors. Whole-run costs remain under [#49](https://github.com/jamiethompson/postcod.es/issues/49)
+and [#59](https://github.com/jamiethompson/postcod.es/issues/59).
+
 Evidence reference checks also run when the evidence collection is empty, so a
 populated D relation with dangling evidence IDs cannot be admitted. Canonical
 validation failures while reading committed relation content, including decoded
@@ -166,3 +276,19 @@ The stored numeric-set validator checks list shape and each positive signed
 `usrns=[[]]` now fails with exit 4, exactly one integrity incident and quarantined
 admission; no raw Python type error escapes. All eight store tests pass against
 disposable PostgreSQL (15.33 seconds at this checkpoint).
+
+## Permission deadlines during a write
+
+The database holds each current grant revision under a shared lock while the
+writer verifies its work. Time can still pass. Immediately before recording a
+materialization and after the last writer check, compare the locked grants with
+a fresh clock reading. Do the same after hashing coverage and again after
+linking the candidate to the run, inside the same transaction. Reaching
+`review_due` or `valid_until` rolls back the write, including the admission
+pointer or candidate link. A previously admitted result remains in place.
+
+Each check reads the clock once and checks each distinct grant once. It adds no
+directory walks, input parsing or database queries. Output identities for valid
+builds are unchanged. This closes the write deadline gap. The cost of checking
+the full file list on every operation remains open in
+[issue #49](https://github.com/jamiethompson/postcod.es/issues/49).

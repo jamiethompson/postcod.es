@@ -4,8 +4,10 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 from importlib.resources import files
+import os
 from pathlib import Path
 import re
+import stat
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -23,11 +25,11 @@ FIXTURE_ADAPTERS = {"onspd": "fixture_directory.py", "nsul": "fixture_properties
                     "lids_11": "fixture_properties.py", "lids_10": "fixture_names.py",
                     "os_open_names": "fixture_names.py", "os_open_usrn": "fixture_names.py",
                     "os_open_roads": "fixture_roads.py"}
-STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "engines/ingest.py"),
+STAGE_MODULES = {"P": ("policy.py",), "I": ("csv_parser.py", "native_lids_intake.py", "native_ons_intake.py", "native_names_intake.py", "native_geopackage_intake.py", "engines/ingest.py"),
                  "D": ("engines/directory.py",), "U": ("engines/support.py",),
                  "N": ("engines/names.py",), "O": (), "E": ("engines/evidence.py",),
                  "S": ("engines/spatial.py",), "R": ("engines/ranking.py",),
-                 "L": ("engines/projection.py", "capabilities.py")}
+                 "L": ("engines/projection.py", "engines/closure.py", "capabilities.py", "candidate.py")}
 MODULE_PREFIX = "pipeline/src/pipeline/v4/"
 
 
@@ -46,7 +48,7 @@ def semantic_module_digest(identifier):
     prefix = "pipeline/src/pipeline/v4/"
     supported = {"canonical.py", "identity.py", "policy.py", "csv_parser.py", "lineage.py", "relations.py",
                  "engines/common.py", "engines/postgres.py", "adapters/fixture.py", "adapters/fixture_common.py",
-                 "adapters/native_lids.py", "adapters/native_ons.py"}
+                 "adapters/native_lids.py", "adapters/native_ons.py", "adapters/native_names.py", "adapters/native_geopackage.py"}
     supported.update(name for modules in STAGE_MODULES.values() for name in modules)
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
@@ -99,6 +101,52 @@ def is_native_lids(item):
 def is_native_ons(item):
     return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-ons-parser/1"
 
+
+def is_native_geopackage(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-geopackage-parser/1"
+
+
+def native_geopackage_parser_descriptor(product):
+    from .adapters.native_geopackage import expected_release
+    from .native_geopackage_intake import SQLITE_ENCODING
+    release = expected_release(product)
+    modules = {"canonical.py", "adapters/native_geopackage.py", "native_geopackage_intake.py"}
+    return {"schema": "v4.native-geopackage-parser/1", "implementation": "geopackage-audited-lines/1",
+            "product": product, "release": release, "native_encoding": SQLITE_ENCODING,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)]}
+
+
+def native_geopackage_mapping(product):
+    from .adapters.native_geopackage import COLUMNS, expected_member
+    _, layer = expected_member(product)
+    key = COLUMNS[layer][0][0]
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "sqlite_cell", "nullable": name != key}
+        for name, _ in sorted(COLUMNS[layer])]}
+
+
+def is_native_names(item):
+    return isinstance(item.get("parser"), dict) and item["parser"].get("schema") == "v4.native-open-names-parser/1"
+
+
+def native_names_parser_descriptor(header_sha256):
+    c.digest(header_sha256)
+    modules = {"identity.py", "adapters/native_names.py"}
+    resources = ("contracts/native_open_names_local_types.json", "contracts/native_open_names_members.json")
+    return {"schema": "v4.native-open-names-parser/1", "implementation": "open-names-october-2026-csv/1",
+            "product": "os_open_names", "release": {"publication_month": "2026-10"},
+            "header_member": "Doc/OS_Open_Names_Header.csv", "header_sha256": header_sha256,
+            "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
+                     for name in sorted(modules)],
+            "resources": [{"name": name, "sha256": hashlib.sha256(files("pipeline.v4").joinpath(name).read_bytes()).hexdigest()}
+                          for name in resources]}
+
+
+def native_names_mapping():
+    from .adapters.native_names import HEADER
+    return {"schema": "v4.mapping/1", "columns": [
+        {"source": name, "target": name, "type": "text", "nullable": False} for name in sorted(HEADER)]}
 
 def native_ons_parser_descriptor(product):
     from .adapters.native_ons import expected_release
@@ -200,6 +248,29 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
         product = item["envelope"]["product"]
+        if is_native_geopackage(item):
+            require(through == "I", "execution_unsupported", "Native GeoPackage currently supports intake only.",
+                    "Use v4 ingest for invented native-format fixtures; matching is not implemented.")
+            # The exact mapping, release, fixture authority and grant scope are
+            # checked by validate_shared before any source access.
+            require(value["as_of"] >= item["envelope"]["coverage"]["source_epoch"],
+                    "temporal_alignment_unsupported", "The GeoPackage publication follows the requested as-of date.",
+                    "Preserve the audited publication vintage.")
+            continue
+        if is_native_names(item):
+            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
+            require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
+                    "target_scope_forbidden", "Native Open Names execution currently requires invented fixture authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require(through == "I", "execution_unsupported", "Native Open Names currently supports intake only.",
+                    "Use v4 ingest for invented native-format fixtures; later matching is not implemented.")
+            require(item["mapping"] == native_names_mapping() and item["selection"] == {
+                        "schema": "v4.selection/1", "fields": sorted(item["acquisition"]["expected_header"]),
+                        "partitions": [], "languages": []}, "unsupported_adapter",
+                    "Native Open Names requires the full audited mapping and selection.", "Select every audited native column.")
+            require(value["as_of"] >= "2026-10-01", "temporal_alignment_unsupported",
+                    "The Open Names publication follows the requested as-of date.", "Preserve the October publication vintage.")
+            continue
         if is_native_ons(item):
             grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
@@ -259,15 +330,21 @@ def default_config():
 
 
 def safe_path(root, relative):
+    path, _ = _resolve_file(root.resolve(), relative)
+    return path
+
+
+def _resolve_file(resolved_root, relative):
+    """Resolve the member strictly and use one stat for file type and identity."""
     c.relative_member(relative)
-    root = root.resolve()
     try:
-        path = (root / relative).resolve(strict=True)
+        path = (resolved_root / relative).resolve(strict=True)
+        require(path.is_relative_to(resolved_root), "unsafe_path", "A local member escapes the declared root.", "Remove traversal or escaping symlinks.")
+        metadata = path.stat()
     except (OSError, RuntimeError):
         raise V4Error("required_part_missing", "A declared local member is unavailable.", "Restore the exact pinned member under the data root.") from None
-    require(path.is_relative_to(root), "unsafe_path", "A local member escapes the declared root.", "Remove traversal or escaping symlinks.")
-    require(path.is_file(), "required_part_missing", "A declared member is not a regular file.", "Restore the exact pinned member.")
-    return path
+    require(stat.S_ISREG(metadata.st_mode), "required_part_missing", "A declared member is not a regular file.", "Restore the exact pinned member.")
+    return path, metadata
 
 
 def read_document(path):
@@ -287,7 +364,12 @@ def validate_config(config):
                 c.digest(value)
             elif field in ("enabled", "prefill_enabled"):
                 require(value is False, "unsupported_policy", "Optional observations and prefill are not implemented.", "Keep both disabled.", 3)
-            elif field in ("aliases", "languages"):
+            elif field == "languages":
+                require(isinstance(value, list) and bool(value)
+                        and all(tag in ("en", "cy", "gd", "und") for tag in value)
+                        and len(value) == len(set(value)),
+                        detail="N languages must be ordered unique supported display preferences.")
+            elif field == "aliases":
                 text_set(value)
             elif field == "radius_m":
                 require(isinstance(value, str) and re.fullmatch(r"(?:0|[1-9][0-9]*)\.[0-9]{3}", value, re.ASCII) is not None)
@@ -332,7 +414,22 @@ def validate_transforms(transforms, config):
                     "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
 
 
-def validate_input(item, *, resolved):
+def _check_descriptor_digests(item, checked_names):
+    """Reuse the first Open Names tile's three checks within this roster only."""
+    for name in ("selection", "parser", "mapping"):
+        descriptor = item[name]
+        declared = item["envelope"][name + "_digest"]
+        # Only compare after checking the field types on this tile. In
+        # particular, Python equality alone cannot distinguish False from 0.
+        if checked_names is not None and checked_names.get(name) == (descriptor, declared):
+            continue
+        require(declared == c.canonical_digest(descriptor),
+                detail="A retained semantic descriptor does not match its digest.")
+        if checked_names is not None and name not in checked_names:
+            checked_names[name] = (deepcopy(descriptor), declared)
+
+
+def validate_input(item, *, resolved, names_parser=native_names_parser_descriptor, checked_names=None):
     c.fields(item, WRAPPER_FIELDS if resolved else WRAPPER_FIELDS.replace("input_id ", ""))
     c.text(item["role"]); c.text(item["grant_id"])
     envelope = deepcopy(item["envelope"])
@@ -341,15 +438,46 @@ def validate_input(item, *, resolved):
     c.text(envelope["product"]); c.text(envelope["role"])
     require(envelope["product"] in rights.PRODUCTS, detail="Unknown or unsupported input product/role.")
     require(item["role"] == envelope["product"] + "." + envelope["role"], detail="The global input role must bind product and native member role.")
-    c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else ""))
+    c.fields(item["acquisition"], "path retrieved_utc origin expected_header" + (" versions_path" if is_native_lids(item) else " header_path" if is_native_names(item) else ""))
     acquisition = item["acquisition"]
     c.relative_member(acquisition["path"]); c.instant(acquisition["retrieved_utc"])
+    if is_native_geopackage(item):
+        from .adapters.native_geopackage import COLUMNS, expected_member, expected_release
+        product = envelope["product"]
+        member, layer = expected_member(product)
+        publication = expected_release(product)["publication_month"]
+        require((envelope["member"], envelope["layer"]) == (member, layer), "source_roster_mismatch",
+                "The GeoPackage member or selected feature layer is unsupported.", "Select the audited member and layer.")
+        require(acquisition["expected_header"] == [name for name, _ in COLUMNS[layer]]
+                and envelope["crs"] == "EPSG:27700", "crs_mismatch",
+                "Native GeoPackage requires its exact columns and EPSG:27700.", "Preserve the audited source schema and CRS.")
+        require(envelope["source_release"] == publication and envelope["coverage"] == {
+                    "start": None, "end": None, "source_epoch": publication + "-01"},
+                "temporal_alignment_unsupported", "Native GeoPackage requires its exact publication metadata.",
+                "Preserve publication and underlying source vintages separately.")
+        require(item["mapping"] == native_geopackage_mapping(product) and item["selection"] == {
+                    "schema": "v4.selection/1", "fields": sorted(acquisition["expected_header"]), "partitions": [], "languages": []},
+                "unsupported_adapter", "Native GeoPackage requires the full audited mapping and selection.",
+                "Select every native column using the lossless SQLite cell mapping.")
     if is_native_lids(item):
         from .adapters.native_lids import HEADER
         c.relative_member(acquisition["versions_path"])
         require(acquisition["path"] != acquisition["versions_path"], detail="CSV and versions must be distinct members.")
         require(acquisition["expected_header"] == list(HEADER) and envelope["crs"] is None,
                 detail="Native LIDS requires the audited header and no spatial CRS.")
+    if is_native_names(item):
+        from .adapters.native_names import HEADER, MEMBER_SET
+        c.relative_member(acquisition["header_path"])
+        require(acquisition["header_path"].endswith("/Doc/OS_Open_Names_Header.csv"),
+                detail="Open Names requires the original shared header member name.")
+        require(envelope["product"] == "os_open_names" and acquisition["expected_header"] == list(HEADER)
+                and envelope["crs"] == "EPSG:27700", detail="Open Names requires its audited header and coordinate CRS.")
+        require(isinstance(envelope["member"], str) and envelope["member"] in MEMBER_SET,
+                "source_roster_mismatch", "An Open Names tile is not in the audited roster.",
+                "Declare every original tile once.")
+        require(envelope["source_release"] == "2026-10" and envelope["coverage"] == {
+                    "start": None, "end": None, "source_epoch": "2026-10-01"}, "temporal_alignment_unsupported",
+                "Open Names requires the exact October publication vintage.", "Preserve the audited release metadata.")
     if is_native_ons(item):
         from .adapters.native_ons import ONSPD_HEADER, NSUL_HEADER, ONSPD_MEMBERS, NSUL_MEMBERS, expected_release
         product = envelope["product"]
@@ -382,7 +510,13 @@ def validate_input(item, *, resolved):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
     parser = item["parser"]
-    if is_native_ons(item):
+    if is_native_geopackage(item):
+        expected_parser = native_geopackage_parser_descriptor(envelope["product"])
+    elif is_native_names(item):
+        header_digest = parser.get("header_sha256")
+        c.digest(header_digest)
+        expected_parser = names_parser(header_digest)
+    elif is_native_ons(item):
         expected_parser = native_ons_parser_descriptor(envelope["product"])
     elif is_native_lids(item):
         expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
@@ -396,14 +530,18 @@ def validate_input(item, *, resolved):
     for column in item["mapping"]["columns"]:
         c.fields(column, "source target type nullable")
         c.text(column["source"]); c.text(column["target"])
-        require(column["type"] in ("text", "int64", "boolean") and type(column["nullable"]) is bool)
+        supported_types = ("sqlite_cell",) if is_native_geopackage(item) else ("text", "int64", "boolean")
+        require(column["type"] in supported_types and type(column["nullable"]) is bool)
         sources.append(column["source"]); targets.append(column["target"])
     require(set(sources) == set(item["selection"]["fields"]) and len(sources) == len(set(sources)) and len(targets) == len(set(targets)))
     c.ordered(item["mapping"]["columns"], lambda column: column["target"].encode())
-    for name, descriptor in (("selection", item["selection"]), ("parser", item["parser"]), ("mapping", item["mapping"])):
-        require(envelope[name + "_digest"] == c.canonical_digest(descriptor), detail="A retained semantic descriptor does not match its digest.")
-    require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
-            detail="M1 local resolution supports only declared UTF-8 CSV members; native adapters are deferred.")
+    _check_descriptor_digests(item, checked_names if is_native_names(item) else None)
+    if is_native_geopackage(item):
+        require(envelope["format"] == "gpkg" and envelope["encoding"] is None,
+                detail="Native GeoPackage requires its binary format and null text encoding.")
+    else:
+        require(envelope["format"] == "csv" and envelope["encoding"] == "utf-8" and envelope["layer"] is None,
+                detail="This parser requires a declared UTF-8 CSV member without a feature layer.")
     require(envelope["crs"] is None or envelope["crs"] in ("EPSG:27700", "EPSG:4326"),
             "crs_mismatch", "The source declares an unsupported CRS.", "Use a reviewed supported CRS declaration; never infer coordinates.")
     if not resolved:
@@ -424,31 +562,54 @@ def check_roster(root, namespace, inputs):
               else [item["acquisition"]["path"]])]
     expected = set(paths)
     require(len(expected) == len(paths), "duplicate_file_identity", "Multiple input roles reference the same storage member.", "Bind each native member once.")
+    shared_headers = {item["acquisition"]["header_path"] for item in inputs if is_native_names(item)}
+    require(len(shared_headers) <= 1 and not (shared_headers & expected), "duplicate_file_identity",
+            "Open Names requires one shared header distinct from all data and other metadata members.",
+            "Reference the same original header member from every native tile.")
+    expected |= shared_headers
     require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
             "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
     directory = (root / namespace).resolve()
     require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
     require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
+
+    # A partial listing could hide an undeclared file. Refuse it even if
+    # every expected file has already been found.
+    def unreadable_directory(_error):
+        raise V4Error("required_part_missing", "The complete input directory cannot be read.",
+                      "Restore access to every folder in the pinned roster.") from None
+
     actual = set()
     physical = set()
-    for path in (root / namespace).rglob("*"):
-        if path.is_symlink() and path.is_dir():
+    for folder, directories, filenames in os.walk(root / namespace, onerror=unreadable_directory):
+        folder = Path(folder)
+        # Stable order makes the first reported error reproducible.
+        directories.sort()
+        filenames.sort()
+        if any((folder / name).is_symlink() for name in directories):
             raise V4Error("unsafe_path", "Directory symlinks are forbidden in the source roster.", "Use explicit native member paths.")
-        if path.is_file() or path.is_symlink():
-            relative = path.relative_to(root).as_posix()
-            safe = safe_path(root, relative)
-            stat = safe.stat()
-            identity = (stat.st_dev, stat.st_ino)
+        for name in filenames:
+            relative = (folder / name).relative_to(root).as_posix()
+            _, metadata = _resolve_file(root, relative)
+            identity = (metadata.st_dev, metadata.st_ino)
             require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
-            physical.add(identity); actual.add(relative)
+            physical.add(identity)
+            actual.add(relative)
     require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
     require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
 
 
-def audit_member(root, item):
+def audit_member(root, item, *, connection=None):
     path = safe_path(root, item["acquisition"]["path"])
-    if is_native_ons(item) or is_native_lids(item):
-        if is_native_ons(item):
+    if is_native_geopackage(item):
+        from .native_geopackage_intake import read_member
+        actual = {}
+        for _record in read_member(root, item, connection=connection, receipt=actual):
+            pass
+    elif is_native_names(item) or is_native_ons(item) or is_native_lids(item):
+        if is_native_names(item):
+            from .native_names_intake import read_member
+        elif is_native_ons(item):
             from .native_ons_intake import read_member
         else:
             from .native_lids_intake import read_member
@@ -478,8 +639,21 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         require(grant["id"] not in grants, detail="Duplicate grant identifier.")
         grants[grant["id"]] = grant
     roles, identities = set(), set()
+    grant_inputs = {identifier: [] for identifier in grants}
+
+    # Only the header digest depends on the input. Read the two modules and
+    # two contracts once, even if a malformed roster alternates header digests.
+    expected_names = None
+
+    def names_parser(header_digest):
+        nonlocal expected_names
+        if expected_names is None:
+            expected_names = native_names_parser_descriptor(header_digest)
+        return {**expected_names, "header_sha256": header_digest}
+
+    checked_names = {}
     for item in value["inputs"]:
-        validate_input(item, resolved=resolved)
+        validate_input(item, resolved=resolved, names_parser=names_parser, checked_names=checked_names)
         role = item["role"]
         require(role not in roles, "duplicate_file_identity", "A globally unique input role occurs twice.", "Bind each role once.")
         roles.add(role)
@@ -489,9 +663,30 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
         identities.add(identity)
         require(envelope["product"] in value["policy"]["products"], "grant_denied", "The effective policy does not enable this product.", "Remove the input or review a new policy revision.", 3)
         require(item["grant_id"] in grants, "grant_review_required", "An influencing input lacks a reviewed grant.", "Supply its complete reviewed grant revision.", 3)
-        if check_rights:
-            rights.evaluate(grants[item["grant_id"]], profile=value["profile"], environment=environment, scope=value["scope"],
-                            envelope=envelope, role=role, selected_fields=item["acquisition"]["expected_header"])
+        if is_native_geopackage(item):
+            grant = grants[item["grant_id"]]
+            require(environment == "lab" and value["profile"] == "fixture" and value["scope"]["kind"] == "fixture"
+                    and envelope["publisher"] == "fixture" and grant["fixture_only"], "target_scope_forbidden",
+                    "Native GeoPackage intake currently requires invented fixtures and lab authority.",
+                    "Use invented native-format fixtures; national source execution is not enabled.", 3)
+            require({"GB-ENG", "GB-SCT", "GB-WLS"} <= set(grant["territories"]), "grant_scope_mismatch",
+                    "Native GeoPackage rows lack country evidence and require full GB source permission.",
+                    "Review a grant covering the complete supported GB delivery; do not infer country from geometry.", 3)
+        grant_inputs[item["grant_id"]].append(item)
+    if check_rights:
+        for identifier, inputs in grant_inputs.items():
+            rights.evaluate_inputs(grants[identifier], inputs, profile=value["profile"],
+                                   environment=environment, scope=value["scope"])
+    names = [item for item in value["inputs"] if item["envelope"]["product"] == "os_open_names"]
+    native_names = [item for item in names if is_native_names(item)]
+    if native_names:
+        from .adapters.native_names import validate_members
+        require(len(native_names) == len(names), "source_roster_mismatch",
+                "Native and synthetic Open Names schemas cannot be mixed.", "Declare the complete audited native roster.")
+        validate_members([item["envelope"]["member"] for item in native_names])
+        require(len({(item["acquisition"]["header_path"], item["parser"]["header_sha256"]) for item in native_names}) == 1,
+                "source_roster_mismatch", "Every Open Names tile must reference the same original header bytes.",
+                "Bind one shared header path and digest across the complete tile roster.")
     for product in ("onspd", "nsul"):
         selected = [item for item in value["inputs"] if item["envelope"]["product"] == product]
         native = [item for item in selected if is_native_ons(item)]
@@ -505,6 +700,12 @@ def validate_shared(value, *, environment, resolved, check_rights=True):
             else:
                 require(len(members) == len(set(members)), "source_roster_mismatch",
                         "An ONSPD area member is declared more than once.", "Bind each selected original area member once.")
+    for product in ("os_open_usrn", "os_open_roads"):
+        selected = [item for item in value["inputs"] if item["envelope"]["product"] == product]
+        if any(is_native_geopackage(item) for item in selected):
+            require(len(selected) == 1, "source_roster_mismatch",
+                    "A native GeoPackage product requires exactly its single audited member and layer.",
+                    "Do not mix or duplicate native and synthetic spatial deliveries.")
     require(set(grants) == {item["grant_id"] for item in value["inputs"]}, detail="Unused grant declarations are not part of a resolved input lock.")
     if value["profile"] == "gb_open":
         require({item["envelope"]["product"] for item in value["inputs"]} == set(rights.PRODUCTS),
@@ -516,25 +717,25 @@ def validate_current_grants(value, *, environment, records):
     if records is None:
         return
     require(isinstance(records, dict))
+    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_inputs = {}
     for item in value["inputs"]:
-        identifier = item["grant_id"]
+        grant_inputs.setdefault(item["grant_id"], []).append(item)
+    for identifier, inputs in grant_inputs.items():
         require(identifier in records, "grant_review_required", "A referenced grant has no current registry revision.", "Register an authoritative reviewed grant revision before admission.", 3)
         current = records[identifier]
-        rights.validate_grant(current)
+        rights.evaluate_inputs(current, inputs, profile=value["profile"], environment=environment, scope=value["scope"])
         require(current["id"] == identifier)
-        rights.evaluate(current, profile=value["profile"], environment=environment, scope=value["scope"],
-                        envelope=item["envelope"], role=item["role"], selected_fields=item["acquisition"]["expected_header"])
-        locked = next(grant for grant in value["grants"] if grant["id"] == identifier)
-        require(current == locked, "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
+        require(current == grants[identifier], "grant_revision_changed", "The authoritative current grant differs from the locked revision.",
                 "Review the changed grant and resolve a new immutable lock; never silently rewrite the old lock.", 3)
 
 
 def semantic_lock(value):
-    grants = {grant["id"]: grant for grant in value["grants"]}
+    grant_digests = {grant["id"]: c.canonical_digest(grant) for grant in value["grants"]}
     envelope = {"schema": "v4.lock/1", "profile": value["profile"], "as_of": value["as_of"],
                 "scope_digest": c.canonical_digest(value["scope"]), "policy_digest": c.canonical_digest(value["policy"]),
                 "inputs": sorted(({"role": item["role"], "input_id": item["input_id"],
-                                   "grant_digest": c.canonical_digest(grants[item["grant_id"]])} for item in value["inputs"]), key=lambda item: item["role"].encode()),
+                                   "grant_digest": grant_digests[item["grant_id"]]} for item in value["inputs"]), key=lambda item: item["role"].encode()),
                 "config_digest": c.canonical_digest(value["config"])}
     validate_envelope(envelope)
     return envelope

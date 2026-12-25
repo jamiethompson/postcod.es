@@ -16,15 +16,26 @@ REQUEST_FIELDS = "schema profile as_of input_directory scope policy grants input
 RESOLVED_FIELDS = REQUEST_FIELDS + " lock lock_digest current_grant_state"
 
 
-def resolve_lock(spec_path: Path, *, environment: str, root: Path) -> dict:
+def resolve_lock(spec_path: Path, *, environment: str, root: Path, connection=None) -> dict:
     value = m.read_document(spec_path)
     c.fields(value, REQUEST_FIELDS)
     require(value["schema"] == "v4.request/1")
     m.validate_shared(value, environment=environment, resolved=False)
+    if any(m.is_native_geopackage(item) for item in value['inputs']):
+        from .registry import inspect, locked_current_grants, target
+        require(connection is not None, 'target_connection_required',
+                'Native GeoPackage resolution requires the caller-owned PostGIS connection.',
+                'Select the designated lab connection before reading source members.', 3)
+        require(not connection.autocommit, 'target_transaction_required',
+                'Native GeoPackage resolution requires a transaction holding current grant pointers.',
+                'Use the designated caller-owned transaction with autocommit disabled.', 3)
+        inspect(connection, target(environment, root))
+        records = locked_current_grants(connection, (grant['id'] for grant in value['grants']))
+        m.validate_current_grants(value, environment=environment, records=records)
     m.check_roster(root, value["input_directory"], value["inputs"])
     value = deepcopy(value)
     for item in value["inputs"]:
-        m.audit_member(root, item)
+        m.audit_member(root, item, connection=connection)
     value["inputs"].sort(key=lambda item: item["role"].encode())
     value["grants"].sort(key=lambda grant: grant["id"].encode())
     value["schema"] = "v4.resolved-lock/1"
@@ -44,7 +55,13 @@ def validate_lock(value, *, environment, root, grant_records=None):
     require(value["lock"] == m.semantic_lock(value) and value["lock_digest"] == identity_digest(value["lock"]),
             "lock_digest_mismatch", "The resolved semantic lock does not match its retained declarations.", "Restore the immutable lock or resolve a new request.")
     m.validate_current_grants(value, environment=environment, records=grant_records)
-    m.check_roster(root, value["input_directory"], value["inputs"])
+    try:
+        m.check_roster(root, value["input_directory"], value["inputs"])
+    except V4Error as error:
+        # Every job needs this same directory. A missing member found here
+        # can have the same CLI code as a failure reading just one file.
+        error.stops_run = True
+        raise
 
 
 def write_lock(lock: dict, out: Path) -> None:

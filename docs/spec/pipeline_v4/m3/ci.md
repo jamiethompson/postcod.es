@@ -4,13 +4,43 @@ Owner: Ada; independent review: Quinn; lead: Alex. Tracks [issue #37](https://gi
 
 ## One supported installation path
 
-`.github/workflows/v4-installed.yml` runs on pull requests, pushes to `main` and manual dispatch. It uses the existing [M1 installer](../m1/registry-cli.md) and `scripts/v4_registry/harness.py`. GitHub currently documents `macos-15` as an arm64 standard runner; its Python manifest publishes the exact selected versions. Actions are pinned to full commit SHAs, Python is **3.15.0**, Unicode is **17.0.0**, and the existing macOS arm64 wheel hash lock fixes every Python runtime/build/test dependency. Python **3.14.0** is a download-only pip bootstrap. No native-data downloads, repository secrets or existing database credentials are used.
+Use Ubuntu 24.04 x86-64 for the routine job. For changes to installation,
+dependencies, ordering, geometry or other platform-sensitive behaviour,
+repeat the [paired comparison](../linux-install-proof.md) on the same
+commit. Set `macos_proof=true` for the Apple Silicon job.
 
-The installer checks the actual executing architecture. An official universal2 interpreter running as arm64 is valid; an x86_64 process remains refused. It builds and installs the reviewed application wheel into a fresh isolated environment, retains the wheel and its SHA-256/size plus dependency-lock digest, then checks dependency closure, CLI help and packaged resources outside the checkout. Existing local installation commands still work; `--evidence-dir` adds optional receipts.
+[V4 installed acceptance](../../../../.github/workflows/v4-installed.yml)
+runs on pull requests, pushes to `main` and manual dispatch. Both hosts use
+the same [installer](../../../../scripts/v4_registry/install.py) and
+[database harness](../../../../scripts/v4_registry/harness.py). All Actions
+are pinned to full commits. CPython 3.14.0 downloads the dependencies.
+Final CPython 3.15.0 with Unicode 17.0.0 runs the pipeline. The tests use
+invented files, an isolated database and no repository secrets.
 
-Homebrew installs PostgreSQL 18 and the geometry build dependencies. CI builds **PostGIS 3.6.2** from its upstream release archive, pinned to SHA-256 `d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4`. The current rolling Homebrew PostGIS formula has moved to 3.7, so it is deliberately not used. Build options omit raster, topology, protobuf/vector-tile, SFCGAL, Tiger geocoder, address-standardizer and gettext features which this pipeline does not use; this does not omit geometry validation or spatial matching. The extension is installed only in the disposable CI runner's PostgreSQL tools, never into the developer's machine by the CI driver.
+The installer selects the wheel hashes for the executing architecture.
+An Apple universal interpreter running as arm64 is valid. Intel macOS
+is unsupported. Linux x86-64 requires glibc 2.17 or newer. Each job builds
+the application wheel, installs into a fresh environment and checks
+dependencies, CLI help and packaged resources outside the checkout.
+The install receipt records the wheel size and hash and the hash of the
+dependency lock.
 
-CI checks the supported PostgreSQL 18/PostGIS 3.6 families and captures the exact PostgreSQL/PostGIS/GEOS/PROJ fingerprint, native build logs/timing, Homebrew installed-package metadata, macOS runner image, Python and dependency versions. **The hosted macOS image and Homebrew native dependency closure are rolling, not byte-pinned.** This is a reproducible command, PostGIS source and Python dependency path, not a claim that every future host or candidate identity equals the M2 machine. Native environment changes remain explicit in the receipt and executable transform identities. Unsupported versions fail; they are never silently substituted.
+Ubuntu uses the PostgreSQL package repository for PostgreSQL 18 and
+system packages for the geometry build dependencies. The workflow checks
+the repository signing key against a pinned hash and records installed
+packages. macOS uses Homebrew and records its installed package inventory.
+Both build PostGIS 3.6.2 from the same source archive with SHA-256
+`d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4`.
+The build includes the geometry functions used by the tests. It omits
+raster, topology, vector tiles, SFCGAL, Tiger geocoder, address standardizer
+and translation support.
+
+Host images and system packages can change. CI checks the PostgreSQL 18
+and PostGIS 3.6 families and records the actual engine, GEOS, PROJ, image
+and package versions. Build receipts include the engine fingerprint.
+Keep both receipts even when every logical row agrees.
+
+## Building PostGIS on macOS
 
 Homebrew PostgreSQL server headers require the keg-only gettext headers even when PostGIS loader translations are disabled. The configure command therefore supplies gettext's explicit include and library paths. The first actual native build exposed this missing path; the same failure was reproduced in an isolated local source build before correcting the workflow.
 
@@ -33,11 +63,63 @@ The driver runs the preserved C0 validator followed by the complete suite:
   --postgres-bin "$POSTGRES_BIN" --evidence-dir "$CI_EVIDENCE"
 ```
 
-Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 35-minute timeout and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
+Internally a fresh child interpreter invokes `pytest.main` with `tests pipeline/tests -q --durations=10 --junitxml=...`, with `V4_TEST_POSTGRES_BIN` and `V4_INSTALLED_CLI` selected explicitly. A small pytest reporting hook writes JSON counts and makes an empty suite, any test skip, failure or error fail CI. It uses pytest's actual reports, without requiring an XML parser just to enforce the skip gate. The job has a 90-minute timeout to accommodate complete 819-tile cold/failure/resume acceptance and cancels superseded runs of the same PR. Full git history is fetched because M0 tests inspect the pinned V3 baseline commit.
 
 Every database is created by the existing owned harness in a fresh temporary directory, with UTF8/C locale, no TCP listener and an explicit private Unix socket. The harness strips inherited PostgreSQL environment settings and stops its own cluster in `finally`. It never accepts an arbitrary DSN or starts a Homebrew service. The runner VM is disposable if the job is forcibly interrupted.
 
 The 14-day run artifact contains the built application wheel, install/dependency receipts, CLI help, C0 output, full pytest output, JUnit report and JSON counts, installed-file SHA-256 manifest, actual environment fingerprint and tested git commit. GitHub retains the job's setup log separately. Failed runs retain any evidence already written. Unit regressions specifically prove that missing/changed/extra package resources and real skipped/empty/failing pytest suites cannot produce a passing gate.
+
+## Compare the same fixtures across platforms
+
+Use a new evidence directory for each installation. The acceptance driver
+creates its own `fixture-rows` and `fixture-builds` folders and refuses
+existing copies. Its [regression tests](../../../../tests/test_v4_ci.py)
+also check that a module skipped during test collection fails the job even
+when another test passes.
+
+Use the Mac and Linux artifacts for the same checkout. Confirm that both
+`verification.json` files identify that commit and report successful runs
+with zero skips. Keep both files, including the installed inventory, engine
+fingerprint and environment details.
+
+The [acceptance test](../../../../tests/test_v4_m2_acceptance.py) retains
+the rows from seven invented examples when `V4_EVIDENCE` is set by the CI
+driver. No extra build is needed. For each example, `fixture-rows` contains
+eight ordered streams covering directory entries, streets, postcode evidence,
+decisions, spatial checks, source history, capabilities and notices. Each
+stream starts with the schema fingerprint. Subsequent lines are canonical
+rows. The exporter checks the row count and hash of the complete stream
+against the build receipt before the test passes. The driver separately
+checks for exactly 56 stream files and seven matching receipt filenames.
+This catches an export missing on both systems even when a directory
+comparison shows no differences.
+
+The [spatial boundary test](../../../../tests/test_v4_m2_transforms.py)
+also runs on each platform. The two segments are 150 m and 150.0004 m
+from the postcode point. Only the first is in range, despite their identical
+rounded distances. Neither contributes a public street vote.
+
+After unpacking the two artifacts into `mac` and `linux`, compare the files.
+
+```sh
+diff -ru mac/fixture-rows linux/fixture-rows
+```
+
+Expect 56 files on each side and no differences. An interrupted job may
+leave partial files. Reject evidence from failed jobs or missing cases even
+if both folders look alike. Compare each case with its
+namesake. For instance, reordering input records changes the source positions
+even when street choices agree. The cases cover clean and reused builds with
+one and two workers, a changed street link, reordered inputs and recovery after
+damage. The separate 819-tile test must still prove restart after interruption.
+
+The `fixture-builds` folder preserves each run's own receipts. Build, release
+and table identities can depend on the machine or execution. Keep those
+differences visible and investigate any difference in the ordered streams,
+including identifiers. This export only reads the invented test databases.
+It uses a server cursor with a 512-row fetch size and writes each row as it
+is checked. Ten times as many rows means ten times the stream writes, plus
+the database's cost of ordering each relation.
 
 ## Verification status
 

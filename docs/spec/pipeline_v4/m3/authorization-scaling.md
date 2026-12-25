@@ -1,0 +1,206 @@
+# Authorization across the complete Open Names roster
+
+[Issue #49](https://github.com/jamiethompson/postcod.es/issues/49) records a measured
+problem with the complete invented 819-tile Names fixture: one current-grant
+authorization took 2.870 seconds across 826 total input members. Profiling found
+2,480 repeated grant-structure validations and 826 canonical hashes of the same
+large grant inside one semantic-lock calculation.
+
+The correction groups input permission evaluations by grant for each call.
+Declaration structure is validated once per group; every input still receives
+its own role, release, field, territory, purpose and operation-clock checks.
+Semantic-lock construction calculates each grant digest once in that operation.
+Nothing is retained between calls. Every executor authorization, current-pointer
+lock, current registry read, full source-roster check and source-byte verification
+remains in place.
+
+The follow-up profile identified canonical text validation as the largest
+remaining cost. ASCII text is already NFC and contains no surrogates, so its
+existing canonical result can return immediately after the Unicode-runtime
+check. Non-ASCII text follows the same normalization and surrogate rejection
+path as before; the encoding contract and golden results do not change.
+
+On the same local CPython 3.15 / PostgreSQL 18 fixture helper, the first grouping
+change reduced authorization to 0.532 seconds. With the ASCII fast path, three
+subsequent measurements were **0.3064, 0.3063 and 0.3091 seconds**; resolution
+took 0.603 seconds (baseline 2.164). These are local single-authorization timings,
+not full intake or national benchmarks. Full 819-node cold/reuse/recovery and
+installed acceptance remain separate gates.
+
+Tests cover a denied final member's role/release/field, review expiry between
+members in one call, revocation and malformed declarations between calls,
+semantic-lock equality with the repeated-digest reference, ASCII control
+escaping, Unicode normalization and surrogate refusal. Existing rights,
+canonical, roster and intake tests remain applicable. Runtime code fingerprints
+change, requiring newly resolved locks; encoding and semantic rules do not.
+
+## What repeats on hits and misses
+
+At `86f1299`, one probe takes one shared admission lock, checks the exact
+stored copy and uses its identifier when reporting damage. A two-session
+test demonstrates that a second writer must wait during verification. After
+rollback the replacement succeeds and the incident still names the original
+copy. The verifier also checks the grant at the operation clock, the roster
+on disk, applicable source bytes, receipts and locked parent copies.
+
+To reproduce the historical counts, use the checkout at `86f1299`. The
+current [recorded reuse path](../m2/execution.md#recording-reuse-while-permission-is-still-current)
+also writes run history on a hit.
+
+To isolate file count, extend the invented request in `tests/v4_policy_fixture.py`
+with distinct one-record LIDS 10 members under the same grant. Resolve each
+request, register it in the owned test database, and call `store.cached` on the
+policy node once per input before admission. Admit that node and repeat the
+probes. The policy node isolates a single admission from recursive dependencies.
+Every hit matched the admitted copy ID and all three receipt hashes.
+
+| Files | Probes per case | Roster passes per case | Input validations per case | Live and locked input evaluations together per case | Admission locks per case | Ordinary cursor execute calls, miss / hit |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 10 | 10 | 100 | 200 | 10 | 110 / 230 |
+| 100 | 100 | 100 | 10,000 | 20,000 | 100 | 1,100 / 2,300 |
+
+The counters wrapped `check_roster`, `validate_input`, `policy._evaluate`,
+`authorize` and the psycopg cursor methods. Each hit also opened one server
+cursor and one COPY. These counts describe calls, not packets. At 1,000 files
+a separate single probe made 1,000 validations and 2,000 input evaluations
+on either path. A miss used 11 ordinary cursor calls and a hit used 23.
+
+| Roles in the grant | Role lookups per permission pass | Membership sets per pass | Rights entries across the plan | Full grant digests for planning | Grant bytes hashed for those entries | Separate policy closure bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 100 | 1 | 601 | 1 | 2,620 | 2,935 |
+| 1,000 | 1,000 | 1 | 6,001 | 1 | 19,720 | 20,035 |
+
+The canonical sizes depend on the role names. This measurement appends
+`lids_10.probeN` roles starting at the original input count. One miss also
+hashed the grant twice during authorization, for 5,240 and 39,440 bytes.
+A verified policy hit additionally checked its stored grant digest, taking
+those totals to 7,860 and 59,160 bytes. The planner hashes each complete
+grant once for all rights slices. It separately hashes the policy closure.
+The role comparison test in `tests/test_v4_policy_planning.py` recorded
+100 and 1,000 equality checks after grant validation. The earlier ordered
+list took 5,050 and 500,500 positions by calculation.
+
+**File-count scaling remains open.** Each probe still validates the entire
+retained definition, compares the authoritative grant and walks the input
+directory. A change to another member or to the active grant must still be
+visible at the required boundary. A future change needs to separate validation
+of immutable definitions from these live checks and demonstrate the same
+refusals. Simply remembering the previous permission result would be unsafe.
+
+## What repeats inside one Names check
+
+The packaged tile list tells the reader which filenames belong to this
+release. The physical roster is what is actually in the input folder.
+They serve different purposes. The reader keeps the ordered list and indexes
+the same names in a set for individual lookups. The validator calculates
+the expected reader description once per call, including the hashes of the
+two Python modules and two packaged contracts. Each tile must still match
+that description with its own valid header digest. The complete roster must
+then agree on one shared header. Even alternating digests cannot trigger a
+fresh read of the contracts per tile.
+
+The following counts compare `f862389` with the focused correction. Use
+`NativeNamesIntakeTests` in `tests/test_v4_native_names_intake.py` to resolve
+the invented request and register the grant in a disposable PostgreSQL lab.
+Wrap `Path.read_bytes`, `native_names_parser_descriptor`, `validate_input`,
+`policy._evaluate` and `check_roster` during two consecutive calls to
+`store.authorize`. Both calls gave the following counts **per call**.
+
+| Work for 819 Names tiles among 826 inputs | Before | After |
+| --- | ---: | ---: |
+| Expected Names descriptor builds | 819 | 1 |
+| Bytes read from the packaged tile list | 12,746,916 | 15,564 |
+| Local-type contract reads | 819 | 1 |
+| Native Names reader module reads | 819 | 1 |
+| Identity module reads including 10 other uses | 829 | 11 |
+| Checks of individual input declarations | 826 | 826 |
+| Input permission evaluations across declared and current grants | 1,652 | 1,652 |
+| Physical directory walks | 1 | 1 |
+
+Three additional calls without counters took 0.322, 0.325 and 0.320 seconds
+before the change and 0.234, 0.230 and 0.236 seconds afterwards. These local
+times include other machine activity. They are diagnostic samples only.
+The tests also use incomplete lists of 10 and 100 tiles. Both still fail,
+after one read of each packaged contract. A changed packaged resource on
+the next authorization, an extra file and a changed final declaration with
+its own recomputed digest all fail.
+
+The adapter source changed, so an old parser fingerprint will fail and the
+request must be resolved against the reviewed reader. To isolate the change
+in validation, load the previous manifest implementation against the **same**
+current reader files. The canonical resolved locks and all 835 planned nodes
+matched. The previous and current readers produced identical records at all
+821 logical positions, including one sanitized exclusion. Ordered output,
+permission rules and the original files are unchanged.
+
+Ten times as many tiles means ten times as many membership checks and
+descriptor comparisons. The set holds one entry per packaged name and the
+validator keeps one expected description. No national data rows enter either.
+Every new probe still checks the complete definition and directory. Ten times
+as many probes over ten times as many files still entails a hundred times
+as many file visits. Full native execution remains gated.
+
+## Checking the input folder
+
+[`check_roster`](../../../../pipeline/src/pipeline/v4/manifest.py) compares the
+declared files with what the worker can see on disk. It resolves the data
+root once at the start of each walk. Each file still needs its own strict
+path resolution. The worker checks that the file stays inside the data root
+and uses one filesystem metadata result to check both the file type and the
+device and inode. Those two numbers identify a file even when it has two
+names. The shared header is checked once as a physical file.
+
+The previous recursive glob could silently pass over an unreadable directory.
+An invented extra file hidden there let a request pass the folder check.
+The walker now reports a listing error and refuses to accept an incomplete
+inventory. It also rejects nonregular entries such as named pipes without
+opening them. A directory link encountered during traversal still fails.
+The [regression tests](../../../../tests/test_v4_roster_paths.py) exercise
+these cases, including the redacted CLI error and a repeated walk after
+removing the header. Folder and file names are sorted within each directory
+to give a stable first error for a fixed set of faults.
+
+The CLI requires a real data root. Within it, the declared input folder can
+be a link to another folder under that root. For example, if `data/inputs`
+points to `data/store`, the roster check walks all of `data/store` under
+the declared name. An extra file there still fails. A target outside
+`data` fails even if the contents match. A directory link found *below*
+the starting folder is refused, since skipping it could hide files and
+following it could visit the same files twice. Individual source readers
+can impose stricter rules.
+
+### Comparison with `baf093c`
+
+We used the [invented native Names request](../../../../tests/test_v4_native_names_intake.py)
+on Apple Silicon with CPython 3.15.0. For the smaller filesystem check we
+retained 100 tiles on disk and in the declarations. Both cases included
+seven other inputs and the shared header. Only the full roster is eligible
+for native Names intake. We counted path resolutions separately from the
+timed trials, then ran two warm-up pairs and ten pairs alternating which
+implementation went first.
+
+| Files | Root resolutions before → after | Strict member resolutions | Median walk before → after |
+| ---: | ---: | ---: | ---: |
+| 108 | 109 → 1 | 108 → 108 | 6.65 → 4.51 ms |
+| 827 | 828 → 1 | 827 → 827 | 49.53 → 33.48 ms |
+
+Both implementations gave the same refusals for a missing member, an extra
+file, a hard link, a link escaping the root, a directory in place of a file
+and a declaration outside the namespace. The calculation of input identities,
+hashes, grants, street choices and source history is unchanged. These times
+cover one warm filesystem walk. They exclude file hashing and database work.
+
+### Why the walk still repeats
+
+The grant lock protects a database record. It cannot stop a file appearing
+between two checks on the same connection. A previous successful listing or a
+top-level directory timestamp cannot establish that a nested folder still has
+the expected files. The new code retains no listing between checks.
+
+Each walk keeps path and file identity sets proportional to file count and
+sorts the names in each directory. It does no work per data row. Ten times
+as many files still means ten times as many member checks per walk. If it
+also means ten times as many independent checks, total member visits grow a
+hundredfold. Before reducing the number of walks, we need to demonstrate
+how each worker would detect a changed folder at every required check.
+[Issue #49](https://github.com/jamiethompson/postcod.es/issues/49) stays open.

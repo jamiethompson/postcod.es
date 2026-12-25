@@ -1,7 +1,7 @@
 """One PostgreSQL execution path with bounded independent stage workers."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from copy import deepcopy
 import threading
 import time
@@ -11,6 +11,7 @@ from . import canonical as c,manifest
 from .errors import V4Error,require
 from .execution import run_uuid
 from .planner import build_plan
+from .policy import check_grant_times
 from .store import PostgresStore,engine_fingerprint
 from . import materialization as physical
 
@@ -51,7 +52,7 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
         manifest.validate_execution(lock,environment=selected.environment,engine_fingerprint=fingerprint,through=through)
         store.authorize(conn,lock)
         # Hash original bytes on EVERY execution, including a wholly cached run.
-        for item in lock['inputs']: manifest.audit_member(selected.root,deepcopy(item))
+        for item in lock['inputs']: manifest.audit_member(selected.root,deepcopy(item),connection=conn)
         if resume:
             run_uuid(resume)
             previous=conn.execute('SELECT lock_hash,engine_fingerprint FROM v4_meta.run WHERE run_id=%s',(resume,)).fetchone()
@@ -60,15 +61,14 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
         if resume: conn.execute('UPDATE v4_meta.run SET resumed_from=%s WHERE run_id=%s',(resume,run_id))
         plan=build_plan(lock,environment=selected.environment,grants_current=True)
     nodes=[node for node in plan['nodes'] if through=='L' or node['stage'] in ('P','I')]
+    nodes_by_key = {node["node_key"]: node for node in nodes}
     futures={}
 
     def execute(node,dependencies):
         parents={role:future.result() for role,future in dependencies.items()}
         if not rebuild and node['stage']!='P':
-            result=store.cached(node,lock)
+            result = store.reuse_if_verified(run_id, node, lock)
             if result is not None:
-                result['decision']='verified_reuse'
-                with store.connect() as conn: store.record_run_node(conn,run_id,result)
                 return result
         deadline=time.monotonic()+lease_wait_timeout_ms/1000
         while True:
@@ -83,10 +83,10 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                 with store.connect() as conn:
                     store.authorize(conn,lock)
                     checked={}
-                    for role,parent in parents.items():
-                        dependency=next(item for item in node['envelope']['dependencies'] if item['role']==role)
-                        parent_node=next(item for item in nodes if item['node_key']==dependency['key'])
-                        checked[role]=store.verified(conn,parent_node,lock)
+                    visited = {}
+                    for role, parent in parents.items():
+                        parent_node = nodes_by_key[parent['node_key']]
+                        checked[role] = store.verified(conn, parent_node, lock, visited)
                         require(checked[role] is not None,'cache_integrity_mismatch','A parent lost admitted materialization.','Inspect or explicitly rebuild the dependency.',4)
                     tables=store.private_tables(claim,node['stage'])
                     for table in tables.values():
@@ -98,7 +98,9 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                                 parents={role:{name:(row['table_schema'],row['table_name']) for name,row in parent['outputs'].items()} for role,parent in checked.items()})
                     if heartbeat.error: raise heartbeat.error
                     result=store.commit_materialization(conn,node,claim,tables,lock)
-                    if result['decision']!='determinism_incident': store.record_run_node(conn,run_id,result)
+                    if result['decision'] != 'determinism_incident':
+                        store.record_run_node(conn, run_id, result)
+                        check_grant_times(lock['grants'])
             if result['decision']=='determinism_incident':
                 raise V4Error('determinism_incident','The same node identity produced different semantic or lineage content.','Preserve both materialization receipts and investigate the earliest differing ancestor.',4)
             return result
@@ -108,10 +110,26 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
 
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
+            active = set()
             for node in nodes:
-                dependencies={item['role']:futures[item['role']] for item in node['envelope']['dependencies'] if item['kind']=='node'}
-                futures[node['role']]=pool.submit(execute,node,dependencies)
-            results=[futures[node['role']].result() for node in nodes]
+                # A permission refusal or invalid shared directory affects
+                # every job. A damaged file can still leave independent work
+                # worth completing for a resume.
+                if len(active) == workers:
+                    completed, active = wait(active, return_when=FIRST_COMPLETED)
+                    errors = (job.exception() for job in completed)
+                    if any(isinstance(error, V4Error) and error.stops_run for error in errors):
+                        break
+                dependencies = {
+                    item["role"]: futures[item["role"]]
+                    for item in node["envelope"]["dependencies"] if item["kind"] == "node"
+                }
+                job = pool.submit(execute, node, dependencies)
+                futures[node["role"]] = job
+                active.add(job)
+            # Keep the original exception and plan order. Leaving the pool
+            # waits for active transactions to commit or release their leases.
+            results = [job.result() for job in futures.values()]
         candidate={}
         if through=='L':
             from .candidate import candidate_identity
@@ -120,14 +138,20 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
                 # Re-read every admission while retaining table/grant locks for
                 # the candidate claim; worker results alone are not authority.
                 verified=[]
+                # A diamond can reach the same immutable replica many times.
+                # Only share verified handles inside this transaction, while
+                # the grant, admission and output locks remain held.
+                visited = {}
                 for node,previous in zip(nodes,results):
-                    checked=store.verified(conn,node,lock,materialization_id=previous['materialization_id'])
+                    checked=store.verified(conn,node,lock,visited,materialization_id=previous['materialization_id'])
                     require(checked is not None,'cache_integrity_mismatch','A completed output lost admission.','Rebuild the complete candidate explicitly.',4)
                     checked['decision']=previous['decision']
                     verified.append(checked)
                 results=verified
+                store.authorize(conn, lock)
                 candidate=candidate_identity(conn,lock,{'published':False,'nodes':results})
                 conn.execute('UPDATE v4_meta.run SET candidate_release_id=%s WHERE run_id=%s',(candidate['release_id'],run_id))
+                check_grant_times(lock['grants'])
         store.finish_run(run_id)
     except Exception as error:
         store.finish_run(run_id,error_code=error.code if isinstance(error,V4Error) else 'engine_failure')
@@ -148,13 +172,20 @@ def inspect_run(dsn,selected,lock_path,run_id):
         rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest,e.materialization_id
             FROM v4_meta.run_node e JOIN v4_meta.node n USING(node_key) WHERE e.run_id=%s
             ORDER BY e.node_role,e.event_id DESC''',(run_id,)).fetchall()
-        results=[]
-        for role,key,decision,envelope,receipt in rows:
-            node={'role':role,'node_key':key,'stage':envelope['stage'],'envelope':envelope}
-            result=store.verified(conn,node,lock,materialization_id=receipt,historical=True)
-            require(result is not None,'cache_integrity_mismatch','A run output is no longer admitted.','Inspect the retained incident and rebuild explicitly.',4)
-            result['decision']=decision
-            results.append(result)
+        # Several run outputs can share an ancestor. Reuse its verification
+        # only while this transaction holds the grant and table locks.
+        verified_copies = {}
+        results = []
+        for role, key, decision, envelope, receipt in rows:
+            node = {"role": role, "node_key": key, "stage": envelope["stage"], "envelope": envelope}
+            result = store.verified(
+                conn, node, lock, verified_copies, materialization_id=receipt, historical=True
+            )
+            require(result is not None, "cache_integrity_mismatch",
+                    "A run output is no longer admitted.",
+                    "Inspect the retained incident and rebuild explicitly.", 4)
+            # The event belongs to this run, even if a parent was checked first.
+            results.append({**result, "role": role, "decision": decision})
         candidate={}
         if run[3] is not None:
             from .candidate import read_candidate
@@ -167,6 +198,9 @@ def inspect_run(dsn,selected,lock_path,run_id):
             require(c.canonical_bytes(observed)==c.canonical_bytes(candidate['release_claim']['outputs'])
                     and candidate['release_claim']['lock_digest']==lock['lock_digest'],
                     'cache_integrity_mismatch','The candidate claim differs from the run output content.','Investigate the retained candidate and materialization receipts.',4)
+        # A shared database lock cannot freeze the source directory or time.
+        store.authorize(conn, lock)
+        check_grant_times(lock["grants"])
     return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,
             'resumed_from':str(run[2]) if run[2] else None,'nodes':results,**candidate,
             'outputs':next((row['outputs'] for row in results if row['stage']=='L'),{})}
