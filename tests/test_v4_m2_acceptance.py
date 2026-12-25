@@ -790,6 +790,39 @@ class PostgresAcceptanceTests(unittest.TestCase):
             self.assertEqual(inspected["release_id"], original["release_id"])
         self.assert_unpublished(case)
 
+    def test_inspection_checks_both_copies_when_only_inputs_were_rebuilt(self):
+        import psycopg
+        from psycopg import sql
+
+        case = self.fixture("mixed-input-copies")
+        path, _ = self.resolve(case, "original")
+        original = self.build(case, path)
+        # Replace the input tables but keep the downstream results. A warm
+        # build now references two physical copies of each logical input.
+        self.command(case, "ingest", "--lock", path, "--checkout", self.checkout, "--rebuild")
+        warm = self.build(case, path, workers=2)
+        old = next(node for node in original["nodes"] if node["stage"] == "I")
+        new = next(node for node in warm["nodes"] if node["role"] == old["role"])
+        self.assertEqual(new["node_key"], old["node_key"])
+        self.assertNotEqual(new["materialization_id"], old["materialization_id"])
+        self.assertEqual(self.node(warm, "L")["materialization_id"],
+                         self.node(original, "L")["materialization_id"])
+        args = ("inspect", "--lock", path, "--run-id", warm["run_id"])
+        inspected = self.command(case, *args)["result"]
+        reported = next(node for node in inspected["nodes"] if node["role"] == old["role"])
+        self.assertEqual(reported["materialization_id"], new["materialization_id"])
+
+        # Damage only the original ancestor. The valid replacement cannot
+        # stand in for the exact input consumed by the retained build.
+        source = old["outputs"]["source"]
+        table = sql.Identifier(source["table_schema"], source["table_name"])
+        with psycopg.connect(case["dsn"]) as conn:
+            conn.execute(sql.SQL("ALTER TABLE {} DISABLE TRIGGER USER").format(table))
+            conn.execute(sql.SQL("DELETE FROM {}").format(table))
+            conn.execute(sql.SQL("ALTER TABLE {} ENABLE TRIGGER USER").format(table))
+        refused = self.command(case, *args, expected_exit=4)
+        self.assertEqual(refused["error"]["code"], "cache_integrity_mismatch")
+
     def test_invalid_cached_source_json_is_quarantined_as_stored_content_damage(self):
         import psycopg
         from psycopg import sql
@@ -845,6 +878,8 @@ class PostgresAcceptanceTests(unittest.TestCase):
             grant["revision"] += "-revoked"
             grant["decision"] = "revoked"
         self.register_grants(case, revoked)
+        refused = self.command(case, "inspect", "--lock", path, "--run-id", original["run_id"], expected_exit=3)
+        self.assertEqual(refused["error"]["code"], "grant_revoked")
         failure = self.build(case, path, expected_exit=3)
         self.assertEqual(failure["error"]["code"], "grant_revoked")
         self.assert_answers(case, original)
@@ -878,6 +913,10 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assert_answers(case, recovered)
         self.assertEqual(self.answers(case, recovered), original_answers)
         self.assertNotEqual(recovered["outputs"]["street"]["table_name"], handle["table_name"])
+        # A good replacement must never hide damage to the exact older copy.
+        refused = self.command(case, "inspect", "--lock", path, "--run-id", original["run_id"], expected_exit=4)
+        self.assertEqual(refused["error"]["code"], "cache_integrity_mismatch")
+        self.assertNotIn("CACHE_CORRUPTION_CANARY", json.dumps(refused))
         self.assertEqual(self.node(original, "L")["semantic_sha256"], self.node(recovered, "L")["semantic_sha256"])
         self.assertEqual(self.node(original, "L")["lineage_sha256"], self.node(recovered, "L")["lineage_sha256"])
         with psycopg.connect(case["dsn"]) as conn:

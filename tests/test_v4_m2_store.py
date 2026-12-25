@@ -326,11 +326,60 @@ class StoreTests(unittest.TestCase):
             # Every admission in the final transaction is verified once, even
             # when several downstream stages depend on the same parent.
             self.assertEqual(list(visits.values())[-1], [n["node_key"] for n in actual["nodes"]])
+            with self.subTest(inspection_lineage_rows=count):
+                self.assert_inspection_reads_each_copy_once(dsn, target, path, actual)
             with store.connect() as conn, patch.object(candidate, "coverage_digest", previous_array_digest):
                 oracle = candidate.candidate_identity(conn, lock, actual)
                 self.assertEqual(oracle["capability_descriptor"], actual["capability_descriptor"])
                 self.assertEqual(oracle["release_claim"], actual["release_claim"])
                 self.assertEqual(oracle["release_id"], actual["release_id"])
+
+    def assert_inspection_reads_each_copy_once(self, dsn, target, path, built):
+        from pipeline.v4 import materialization
+        from pipeline.v4.executor import inspect_run
+
+        # Several results depend on the same inputs. Count actual checks, not
+        # calls to verified(), which also handles already checked copies.
+        with patch.object(stage_validation, "validate", wraps=stage_validation.validate) as validate, \
+             patch.object(materialization, "verify_relation", wraps=materialization.verify_relation) as verify:
+            inspected = inspect_run(dsn, target, path, built["run_id"])
+
+        expected = {node["role"]: node for node in built["nodes"]}
+        self.assertEqual(inspected["release_id"], built["release_id"])
+        self.assertCountEqual([node["role"] for node in inspected["nodes"]], expected)
+        for node in inspected["nodes"]:
+            for field in ("node_key", "materialization_id", "decision", "lineage_sha256", "outputs"):
+                self.assertEqual(node[field], expected[node["role"]][field])
+
+        tables = [(out["table_schema"], out["table_name"])
+                  for node in expected.values() for out in node["outputs"].values()]
+        self.assertEqual((validate.call_count, verify.call_count), (len(expected), len(tables)))
+        self.assertCountEqual([call.args[2] for call in verify.call_args_list], tables)
+
+    def test_inspection_refuses_permission_that_expires_during_the_last_check(self):
+        from pipeline.v4 import manifest
+        from pipeline.v4.executor import inspect_run
+
+        result = self.commit(self.store.acquire(self.run, self.node, owner="original"))
+        with self.store.connect() as conn:
+            self.store.record_run_node(conn, self.run, result)
+        for deadline, code in (("valid_until", "grant_expired"), ("review_due", "grant_review_required")):
+            with self.subTest(deadline=deadline):
+                now = policy.operation_time()
+                check_roster = manifest.check_roster
+
+                def walk_directory(*args, **kwargs):
+                    nonlocal now
+                    check_roster(*args, **kwargs)
+                    if validate.called:
+                        now = canonical.instant(self.lock["grants"][0][deadline])
+
+                with patch.object(stage_validation, "validate", wraps=stage_validation.validate) as validate, \
+                     patch.object(manifest, "check_roster", walk_directory), \
+                     patch.object(policy, "operation_time", side_effect=lambda: now):
+                    with self.assertRaises(V4Error) as caught:
+                        inspect_run(self.dsn, self.target, self.root / "lock.json", self.run)
+                self.assertEqual(caught.exception.code, code)
 
 
     def test_nested_cached_usrn_array_is_quarantined_as_physical_damage(self):
