@@ -1,5 +1,6 @@
 """Real SQL proof of fences, atomic admission and immutable recovery history."""
 from contextlib import ExitStack
+from datetime import timedelta
 import json
 import os
 from pathlib import Path
@@ -8,17 +9,18 @@ import tempfile
 import time
 import unittest
 import uuid
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'pipeline/src'))
 sys.path.insert(0,str(ROOT/'scripts/v4_registry'))
 from pipeline.v4.errors import V4Error
-from pipeline.v4 import service
+from pipeline.v4 import canonical, policy, service, stage_validation
 from pipeline.v4.store import PostgresStore,engine_fingerprint,normalize_postgis_version
 import harness
 from v4_m2_store_fixture import database,register_grants
 from v4_policy_fixture import make_request
-from psycopg import sql
+from psycopg import sql, errors
 from psycopg.types.json import Jsonb
 
 
@@ -66,6 +68,145 @@ class StoreTests(unittest.TestCase):
     def commit(self,claim,*,decision='allow'):
         with self.store.connect() as conn:
             return self.store.commit_materialization(conn,self.node,claim,self.materialize_policy(conn,claim,decision=decision),self.lock)
+
+    def test_expiry_during_validation_rolls_back_admission(self):
+        original_claim = self.store.acquire(self.run, self.node, owner='original')
+        admitted = self.commit(original_claim)
+        for field, code in [('valid_until', 'grant_expired'), ('review_due', 'grant_review_required')]:
+            with self.subTest(field=field):
+                grant = self.lock['grants'][0]
+                boundary = grant[field]
+                future = canonical.instant(boundary) + timedelta(seconds=1)
+                original = stage_validation.validate
+                clock = [policy.operation_time()]
+                def validate(*args, **kwargs):
+                    original(*args, **kwargs)
+                    clock[0] = future
+                claim = self.store.acquire(self.run, self.node, owner='expiry')
+                with patch.object(stage_validation, 'validate', side_effect=validate), patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+                    with self.assertRaises(V4Error) as caught:
+                        self.commit(claim)
+                self.assertEqual(caught.exception.code, code)
+                with self.store.connect() as conn:
+                    self.store.check_fence(conn, claim)
+                    pointer = conn.execute('SELECT materialization_id::text, state FROM v4_meta.node_admission WHERE node_key=%s',
+                                           (self.node['node_key'],)).fetchone()
+                    self.assertEqual(pointer, (admitted['materialization_id'], 'admitted'))
+                    self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0], 1)
+                    self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.release').fetchone()[0], 0)
+                self.store.fail_attempt(claim, code)
+
+    def test_review_due_at_final_fence_undoes_receipt_writes(self):
+        claim = self.store.acquire(self.run, self.node, owner='late_expiry')
+        check_fence = self.store.check_fence
+        clock = [policy.operation_time()]
+
+        def check_after_receipt(conn, claim):
+            check_fence(conn, claim)
+            if conn.execute('SELECT EXISTS(SELECT 1 FROM v4_meta.materialization)').fetchone()[0]:
+                clock[0] = canonical.instant(self.lock['grants'][0]['review_due'])
+
+        with patch.object(self.store, 'check_fence', side_effect=check_after_receipt), \
+             patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+            with self.assertRaises(V4Error) as caught:
+                self.commit(claim)
+        self.assertEqual(caught.exception.code, 'grant_review_required')
+        with self.store.connect() as conn:
+            check_fence(conn, claim)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization').fetchone()[0], 0)
+            self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.node_admission').fetchone()[0], 0)
+
+    def test_expiry_after_real_coverage_hash_rolls_back_candidate(self):
+        from pipeline.v4 import candidate
+        from pipeline.v4.engines import projection
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import make_request
+        root = self.root / 'candidate'; root.mkdir()
+        dsn, target = database(self.lab, root)
+        store = PostgresStore(dsn, target)
+        with store.connect() as conn:
+            fingerprint = engine_fingerprint(conn)
+        generate_fixture(root)
+        request = root / 'request.json'
+        request.write_text(json.dumps(make_request(root, engine_fingerprint=fingerprint)))
+        lock = service.resolve_lock(request, environment='lab', root=root)
+        path = root / 'lock.json'; service.write_lock(lock, path)
+        with store.connect() as conn:
+            register_grants(conn, lock)
+        # Bind lookup's own coverage function before patching candidate registration.
+        original = candidate.coverage_digest
+        self.assertIs(projection.coverage_digest, original)
+        for field in ('valid_until', 'review_due'):
+            clock = [policy.operation_time()]
+            def coverage(*args, **kwargs):
+                digest = original(*args, **kwargs)
+                clock[0] = canonical.instant(lock['grants'][0][field]) + timedelta(seconds=1)
+                return digest
+            with patch.object(candidate, 'coverage_digest', side_effect=coverage), patch.object(policy, 'operation_time', side_effect=lambda: clock[0]):
+                with self.assertRaises(V4Error) as caught:
+                    run_lock(dsn, target, path, checkout='a'*40)
+            self.assertEqual(caught.exception.code, 'grant_expired' if field == 'valid_until' else 'grant_review_required')
+            with store.connect() as conn:
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.release').fetchone()[0], 0)
+                self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.run WHERE candidate_release_id IS NOT NULL').fetchone()[0], 0)
+
+    def test_cache_probe_authorizes_once_and_locks_one_admission(self):
+        for populated in (False, True):
+            if populated:
+                claim=self.store.acquire(self.run,self.node,owner='probe')
+                self.commit(claim)
+            queries=[]
+            original_connect=self.store.connect
+            from contextlib import contextmanager
+            @contextmanager
+            def traced():
+                with original_connect() as conn:
+                    class Connection:
+                        def execute(inner, query, *args, **kwargs):
+                            queries.append(str(query))
+                            return conn.execute(query,*args,**kwargs)
+                        def __getattr__(inner, name):
+                            return getattr(conn,name)
+                    yield Connection()
+            with patch.object(self.store,'connect',traced), patch.object(self.store,'authorize',wraps=self.store.authorize) as authorize:
+                result=self.store.cached(self.node,self.lock)
+            self.assertEqual(authorize.call_count,1)
+            self.assertEqual(sum('SELECT materialization_id,state FROM v4_meta.node_admission' in query for query in queries),1)
+            self.assertEqual(result is not None,populated)
+
+    def test_failed_probe_incident_retains_observed_replica_after_replacement(self):
+        claim=self.store.acquire(self.run,self.node,owner='first')
+        first=self.commit(claim)
+        claim=self.store.acquire(self.run,self.node,owner='replacement')
+        replacement=self.commit(claim)
+        with self.store.connect() as conn:
+            conn.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                         (first['materialization_id'],self.node['node_key']))
+        original_incident=self.store.incident
+        def replace_then_record(key,identifier,code,receipt):
+            # A second session replaces admission after the failed probe rolls back.
+            with self.store.connect() as conn:
+                conn.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                             (replacement['materialization_id'],key))
+            return original_incident(key,identifier,code,receipt)
+        from pipeline.v4 import materialization
+        def blocked_replacement(*args, **kwargs):
+            # The protected admission observation must block a second writer
+            # throughout physical verification, before rollback releases it.
+            with self.assertRaises(errors.LockNotAvailable):
+                with self.store.connect() as other:
+                    other.execute("SET LOCAL lock_timeout='100ms'")
+                    other.execute('UPDATE v4_meta.node_admission SET materialization_id=%s WHERE node_key=%s',
+                                  (replacement['materialization_id'],self.node['node_key']))
+            raise V4Error('cache_integrity_mismatch','damage','rebuild',4)
+        with patch.object(materialization,'verify_relation',side_effect=blocked_replacement), patch.object(self.store,'incident',side_effect=replace_then_record):
+            with self.assertRaises(V4Error):
+                self.store.cached(self.node,self.lock)
+        with self.store.connect() as conn:
+            self.assertEqual(conn.execute('SELECT materialization_id::text,state FROM v4_meta.node_admission WHERE node_key=%s',(self.node['node_key'],)).fetchone(),
+                             (replacement['materialization_id'],'admitted'))
+            self.assertEqual(conn.execute('SELECT materialization_id::text FROM v4_meta.materialization_incident').fetchone()[0],first['materialization_id'])
 
     def test_ingest_verifier_pins_bytes_and_reconciles_exclusions(self):
         from unittest.mock import patch
@@ -134,6 +275,112 @@ class StoreTests(unittest.TestCase):
         with store.connect() as conn:
             self.assertEqual(conn.execute('SELECT state FROM v4_meta.node_admission WHERE node_key=%s',(node['node_key'],)).fetchone()[0],'quarantined')
             self.assertEqual(conn.execute('SELECT count(*) FROM v4_meta.materialization_incident WHERE node_key=%s',(node['node_key'],)).fetchone()[0],1)
+
+    def test_full_candidate_matches_array_oracle_at_ten_times_the_lineage(self):
+        from pipeline.v4 import candidate, canonical, stage_validation
+        from pipeline.v4.executor import run_lock
+        from pipeline.v4.fixtures.golden import generate_fixture
+        from pipeline.v4.fixtures.request import refresh_request
+        from psycopg.rows import dict_row
+
+        def previous_array_digest(conn, table):
+            with conn.cursor(row_factory=dict_row) as cursor:
+                rows = cursor.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(*table))).fetchall()
+            return canonical.canonical_digest(sorted(rows, key=lambda row: row["record_id"]))
+
+        base_count = 0
+        for factor in (1, 10):
+            root = self.root / str(factor)
+            root.mkdir()
+            dsn, target = database(self.lab, root)
+            store = PostgresStore(dsn, target)
+            with store.connect() as conn:
+                fingerprint = engine_fingerprint(conn)
+            generate_fixture(root)
+            # Each unmatched name contributes exactly one source claim. Keep
+            # answers and property fan-out fixed while growing the final hash.
+            with (root / "inputs/names.csv").open("a") as stream:
+                for i in range((factor - 1) * base_count):
+                    stream.write(f"osgb{100000+i},Named Road,Unlinked Road,LN1\n")
+            request = root / "request.json"
+            request.write_text(json.dumps(refresh_request(root, engine_fingerprint=fingerprint)))
+            lock = service.resolve_lock(request, environment="lab", root=root)
+            path = root / "resolved.json"
+            service.write_lock(lock, path)
+            with store.connect() as conn:
+                register_grants(conn, lock)
+
+            visits = {}
+            original = stage_validation.validate
+            def counted(conn, node, *args, **kwargs):
+                # Keep the connection objects to prevent address reuse.
+                seen = visits.setdefault(conn, [])
+                seen.append(node["node_key"])
+                return original(conn, node, *args, **kwargs)
+
+            with patch.object(stage_validation, "validate", counted):
+                actual = run_lock(dsn, target, path, checkout="a"*40, workers=1 if factor == 1 else 2)
+            count = actual["outputs"]["lineage"]["row_count"]
+            base_count = base_count or count
+            self.assertEqual(count, factor * base_count)
+            # Every admission in the final transaction is verified once, even
+            # when several downstream stages depend on the same parent.
+            self.assertEqual(list(visits.values())[-1], [n["node_key"] for n in actual["nodes"]])
+            with self.subTest(inspection_lineage_rows=count):
+                self.assert_inspection_reads_each_copy_once(dsn, target, path, actual)
+            with store.connect() as conn, patch.object(candidate, "coverage_digest", previous_array_digest):
+                oracle = candidate.candidate_identity(conn, lock, actual)
+                self.assertEqual(oracle["capability_descriptor"], actual["capability_descriptor"])
+                self.assertEqual(oracle["release_claim"], actual["release_claim"])
+                self.assertEqual(oracle["release_id"], actual["release_id"])
+
+    def assert_inspection_reads_each_copy_once(self, dsn, target, path, built):
+        from pipeline.v4 import materialization
+        from pipeline.v4.executor import inspect_run
+
+        # Several results depend on the same inputs. Count actual checks, not
+        # calls to verified(), which also handles already checked copies.
+        with patch.object(stage_validation, "validate", wraps=stage_validation.validate) as validate, \
+             patch.object(materialization, "verify_relation", wraps=materialization.verify_relation) as verify:
+            inspected = inspect_run(dsn, target, path, built["run_id"])
+
+        expected = {node["role"]: node for node in built["nodes"]}
+        self.assertEqual(inspected["release_id"], built["release_id"])
+        self.assertCountEqual([node["role"] for node in inspected["nodes"]], expected)
+        for node in inspected["nodes"]:
+            for field in ("node_key", "materialization_id", "decision", "lineage_sha256", "outputs"):
+                self.assertEqual(node[field], expected[node["role"]][field])
+
+        tables = [(out["table_schema"], out["table_name"])
+                  for node in expected.values() for out in node["outputs"].values()]
+        self.assertEqual((validate.call_count, verify.call_count), (len(expected), len(tables)))
+        self.assertCountEqual([call.args[2] for call in verify.call_args_list], tables)
+
+    def test_inspection_refuses_permission_that_expires_during_the_last_check(self):
+        from pipeline.v4 import manifest
+        from pipeline.v4.executor import inspect_run
+
+        result = self.commit(self.store.acquire(self.run, self.node, owner="original"))
+        with self.store.connect() as conn:
+            self.store.record_run_node(conn, self.run, result)
+        for deadline, code in (("valid_until", "grant_expired"), ("review_due", "grant_review_required")):
+            with self.subTest(deadline=deadline):
+                now = policy.operation_time()
+                check_roster = manifest.check_roster
+
+                def walk_directory(*args, **kwargs):
+                    nonlocal now
+                    check_roster(*args, **kwargs)
+                    if validate.called:
+                        now = canonical.instant(self.lock["grants"][0][deadline])
+
+                with patch.object(stage_validation, "validate", wraps=stage_validation.validate) as validate, \
+                     patch.object(manifest, "check_roster", walk_directory), \
+                     patch.object(policy, "operation_time", side_effect=lambda: now):
+                    with self.assertRaises(V4Error) as caught:
+                        inspect_run(self.dsn, self.target, self.root / "lock.json", self.run)
+                self.assertEqual(caught.exception.code, code)
+
 
     def test_nested_cached_usrn_array_is_quarantined_as_physical_damage(self):
         from pipeline.v4.executor import run_lock

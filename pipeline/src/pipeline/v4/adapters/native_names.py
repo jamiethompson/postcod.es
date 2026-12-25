@@ -23,9 +23,12 @@ HEADER = tuple((
 ).split())
 MEMBERS = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_members.json").read_text(encoding="utf-8")))
+# Keep the audited order for iteration, index the same names for individual checks.
+MEMBER_SET = frozenset(MEMBERS)
 LOCAL_TYPES = tuple(json.loads(files("pipeline.v4").joinpath(
     "contracts/native_open_names_local_types.json").read_text(encoding="utf-8"))["values"])
 MAX_RECORD_BYTES = 65536
+LANGUAGES = {"": "und", "eng": "en", "cym": "cy", "gla": "gd"}
 COUNTRIES = {"England": "ENG", "Scotland": "SCT", "Wales": "WLS"}
 ROAD_TYPES = ("Named Road", "Numbered Road")
 SECTION_TYPES = ("Section Of Named Road", "Section Of Numbered Road")
@@ -37,7 +40,7 @@ SECTION_ID = re.compile(r"ID_[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12
 
 def validate_members(members):
     require(isinstance(members, (list, tuple)) and len(members) == len(MEMBERS)
-            and all(isinstance(value, str) for value in members) and set(members) == set(MEMBERS),
+            and all(isinstance(value, str) for value in members) and set(members) == MEMBER_SET,
             "source_roster_mismatch", "The Open Names tile roster is incomplete or unexpected.",
             "Declare all 819 audited data tiles exactly once; the header is separate metadata.")
 
@@ -70,7 +73,14 @@ def _route(cells):
             detail="An Open Names postcode identifier has a conflicting local type.")
     district = district.upper()
     postcode_norm = _postcode(cells[2]) if local_type == "Postcode" else None
-    if (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT"):
+    excluded = (postcode_norm is not None and postcode_norm.startswith("BT")) or district.startswith("BT")
+    # A BT primary with no alternative still takes the original sanitized
+    # exclusion path. A supplied second postcode must agree with both fields.
+    if postcode_norm is not None and (not excluded or cells[4].strip()):
+        require(_postcode(cells[0]) == postcode_norm
+                and (not cells[4].strip() or _postcode(cells[4]) == postcode_norm),
+                detail="The Open Names postcode names and identifier disagree.")
+    if excluded:
         return {"excluded": True}
     require(country in COUNTRIES, "territory_country_unknown",
             "An Open Names country is outside the supported GB source contract.",
@@ -80,8 +90,8 @@ def _route(cells):
                               and POSTCODE.fullmatch(district + "0AA") is not None),
             detail="An Open Names outward district has invalid syntax.")
     if postcode_norm is not None:
-        require(district == "" and _postcode(cells[0]) == postcode_norm,
-                detail="The Open Names postcode identifier, name or district fields disagree.")
+        require(district == "",
+                detail="A full Open Names postcode cannot also carry a district.")
     return {"excluded": False, "postcode_norm": postcode_norm,
             "postcode": None if postcode_norm is None else postcode_norm[:-3] + " " + postcode_norm[-3:],
             "postcode_district": district or None, "country_context": COUNTRIES[country]}
@@ -102,15 +112,17 @@ def parse_row(row):
             and all(isinstance(value, str) for value in row.values()),
             detail="The Open Names record does not match its audited text fields.")
     typed = _route([row[key] for key in HEADER])
-    if typed["excluded"]:
-        return typed
-    require(all(row[key] for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
+    return typed if typed["excluded"] else _parse_admitted(row, typed)
+
+
+def _parse_admitted(row, typed):
+    require(all(row[key].strip() for key in ("ID", "NAMES_URI", "NAME1", "LOCAL_TYPE", "COUNTRY_URI")),
             detail="A mandatory Open Names text field is blank.")
     require(row["TYPE"] in PLACE_TYPES and len(row["NAME1"]) <= 250 and len(row["NAME2"]) <= 250,
             detail="An Open Names type or name is outside the documented schema.")
-    require(row["NAME1_LANG"] in ("", "eng", "cym", "gla")
-            and row["NAME2_LANG"] in ("", "eng", "cym", "gla")
-            and (row["NAME2"] != "" or row["NAME2_LANG"] == ""),
+    require(row["NAME1_LANG"] in LANGUAGES
+            and row["NAME2_LANG"] in LANGUAGES
+            and (row["NAME2"].strip() != "" or row["NAME2_LANG"] == ""),
             detail="An Open Names language tag is unsupported or has no corresponding name.")
     require(all("\x00" not in value and "\ufeff" not in value for value in row.values()),
             detail="An Open Names field contains an embedded control marker.")
@@ -142,8 +154,9 @@ def parse_row(row):
         require(row["TYPE"] == "other" and all(value == "" for value in bounds),
                 detail="An Open Names postcode has an inconsistent type or rectangle.")
     typed.update(source_id=row["ID"], local_type=local_type, feature_type=row["TYPE"],
-                 display_name=row["NAME1"], alternative_name=row["NAME2"] or None,
-                 name_language=row["NAME1_LANG"] or None, alternative_language=row["NAME2_LANG"] or None,
+                 display_name=row["NAME1"], alternative_name=row["NAME2"] if row["NAME2"].strip() else None,
+                 name_language=LANGUAGES[row["NAME1_LANG"]],
+                 alternative_language=LANGUAGES[row["NAME2_LANG"]] if row["NAME2"].strip() else None,
                  whole_road_toid=whole_road_toid, easting=east, northing=north,
                  most_detail_view_res=most, least_detail_view_res=least,
                  related_spatial_object=row["RELATED_SPATIAL_OBJECT"] or None)
@@ -180,7 +193,7 @@ def read_rows(stream, *, member, release, header):
     """
     require(release == {"publication_month": "2026-10"}, "unsupported_source_release",
             "The Open Names release is outside the audited contract.", "Select the reviewed source publication.")
-    require(member in MEMBERS, "source_roster_mismatch", "The Open Names tile is not in the audited roster.",
+    require(isinstance(member, str) and member in MEMBER_SET, "source_roster_mismatch", "The Open Names tile is not in the audited roster.",
             "Select an original data member; combined derivatives are unsupported.")
     validate_header(header)
     lines = _RecordLines(stream)
@@ -201,7 +214,7 @@ def read_rows(stream, *, member, release, header):
                 yield number, None, typed
             else:
                 native = dict(zip(HEADER, cells))
-                typed = parse_row(native)
+                typed = _parse_admitted(native, typed)
                 del cells
                 yield number, native, typed
                 del native

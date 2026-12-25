@@ -82,12 +82,14 @@ def validate(conn, root, item, tables):
     query = sql.SQL('SELECT * FROM {} ORDER BY input_id COLLATE "C", row_number').format(
         sql.Identifier(*tables["source"]))
     with conn.cursor(name="v4_native_lids_validation", row_factory=dict_row) as cursor:
+        cursor.itersize = 512
         cursor.execute(query)
+        stored = iter(cursor)
         for record in read_member(root, item):
-            actual = cursor.fetchone()
+            actual = next(stored, None)
             expected = source_row(item, record)
             require(actual is not None and canonical.canonical_bytes(actual) == canonical.canonical_bytes(expected),
                     "provenance_broken", "Native LIDS materialization differs from its original member.",
                     "Rebuild the complete native intake.", 4)
-        require(cursor.fetchone() is None, "provenance_broken", "Native LIDS materialization has extra records.",
+        require(next(stored, None) is None, "provenance_broken", "Native LIDS materialization has extra records.",
                 "Rebuild the complete native intake.", 4)

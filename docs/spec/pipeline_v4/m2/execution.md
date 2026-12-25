@@ -154,6 +154,41 @@ admission pointers. Supersession and current admission state are separate fields
 historical table handles and producing decisions remain unchanged after warm
 replay or rebuild.
 
+### How inspection checks a shared input
+
+When two results use the same input table, [`inspect_run`](../../../../pipeline/src/pipeline/v4/executor.py)
+checks that copy once while it holds the database locks. Each result keeps its
+own role and the decision recorded for that run. The record of completed checks
+lasts for one inspection transaction. [`verified`](../../../../pipeline/src/pipeline/v4/store.py)
+uses the node key, the exact stored copy identifier and the historical flag.
+Only a successfully verified copy enters that record.
+
+For example, rebuilding only the inputs can leave an older result pointing
+at the original table. Inspection checks both copies even though they describe
+the same logical input. Damage to the original still fails inspection. Each
+new inspection starts again with current permissions. Before returning, the
+executor checks the grant and file list again and reads the clock after the
+directory walk. An expired grant or a review deadline reached during the
+last check prevents a result from being returned.
+
+[PostgreSQL tests](../../../../tests/test_v4_m2_store.py) counted the actual
+validation calls on the same invented graph before and after this change.
+
+| Source history rows | Stage validations before → after | Table verifications before → after |
+| ---: | ---: | ---: |
+| 526 | 80 → 17 | 209 → 47 |
+| 5,260 | 80 → 17 | 209 → 47 |
+
+At both sizes the 17 results reference 47 distinct tables. Their decisions,
+exact copies, output receipts, lineage hashes and release identifier match the
+build. [CLI tests](../../../../tests/test_v4_m2_acceptance.py) cover a mixed
+history, damaged copies and revoked permission. The counts measure repeated
+checks. Reading a larger table still costs more. Memory for checked handles
+grows with distinct copies and output descriptors, without retaining table
+rows. Each new copy still requires permission checks and a walk of its
+ancestors. Whole-run costs remain under [#49](https://github.com/jamiethompson/postcod.es/issues/49)
+and [#59](https://github.com/jamiethompson/postcod.es/issues/59).
+
 Evidence reference checks also run when the evidence collection is empty, so a
 populated D relation with dangling evidence IDs cannot be admitted. Canonical
 validation failures while reading committed relation content, including decoded
@@ -166,3 +201,19 @@ The stored numeric-set validator checks list shape and each positive signed
 `usrns=[[]]` now fails with exit 4, exactly one integrity incident and quarantined
 admission; no raw Python type error escapes. All eight store tests pass against
 disposable PostgreSQL (15.33 seconds at this checkpoint).
+
+## Permission deadlines during a write
+
+The database holds each current grant revision under a shared lock while the
+writer verifies its work. Time can still pass. Immediately before recording a
+materialization and after the last writer check, compare the locked grants with
+a fresh clock reading. Do the same after hashing coverage and again after
+linking the candidate to the run, inside the same transaction. Reaching
+`review_due` or `valid_until` rolls back the write, including the admission
+pointer or candidate link. A previously admitted result remains in place.
+
+Each check reads the clock once and checks each distinct grant once. It adds no
+directory walks, input parsing or database queries. Output identities for valid
+builds are unchanged. This closes the write deadline gap. The cost of checking
+the full file list on every operation remains open in
+[issue #49](https://github.com/jamiethompson/postcod.es/issues/49).

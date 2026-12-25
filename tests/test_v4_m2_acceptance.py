@@ -394,6 +394,41 @@ class PostgresAcceptanceTests(unittest.TestCase):
                                   self.rows(case, result["outputs"], relation)))
                 for relation in ("directory", "street")}
 
+    def retain_fixture_evidence(self, case, result, scenario):
+        """Keep comparable rows from these invented examples before the lab closes."""
+        evidence = os.environ.get("V4_EVIDENCE")
+        if not evidence:
+            return
+        import psycopg
+        from pipeline.v4 import materialization
+        from pipeline.v4.identity import ordered_relation_chunks
+
+        root = Path(evidence)
+        destination = root / "fixture-rows" / scenario
+        destination.mkdir(parents=True, exist_ok=True)
+        # Build and physical copy IDs can differ by platform. Retain them
+        # separately from the actual answers, source IDs and parent links.
+        receipts = root / "fixture-builds"
+        receipts.mkdir(exist_ok=True)
+        (receipts / f"{scenario}.json").write_text(json.dumps(result, sort_keys=True) + "\n")
+
+        outputs = dict(result["outputs"])
+        for stage, relation in (("E", "postcode_evidence"), ("R", "postcode_decision"), ("S", "spatial")):
+            outputs[relation] = self.node(result, stage)["outputs"][relation]
+        with psycopg.connect(case["dsn"]) as conn:
+            for relation, handle in outputs.items():
+                schema = materialization.bundle()["relations"][relation]
+                table = handle["table_schema"], handle["table_name"]
+                digest = hashlib.sha256()
+                with conn.cursor(name="fixture_rows") as cursor, (destination / f"{relation}.rows").open("wb") as stream:
+                    cursor.itersize = 512
+                    cursor.execute(materialization.ordered_select(relation, table))
+                    rows = materialization._validated_rows(relation, schema, cursor)
+                    for chunk in ordered_relation_chunks(schema, rows):
+                        stream.write(chunk)
+                        digest.update(chunk)
+                self.assertEqual(digest.hexdigest(), handle["semantic_sha256"], (scenario, relation))
+
     def assert_answers(self, case, result, *, streets=None, decisions=None, property_totals=None):
         streets = GOLDEN_STREETS if streets is None else streets
         decisions = GOLDEN_DECISIONS if decisions is None else decisions
@@ -545,6 +580,22 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(one_worker["nodes"]), 17)
         self.assert_answers(first, one_worker)
         self.assert_lineage(first, one_worker, first_lock)
+        self.retain_fixture_evidence(first, one_worker, "clean-1")
+        # Independently retain the previous full-array identity oracle on this
+        # small fixture, including the full descriptor and release claim.
+        import psycopg
+        from pipeline.v4.candidate import read_candidate
+        from pipeline.v4.capabilities import fixture_capabilities
+        from pipeline.v4.canonical import canonical_digest
+        from pipeline.v4.identity import identity_digest
+        lineage = sorted(self.rows(first, self.node(one_worker, "L")["outputs"], "lineage"),
+                         key=lambda row: row["record_id"])
+        expected_descriptor = fixture_capabilities(first_lock, coverage_evidence_digest=canonical_digest(lineage))
+        with psycopg.connect(first["dsn"]) as conn:
+            retained = read_candidate(conn, one_worker["release_id"])
+        self.assertEqual(retained["capability_descriptor"], expected_descriptor)
+        expected_claim = dict(retained["release_claim"], capability_digest=canonical_digest(expected_descriptor))
+        self.assertEqual(identity_digest(expected_claim), one_worker["release_id"])
         property_outputs = self.node(one_worker, "U")["outputs"]
         self.assertEqual(len(self.rows(first, property_outputs, "property_postcode")), 26)
         self.assertEqual(len(self.rows(first, property_outputs, "property_street")), 25)
@@ -553,6 +604,7 @@ class PostgresAcceptanceTests(unittest.TestCase):
         two_workers = self.build(second, second_path, workers=2)
         self.assert_answers(second, two_workers)
         self.assert_lineage(second, two_workers, second_lock)
+        self.retain_fixture_evidence(second, two_workers, "clean-2")
         self.assertEqual(self.answers(first, one_worker), self.answers(second, two_workers))
         self.assertEqual([(node["node_key"], node["semantic_sha256"], node["lineage_sha256"])
                           for node in one_worker["nodes"]],
@@ -567,6 +619,7 @@ class PostgresAcceptanceTests(unittest.TestCase):
                 self.assertEqual(repeated["release_id"], one_worker["release_id"])
                 self.assertEqual(self.answers(first, one_worker), self.answers(first, repeated))
                 self.assertTrue(all(node["decision"] == "verified_reuse" for node in repeated["nodes"] if node["stage"] != "P"))
+                self.retain_fixture_evidence(first, repeated, f"reuse-{workers}")
         self.assert_unpublished(first)
         self.assert_unpublished(second)
 
@@ -621,6 +674,7 @@ class PostgresAcceptanceTests(unittest.TestCase):
         streets = {**GOLDEN_STREETS, "LN11AB": [("Park Street", 102, 3, "1.0000")]}
         self.assert_answers(case, changed, streets=streets)
         self.assert_lineage(case, changed, changed_lock)
+        self.retain_fixture_evidence(case, changed, "changed-link")
         original_input = next(item["input_id"] for item in original_lock["inputs"] if item["envelope"]["product"] == "lids_11")
         changed_input = next(item["input_id"] for item in changed_lock["inputs"] if item["envelope"]["product"] == "lids_11")
         self.assertNotEqual(original_input, changed_input)
@@ -648,6 +702,7 @@ class PostgresAcceptanceTests(unittest.TestCase):
         reversed_path, _ = self.resolve(case, "reversed", refresh=True)
         reversed_result = self.build(case, reversed_path, workers=2)
         self.assert_answers(case, reversed_result)
+        self.retain_fixture_evidence(case, reversed_result, "reordered")
         self.assertEqual(self.answers(case, original), self.answers(case, reversed_result))
         self.assertNotEqual(self.node(original, "L")["lineage_sha256"], self.node(reversed_result, "L")["lineage_sha256"])
         self.assertNotEqual({row["input_id"] for row in self.rows(case, original["outputs"], "lineage")},
@@ -775,6 +830,39 @@ class PostgresAcceptanceTests(unittest.TestCase):
             self.assertEqual(inspected["release_id"], original["release_id"])
         self.assert_unpublished(case)
 
+    def test_inspection_checks_both_copies_when_only_inputs_were_rebuilt(self):
+        import psycopg
+        from psycopg import sql
+
+        case = self.fixture("mixed-input-copies")
+        path, _ = self.resolve(case, "original")
+        original = self.build(case, path)
+        # Replace the input tables but keep the downstream results. A warm
+        # build now references two physical copies of each logical input.
+        self.command(case, "ingest", "--lock", path, "--checkout", self.checkout, "--rebuild")
+        warm = self.build(case, path, workers=2)
+        old = next(node for node in original["nodes"] if node["stage"] == "I")
+        new = next(node for node in warm["nodes"] if node["role"] == old["role"])
+        self.assertEqual(new["node_key"], old["node_key"])
+        self.assertNotEqual(new["materialization_id"], old["materialization_id"])
+        self.assertEqual(self.node(warm, "L")["materialization_id"],
+                         self.node(original, "L")["materialization_id"])
+        args = ("inspect", "--lock", path, "--run-id", warm["run_id"])
+        inspected = self.command(case, *args)["result"]
+        reported = next(node for node in inspected["nodes"] if node["role"] == old["role"])
+        self.assertEqual(reported["materialization_id"], new["materialization_id"])
+
+        # Damage only the original ancestor. The valid replacement cannot
+        # stand in for the exact input consumed by the retained build.
+        source = old["outputs"]["source"]
+        table = sql.Identifier(source["table_schema"], source["table_name"])
+        with psycopg.connect(case["dsn"]) as conn:
+            conn.execute(sql.SQL("ALTER TABLE {} DISABLE TRIGGER USER").format(table))
+            conn.execute(sql.SQL("DELETE FROM {}").format(table))
+            conn.execute(sql.SQL("ALTER TABLE {} ENABLE TRIGGER USER").format(table))
+        refused = self.command(case, *args, expected_exit=4)
+        self.assertEqual(refused["error"]["code"], "cache_integrity_mismatch")
+
     def test_invalid_cached_source_json_is_quarantined_as_stored_content_damage(self):
         import psycopg
         from psycopg import sql
@@ -830,6 +918,8 @@ class PostgresAcceptanceTests(unittest.TestCase):
             grant["revision"] += "-revoked"
             grant["decision"] = "revoked"
         self.register_grants(case, revoked)
+        refused = self.command(case, "inspect", "--lock", path, "--run-id", original["run_id"], expected_exit=3)
+        self.assertEqual(refused["error"]["code"], "grant_revoked")
         failure = self.build(case, path, expected_exit=3)
         self.assertEqual(failure["error"]["code"], "grant_revoked")
         self.assert_answers(case, original)
@@ -861,8 +951,13 @@ class PostgresAcceptanceTests(unittest.TestCase):
         self.assertNotIn("CACHE_CORRUPTION_CANARY", json.dumps(failure))
         recovered = self.build(case, path, rebuild=True)
         self.assert_answers(case, recovered)
+        self.retain_fixture_evidence(case, recovered, "recovered")
         self.assertEqual(self.answers(case, recovered), original_answers)
         self.assertNotEqual(recovered["outputs"]["street"]["table_name"], handle["table_name"])
+        # A good replacement must never hide damage to the exact older copy.
+        refused = self.command(case, "inspect", "--lock", path, "--run-id", original["run_id"], expected_exit=4)
+        self.assertEqual(refused["error"]["code"], "cache_integrity_mismatch")
+        self.assertNotIn("CACHE_CORRUPTION_CANARY", json.dumps(refused))
         self.assertEqual(self.node(original, "L")["semantic_sha256"], self.node(recovered, "L")["semantic_sha256"])
         self.assertEqual(self.node(original, "L")["lineage_sha256"], self.node(recovered, "L")["lineage_sha256"])
         with psycopg.connect(case["dsn"]) as conn:

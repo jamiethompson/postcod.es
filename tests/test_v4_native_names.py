@@ -57,10 +57,17 @@ class NativeNamesTests(unittest.TestCase):
         expected = [value["name"] for value in evidence["members"]
                     if value["name"].startswith("Data/") and value["name"].endswith(".csv")]
         self.assertEqual(list(native_names.MEMBERS), expected)
+        self.assertEqual(native_names.MEMBER_SET, frozenset(expected))
         native_names.validate_members(expected[::-1])
         for bad in (expected[:-1], expected + [expected[0]], expected[:-1] + ["Data/ZZ00.csv"]):
             with self.subTest(size=len(bad)), self.assertRaises(V4Error):
                 native_names.validate_members(bad)
+
+    def test_non_text_tile_identities_are_rejected_as_unknown_members(self):
+        for member in (None, [], {'member': 'Data/HP40.csv'}):
+            with self.subTest(member=member), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([record()]), member=member))
+            self.assertEqual(caught.exception.code, 'source_roster_mismatch')
 
     def test_headerless_tiles_preserve_first_record_unicode_and_logical_multiline_positions(self):
         first = record(NAME1='Heol “Dŵr”,\nO’Brien', NAME1_LANG="cym", NAME2="Water Road", NAME2_LANG="eng")
@@ -71,8 +78,40 @@ class NativeNamesTests(unittest.TestCase):
                 self.assertEqual([item[0] for item in rows], [1, 2])
                 self.assertEqual(rows[0][1], first)
                 self.assertEqual(rows[0][2]["display_name"], first["NAME1"])
-                self.assertEqual(rows[0][2]["alternative_language"], "eng")
+                self.assertEqual(rows[0][2]["alternative_language"], "en")
                 self.assertEqual(rows, list(self.reader(tile_bytes([first, second], bom))))
+
+    def test_postcode_second_name_must_agree_before_territory_routing(self):
+        row = record(ID="AB12AA", NAME1="AB1 2AA", TYPE="other", LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")
+        for alternative in ("ab12aa", "AB1  2AA", "   "):
+            typed = list(self.reader(tile_bytes([row | {"NAME2": alternative}])))[0][2]
+            self.assertEqual(typed["postcode_norm"], "AB12AA")
+        for alternative in ("AB1 2AB", "BT1 2AA", "JE1 1AA"):
+            with self.subTest(alternative=alternative), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([row | {"NAME2": alternative}])))
+            self.assertNotIn(alternative, str(caught.exception))
+
+    def test_bt_primary_without_a_second_spelling_stays_redacted(self):
+        row = record(ID="AB12AA", NAME1="BT1 2AA", TYPE="other",
+                     LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")
+        for blank in ("", "   "):
+            self.assertEqual(list(self.reader(tile_bytes([row | {"NAME2": blank}]))),
+                             [(1, None, {"excluded": True})])
+        for second in ("AB1 2AA", "BT1 2AA", "JE1 1AA"):
+            with self.subTest(second=second), self.assertRaises(V4Error) as caught:
+                list(self.reader(tile_bytes([row | {"NAME2": second}])))
+            for text in (row["ID"], row["NAME1"], second):
+                self.assertNotIn(text, str(caught.exception))
+
+    def test_blank_names_and_orphan_language_tags(self):
+        for changes in ({"NAME1": "  "}, {"NAME2": "  ", "NAME2_LANG": "eng"}):
+            with self.subTest(changes=changes), self.assertRaises(V4Error):
+                list(self.reader(tile_bytes([record(**changes)])))
+        raw = record(NAME2="  ")
+        parsed = list(self.reader(tile_bytes([raw])))[0]
+        self.assertEqual(parsed[1], raw)
+        self.assertIsNone(parsed[2]["alternative_name"])
+        self.assertIsNone(parsed[2]["alternative_language"])
 
     def test_postcodes_remain_distinct_from_outward_districts(self):
         row = record(ID="AB12AA", NAME1="AB1 2AA", TYPE="other", LOCAL_TYPE="Postcode", POSTCODE_DISTRICT="")

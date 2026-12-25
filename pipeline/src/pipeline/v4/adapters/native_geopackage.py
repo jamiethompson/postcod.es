@@ -55,6 +55,12 @@ def expected_release(product):
     return {"publication_month": "2026-10"}
 
 
+def expected_member(product):
+    expected_release(product)
+    return (("osopenusrn_202612.gpkg", "openUSRN") if product == "os_open_usrn"
+            else ("Data/oproad_gb.gpkg", "road_link"))
+
+
 def _metadata(connection, product):
     """Compare consumed metadata with the captured package, without feature scans."""
     require(connection.execute("PRAGMA application_id").fetchone()[0] == 0x47504B47
@@ -215,9 +221,7 @@ def read_rows(path, *, product, member, layer, release, connection):
     """
     require(release == expected_release(product), "unsupported_source_release",
             "The GeoPackage release does not match the audited source.", "Select the reviewed product vintage.")
-    expected = (("osopenusrn_202612.gpkg", "openUSRN") if product == "os_open_usrn"
-                else ("Data/oproad_gb.gpkg", "road_link"))
-    require((member, layer) == expected, "source_roster_mismatch",
+    require((member, layer) == expected_member(product), "source_roster_mismatch",
             "The GeoPackage member or selected feature layer is unsupported.", "Select the audited street or road-link layer.")
     path = Path(path)
     require(path.is_file() and not path.is_symlink() and not any(Path(str(path) + suffix).exists()

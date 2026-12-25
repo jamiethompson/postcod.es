@@ -25,6 +25,10 @@ def normalized(value):
     if value is None or type(value) in (bool, int):
         return value
     if isinstance(value, str):
+        # ASCII is already NFC and cannot contain a surrogate. Native manifests
+        # repeat many ASCII identifiers; keep their validation in the C runtime.
+        if value.isascii():
+            return value
         require(not any(0xD800 <= ord(char) <= 0xDFFF for char in value), "invalid_json",
                 "Unpaired Unicode surrogates are forbidden.", "Use valid Unicode scalar values.")
         return unicodedata.normalize("NFC", value)

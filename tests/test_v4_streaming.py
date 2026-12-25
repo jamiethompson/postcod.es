@@ -185,10 +185,42 @@ class IntakeReceiptTests(unittest.TestCase):
         rows = [[key, 'invented', 'a'*64, 'https://example.invalid/terms', 'notice', []]
                 for key in ('e\u0301', 'z')]
         self.write_rows('notices', rows)
-        with patch.object(materialization, 'ordered_relation_chunks', side_effect=AssertionError('must sort free text')):
+        with patch.object(materialization, 'relation_bytes', side_effect=AssertionError('must stream free text')):
             actual = materialization.verify_relation(self.conn, 'notices', self.tables['notices'])
         self.assertEqual(actual['semantic_sha256'], hashlib.sha256(relation_bytes(relation_schema('notices'), rows)).hexdigest())
-        self.assertEqual(self.conn.named_cursors, [])
+        self.assertTrue(all(cursor.closed for cursor in self.conn.named_cursors))
+
+    def test_non_nfc_replay_spans_multiple_batches(self):
+        rows = [[key, 'invented', 'a'*64, 'https://example.invalid/terms', 'notice', []]
+                for key in ['e\u0301'] + [f'z{index:04d}' for index in range(1025)]]
+        self.write_rows('notices', rows)
+        actual = materialization.verify_relation(self.conn, 'notices', self.tables['notices'])
+        self.assertEqual(actual['semantic_sha256'], hashlib.sha256(relation_bytes(relation_schema('notices'), rows)).hexdigest())
+        self.assertTrue(all(cursor.closed for cursor in self.conn.named_cursors))
+        self.assertIsNone(self.conn.execute("SELECT to_regclass('pg_temp.v4_canonical_receipt')").fetchone()[0])
+
+    def test_coverage_array_digest_matches_at_one_and_ten_batches(self):
+        from pipeline.v4.candidate import coverage_digest
+        from pipeline.v4 import canonical as c
+        self.conn.execute('CREATE TEMP TABLE coverage (record_id text, value jsonb)')
+        for size in (513, 5130):
+            with self.subTest(size=size):
+                self.conn.execute('TRUNCATE coverage')
+                rows = [{'record_id': f'{index:08d}', 'value': {'notice': 'e\u0301'}} for index in range(size)]
+                with self.conn.cursor() as cursor:
+                    with cursor.copy('COPY coverage FROM STDIN') as copy:
+                        for row in reversed(rows):
+                            copy.write_row((row['record_id'], Jsonb(row['value'])))
+                self.assertEqual(coverage_digest(self.conn, ('pg_temp', 'coverage')), c.canonical_digest(rows))
+                self.assertEqual(self.conn.named_cursors[-1].itersize, 512)
+                self.assertTrue(self.conn.named_cursors[-1].closed)
+
+    def test_normalized_free_text_key_collisions_refuse_receipts(self):
+        rows = [[key, "invented", "a"*64, "https://example.invalid/terms", "notice", []]
+                for key in ("e\u0301", "é")]
+        self.write_rows("notices", rows)
+        with self.assertRaises(V4Error):
+            materialization.verify_relation(self.conn, "notices", self.tables["notices"])
 
 
 def measure_verification(size, baseline=False):
