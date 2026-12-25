@@ -4,19 +4,43 @@ Owner: Ada; independent review: Quinn; lead: Alex. Tracks [issue #37](https://gi
 
 ## One supported installation path
 
-[Linux proof preparation and current limitations](../linux-install-proof.md)
-tracks #62. The default remains macOS; manual `linux_proof=true` selects Linux
-for that run using the same job and acceptance suite.
+Use Ubuntu 24.04 x86-64 for the routine job. For changes to installation,
+dependencies, ordering, geometry or other platform-sensitive behaviour,
+repeat the [paired comparison](../linux-install-proof.md) on the same
+commit. Set `macos_proof=true` for the Apple Silicon job.
 
-`.github/workflows/v4-installed.yml` runs on pull requests, pushes to `main` and manual dispatch. It uses the existing [M1 installer](../m1/registry-cli.md) and `scripts/v4_registry/harness.py`. GitHub currently documents `macos-15` as an arm64 standard runner; its Python manifest publishes the exact selected versions. Actions are pinned to full commit SHAs, Python is **3.15.0**, Unicode is **17.0.0**, and the existing macOS arm64 wheel hash lock fixes every Python runtime/build/test dependency. Python **3.14.0** is a download-only pip bootstrap. No native-data downloads, repository secrets or existing database credentials are used.
+[V4 installed acceptance](../../../../.github/workflows/v4-installed.yml)
+runs on pull requests, pushes to `main` and manual dispatch. Both hosts use
+the same [installer](../../../../scripts/v4_registry/install.py) and
+[database harness](../../../../scripts/v4_registry/harness.py). All Actions
+are pinned to full commits. CPython 3.14.0 downloads the dependencies.
+Final CPython 3.15.0 with Unicode 17.0.0 runs the pipeline. The tests use
+invented files, an isolated database and no repository secrets.
 
-The installer checks the actual executing architecture. An official universal2 interpreter running as arm64 is valid; a macOS x86_64 process remains refused. The additional reviewed Linux x86-64
-lock requires glibc 2.17 or newer; CPython implementation, exact patch version
-and Unicode are checked explicitly before installation. It builds and installs the reviewed application wheel into a fresh isolated environment, retains the wheel and its SHA-256/size plus dependency-lock digest, then checks dependency closure, CLI help and packaged resources outside the checkout. Existing local installation commands still work; `--evidence-dir` adds optional receipts.
+The installer selects the wheel hashes for the executing architecture.
+An Apple universal interpreter running as arm64 is valid. Intel macOS
+is unsupported. Linux x86-64 requires glibc 2.17 or newer. Each job builds
+the application wheel, installs into a fresh environment and checks
+dependencies, CLI help and packaged resources outside the checkout.
+The install receipt records the wheel size and hash and the hash of the
+dependency lock.
 
-Homebrew installs PostgreSQL 18 and the geometry build dependencies. CI builds **PostGIS 3.6.2** from its upstream release archive, pinned to SHA-256 `d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4`. The current rolling Homebrew PostGIS formula has moved to 3.7, so it is deliberately not used. Build options omit raster, topology, protobuf/vector-tile, SFCGAL, Tiger geocoder, address-standardizer and gettext features which this pipeline does not use; this does not omit geometry validation or spatial matching. The extension is installed only in the disposable CI runner's PostgreSQL tools, never into the developer's machine by the CI driver.
+Ubuntu uses the PostgreSQL package repository for PostgreSQL 18 and
+system packages for the geometry build dependencies. The workflow checks
+the repository signing key against a pinned hash and records installed
+packages. macOS uses Homebrew and records its installed package inventory.
+Both build PostGIS 3.6.2 from the same source archive with SHA-256
+`d488089a64ee4060bce7dbba0291fcca358e7f7ac5230e2ee5b344e7485729c4`.
+The build includes the geometry functions used by the tests. It omits
+raster, topology, vector tiles, SFCGAL, Tiger geocoder, address standardizer
+and translation support.
 
-CI checks the supported PostgreSQL 18/PostGIS 3.6 families and captures the exact PostgreSQL/PostGIS/GEOS/PROJ fingerprint, native build logs/timing, Homebrew installed-package metadata, macOS runner image, Python and dependency versions. **The hosted macOS image and Homebrew native dependency closure are rolling, not byte-pinned.** This is a reproducible command, PostGIS source and Python dependency path, not a claim that every future host or candidate identity equals the M2 machine. Native environment changes remain explicit in the receipt and executable transform identities. Unsupported versions fail; they are never silently substituted.
+Host images and system packages can change. CI checks the PostgreSQL 18
+and PostGIS 3.6 families and records the actual engine, GEOS, PROJ, image
+and package versions. Build receipts include the engine fingerprint.
+Keep both receipts even when every logical row agrees.
+
+## Building PostGIS on macOS
 
 Homebrew PostgreSQL server headers require the keg-only gettext headers even when PostGIS loader translations are disabled. The configure command therefore supplies gettext's explicit include and library paths. The first actual native build exposed this missing path; the same failure was reproduced in an isolated local source build before correcting the workflow.
 

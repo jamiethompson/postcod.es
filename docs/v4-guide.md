@@ -50,13 +50,21 @@ national coverage, national performance or permission to use a supplier's data.
 The [M3 delivery issue](https://github.com/jamiethompson/postcod.es/issues/19)
 holds the current implementation status and review evidence.
 
-### Can I build it on a Mac and run it on Linux?
+### Can I develop on a Mac and test on Linux?
 
-The [first installation trial](spec/pipeline_v4/linux-install-proof.md)
-passed on both Apple Silicon and Ubuntu x86-64. Each ran the same 335 tests
-without a skip. That trial covered the code on the main branch with the
-installer changes. The newer native input and recovery work needs its own
-comparison. The Mac remains the default for routine acceptance.
+Yes, for the examples we have tested. You can develop on an Apple
+Silicon Mac. Routine GitHub checks run on Ubuntu so a mistake such as
+using the wrong capital letter in a filename is easier to catch. We keep
+a Mac job for changes that might behave differently on the two systems.
+
+| Tested on | What we checked |
+| --- | --- |
+| Ubuntu 24.04, x86-64 | A fresh installation on a case-sensitive disk without Homebrew |
+| Apple Silicon, macOS | Both a local installation and a fresh GitHub runner |
+
+The [same 465 tests](spec/pipeline_v4/linux-install-proof.md#combined-comparison-on-pr-71)
+passed on all three installations. They include restarting after the last
+of 819 files failed. We still need separate evidence for a national build.
 
 Two machines can give the same answer for the same reasons even if they
 use different database builds. We keep each machine’s build record, then
