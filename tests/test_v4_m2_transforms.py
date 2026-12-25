@@ -326,10 +326,33 @@ class PostgresTransformTests(unittest.TestCase):
         self.assertEqual((row['display_name'],row['usrns'],row['property_count']),('Park Street',[102],3))
 
     def test_spatial_boundary_and_low_quality_are_not_public_choices(self):
+        exact_line = 'LINESTRING(500150 359990,500150 360010)'
+        outside_line = 'LINESTRING(500150.0004 359990,500150.0004 360010)'
+
         def boundary(root):
-            path=root/'inputs/roads.csv';path.write_text(path.read_text().replace('500020','500150'))
+            import csv
+            path = root / 'inputs/roads.csv'
+            with path.open(newline='') as stream:
+                rows = list(csv.reader(stream))
+            exact = rows[1]
+            exact[-1] = exact_line
+            outside = [*exact]
+            outside[0] = 'just_outside'
+            outside[-1] = outside_line
+            with path.open('w', newline='') as stream:
+                csv.writer(stream).writerows([rows[0], exact, outside])
         data,_,_,_=self.run_fixture(boundary)
-        self.assertTrue(any(row['segment_id']=='s1' and str(row['distance_m'])=='150.000' for row in data['S']['spatial']))
+        # Rounded presentation cannot decide membership: both distances display
+        # as 150.000 m, but the unrounded PostGIS predicate admits only s1.
+        distances = self.conn.execute("""SELECT public.ST_Distance(
+            public.ST_SetSRID(public.ST_MakePoint(500000,360000),27700),
+            public.ST_GeomFromText(line,27700))::numeric(12,3)
+            FROM (VALUES (%s::text), (%s::text)) AS segments(line)
+        """, (exact_line, outside_line)).fetchall()
+        self.assertEqual([str(row[0]) for row in distances], ['150.000', '150.000'])
+        self.assertCountEqual([(row['segment_id'], str(row['distance_m']), row['included'])
+                               for row in data['S']['spatial']], [('s1', '150.000', True)])
+        self.assertFalse(any(row['postcode_norm']=='LN11AF' for row in data['R']['ranked']))
         self.assertFalse(any(row['postcode_norm']=='LN11AF' for row in data['L']['street']))
         def low_quality(root):
             path=root/'inputs/directory.csv';path.write_text(path.read_text().replace('500000,360000,1','500000,360000,6'))

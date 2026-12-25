@@ -1,10 +1,12 @@
 # Testing the installed pipeline on Linux
 
 [Issue #62](https://github.com/jamiethompson/postcod.es/issues/62) tracks the
-comparison. The normal PR job uses macOS on Apple Silicon. To test the same
-commit on Ubuntu 24.04 x86-64, select its branch in **V4 installed acceptance**
-and enable `linux_proof` for a manual run. Check that both verification reports
-record the same checkout. The jobs can run together without cancelling each other.
+comparison. The normal PR job uses macOS on Apple Silicon. For an exact pair,
+run **V4 installed acceptance** twice on the same unchanged branch. Leave
+`linux_proof` off for Apple Silicon and enable it for Ubuntu 24.04 x86-64.
+The jobs can run together. Confirm both checkout IDs in `verification.json`.
+The automatic PR check uses a temporary merge. If comparing that check with
+a branch run, keep both commit IDs and verify their Git trees separately.
 
 ## What stays the same
 
@@ -21,8 +23,10 @@ A different database build can give a different release identifier.
 
 ## What depends on the platform
 
-The [installer](../../../scripts/v4_registry/install.py) checks CPython 3.15.0
-and Unicode 17.0.0 before creating the environment. It selects one hash-locked
+The [installer](../../../scripts/v4_registry/install.py) and driver both
+require final CPython 3.15.0 and Unicode 17.0.0. A release candidate can
+have the same three version numbers, so they check the release level and
+serial too. The installer selects one hash-locked
 wheel list. Linux needs glibc 2.17 or later. Both locks use standard CPython
 wheels, so free-threaded builds are unsupported.
 
@@ -56,5 +60,5 @@ Keep macOS as the default until we check that combined revision.
 
 Installation and inventory run once per job. Ten times as many package files
 means ten times as many inventory reads. No new work runs per postcode.
-The 819-tile recovery test stays in the suite. This trial makes no claim about
-national throughput.
+The trial did not include the 819-tile recovery case. That case is required
+on the combined branch. Neither test establishes national throughput.
