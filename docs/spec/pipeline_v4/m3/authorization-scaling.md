@@ -139,3 +139,59 @@ validator keeps one expected description. No national data rows enter either.
 Every new probe still checks the complete definition and directory. Ten times
 as many probes over ten times as many files still entails a hundred times
 as many file visits. Full native execution remains gated.
+
+## Checking the input folder
+
+[`check_roster`](../../../../pipeline/src/pipeline/v4/manifest.py) compares the
+declared files with what the worker can see on disk. It resolves the data
+root once at the start of each walk. Each file still needs its own strict
+path resolution. The worker checks that the file stays inside the data root
+and uses one filesystem metadata result to check both the file type and the
+device and inode. Those two numbers identify a file even when it has two
+names. The shared header is checked once as a physical file.
+
+The previous recursive glob could silently pass over an unreadable directory.
+An invented extra file hidden there let a request pass the folder check.
+The walker now reports a listing error and refuses to accept an incomplete
+inventory. It also rejects nonregular entries such as named pipes without
+opening them. A directory link encountered during traversal still fails.
+The [regression tests](../../../../tests/test_v4_roster_paths.py) exercise
+these cases, including the redacted CLI error and a repeated walk after
+removing the header. Folder and file names are sorted within each directory
+to give a stable first error for a fixed set of faults.
+
+### Comparison with `baf093c`
+
+We used the [invented native Names request](../../../../tests/test_v4_native_names_intake.py)
+on Apple Silicon with CPython 3.15.0. For the smaller filesystem check we
+retained 100 tiles on disk and in the declarations. Both cases included
+seven other inputs and the shared header. Only the full roster is eligible
+for native Names intake. We counted path resolutions separately from the
+timed trials, then ran two warm-up pairs and ten pairs alternating which
+implementation went first.
+
+| Files | Root resolutions before → after | Strict member resolutions | Median walk before → after |
+| ---: | ---: | ---: | ---: |
+| 108 | 109 → 1 | 108 → 108 | 6.65 → 4.51 ms |
+| 827 | 828 → 1 | 827 → 827 | 49.53 → 33.48 ms |
+
+Both implementations gave the same refusals for a missing member, an extra
+file, a hard link, a link escaping the root, a directory in place of a file
+and a declaration outside the namespace. The calculation of input identities,
+hashes, grants, street choices and source history is unchanged. These times
+cover one warm filesystem walk. They exclude file hashing and database work.
+
+### Why the walk still repeats
+
+The grant lock protects a database record. It cannot stop a file appearing
+between two checks on the same connection. A previous successful listing or a
+top-level directory timestamp cannot establish that a nested folder still has
+the expected files. The new code retains no listing between checks.
+
+Each walk keeps path and file identity sets proportional to file count and
+sorts the names in each directory. It does no work per data row. Ten times
+as many files still means ten times as many member checks per walk. If it
+also means ten times as many independent checks, total member visits grow a
+hundredfold. Before reducing the number of walks, we need to demonstrate
+how each worker would detect a changed folder at every required check.
+[Issue #49](https://github.com/jamiethompson/postcod.es/issues/49) stays open.

@@ -264,7 +264,12 @@ lookup would let a later run pick up the same broken result.
 If one file is damaged, its partial import is discarded. Other independent
 files can still finish. But every worker needs the same agreed list of files.
 If a check of the whole folder finds an extra or missing file, the scheduler
-stops handing out work. Restore the original folder before trying again.
+stops handing out work. It also stops if a subfolder cannot be read.
+
+For example, imagine the importer finds every file on the list, plus a
+folder it cannot open. That folder could contain an extra copy of a file.
+The importer has to be able to check. Restore access and make sure the
+contents match the original list before trying again.
 
 The scheduler also stops when permission is withdrawn. The one or two jobs
 already in progress must still pass their final checks before saving anything.

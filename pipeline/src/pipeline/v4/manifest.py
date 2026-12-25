@@ -4,8 +4,10 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 from importlib.resources import files
+import os
 from pathlib import Path
 import re
+import stat
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -328,15 +330,21 @@ def default_config():
 
 
 def safe_path(root, relative):
+    path, _ = _resolve_file(root.resolve(), relative)
+    return path
+
+
+def _resolve_file(resolved_root, relative):
+    """Resolve the member strictly and use one stat for file type and identity."""
     c.relative_member(relative)
-    root = root.resolve()
     try:
-        path = (root / relative).resolve(strict=True)
+        path = (resolved_root / relative).resolve(strict=True)
+        require(path.is_relative_to(resolved_root), "unsafe_path", "A local member escapes the declared root.", "Remove traversal or escaping symlinks.")
+        metadata = path.stat()
     except (OSError, RuntimeError):
         raise V4Error("required_part_missing", "A declared local member is unavailable.", "Restore the exact pinned member under the data root.") from None
-    require(path.is_relative_to(root), "unsafe_path", "A local member escapes the declared root.", "Remove traversal or escaping symlinks.")
-    require(path.is_file(), "required_part_missing", "A declared member is not a regular file.", "Restore the exact pinned member.")
-    return path
+    require(stat.S_ISREG(metadata.st_mode), "required_part_missing", "A declared member is not a regular file.", "Restore the exact pinned member.")
+    return path, metadata
 
 
 def read_document(path):
@@ -564,18 +572,29 @@ def check_roster(root, namespace, inputs):
     directory = (root / namespace).resolve()
     require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
     require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
+
+    # A partial listing could hide an undeclared file. Refuse it even if
+    # every expected file has already been found.
+    def unreadable_directory(_error):
+        raise V4Error("required_part_missing", "The complete input directory cannot be read.",
+                      "Restore access to every folder in the pinned roster.") from None
+
     actual = set()
     physical = set()
-    for path in (root / namespace).rglob("*"):
-        if path.is_symlink() and path.is_dir():
+    for folder, directories, filenames in os.walk(root / namespace, onerror=unreadable_directory):
+        folder = Path(folder)
+        # Stable order makes the first reported error reproducible.
+        directories.sort()
+        filenames.sort()
+        if any((folder / name).is_symlink() for name in directories):
             raise V4Error("unsafe_path", "Directory symlinks are forbidden in the source roster.", "Use explicit native member paths.")
-        if path.is_file() or path.is_symlink():
-            relative = path.relative_to(root).as_posix()
-            safe = safe_path(root, relative)
-            stat = safe.stat()
-            identity = (stat.st_dev, stat.st_ino)
+        for name in filenames:
+            relative = (folder / name).relative_to(root).as_posix()
+            _, metadata = _resolve_file(root, relative)
+            identity = (metadata.st_dev, metadata.st_ino)
             require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
-            physical.add(identity); actual.add(relative)
+            physical.add(identity)
+            actual.add(relative)
     require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
     require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
 
