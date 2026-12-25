@@ -6,8 +6,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      linux_proof:
-        description: Select Linux instead of macOS for this manual run
+      macos_proof:
+        description: Run the Apple Silicon comparison on macOS
         type: boolean
         default: false
 
@@ -15,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: v4-installed-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.linux_proof && 'linux' || 'macos' }}
+  group: v4-installed-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.macos_proof && 'macos' || 'linux' }}
   cancel-in-progress: true
 
 jobs:
   installed-postgres:
-    runs-on: ${{ inputs.linux_proof && 'ubuntu-24.04' || 'macos-15' }}
+    runs-on: ${{ inputs.macos_proof && 'macos-15' || 'ubuntu-24.04' }}
     # Complete 819-tile cold/recovery acceptance exceeds the earlier fixture
     # budget on slower hosted runners; retain every check.
     timeout-minutes: 90
@@ -43,13 +43,13 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.0'
-          architecture: ${{ inputs.linux_proof && 'x64' || 'arm64' }}
+          architecture: ${{ inputs.macos_proof && 'arm64' || 'x64' }}
       - name: Select pinned V4 runtime
         id: runtime
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.0'
-          architecture: ${{ inputs.linux_proof && 'x64' || 'arm64' }}
+          architecture: ${{ inputs.macos_proof && 'arm64' || 'x64' }}
       - name: Install PostgreSQL tools and PostGIS build dependencies
         if: runner.os == 'macOS'
         shell: bash
