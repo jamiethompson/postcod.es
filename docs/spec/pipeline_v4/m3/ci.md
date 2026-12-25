@@ -47,6 +47,12 @@ The 14-day run artifact contains the built application wheel, install/dependency
 
 ## Compare the same fixtures across platforms
 
+Use a new evidence directory for each installation. The acceptance driver
+creates its own `fixture-rows` and `fixture-builds` folders and refuses
+existing copies. Its [regression tests](../../../../tests/test_v4_ci.py)
+also check that a module skipped during test collection fails the job even
+when another test passes.
+
 Use the Mac and Linux artifacts for the same checkout. Confirm that both
 `verification.json` files identify that commit and report successful runs
 with zero skips. Keep both files, including the installed inventory, engine
@@ -58,7 +64,16 @@ driver. No extra build is needed. For each example, `fixture-rows` contains
 eight ordered streams covering directory entries, streets, postcode evidence,
 decisions, spatial checks, source history, capabilities and notices. Each
 stream starts with the schema fingerprint. Subsequent lines are canonical
-rows. Their combined bytes must match the build receipt before the test passes.
+rows. The exporter checks the row count and hash of the complete stream
+against the build receipt before the test passes. The driver separately
+checks for exactly 56 stream files and seven matching receipt filenames.
+This catches an export missing on both systems even when a directory
+comparison shows no differences.
+
+The [spatial boundary test](../../../../tests/test_v4_m2_transforms.py)
+also runs on each platform. The two segments are 150 m and 150.0004 m
+from the postcode point. Only the first is in range, despite their identical
+rounded distances. Neither contributes a public street vote.
 
 After unpacking the two artifacts into `mac` and `linux`, compare the files.
 

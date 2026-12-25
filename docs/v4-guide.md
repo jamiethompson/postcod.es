@@ -62,6 +62,9 @@ Two machines can give the same answer for the same reasons even if they
 use different database builds. We keep each machine’s build record, then
 compare the actual streets in order, their shares, why each answer was
 offered or withheld, and every link back to the source.
+We also check that both machines produced all 56 expected files from seven
+examples. If they both missed the same example, comparing only the files
+that happened to exist would miss the problem.
 
 ## Follow one postcode through the build
 
@@ -212,6 +215,12 @@ than the residential street 80 metres away that actually serves the properties.
 We keep these distances for private checks. They cannot add a street to the
 public answer. Before a large run we still need to decide how useful this
 check is and how to avoid comparing every point with every road.
+
+We decide which roads are in range before rounding the distance for
+display. In the [boundary test](../tests/test_v4_m2_transforms.py), one
+road is exactly 150 metres away. A second is just 0.4 millimetres farther
+away. Both display as 150.000 metres. Only the first passes the distance
+check, and neither earns a vote.
 
 ## How we explain and reproduce an answer
 
