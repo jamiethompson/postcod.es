@@ -1,7 +1,7 @@
 """One PostgreSQL execution path with bounded independent stage workers."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from copy import deepcopy
 import threading
 import time
@@ -110,10 +110,26 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
 
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
+            active = set()
             for node in nodes:
-                dependencies={item['role']:futures[item['role']] for item in node['envelope']['dependencies'] if item['kind']=='node'}
-                futures[node['role']]=pool.submit(execute,node,dependencies)
-            results=[futures[node['role']].result() for node in nodes]
+                # Keep only one outstanding job per worker. A rights or target
+                # refusal (CLI exit 3) invalidates the run. A damaged file can
+                # still leave independent work worth completing for a resume.
+                if len(active) == workers:
+                    completed, active = wait(active, return_when=FIRST_COMPLETED)
+                    errors = (job.exception() for job in completed)
+                    if any(isinstance(error, V4Error) and error.exit_code == 3 for error in errors):
+                        break
+                dependencies = {
+                    item["role"]: futures[item["role"]]
+                    for item in node["envelope"]["dependencies"] if item["kind"] == "node"
+                }
+                job = pool.submit(execute, node, dependencies)
+                futures[node["role"]] = job
+                active.add(job)
+            # Keep the original exception and plan order. Leaving the pool
+            # waits for active transactions to commit or release their leases.
+            results = [job.result() for job in futures.values()]
         candidate={}
         if through=='L':
             from .candidate import candidate_identity
