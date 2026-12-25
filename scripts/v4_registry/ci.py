@@ -81,6 +81,7 @@ def main():
                V4_EVIDENCE=str(evidence))
     receipt = {'schema':'v4.ci/1', 'status':'running',
         'checkout':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+        'checkout_tree':subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=root,text=True).strip(),
         'python':platform.python_version(), 'unicode':unicodedata.unidata_version,
         'platform':platform.platform(), 'machine':platform.machine(),
         'runner_image':{key:os.environ.get(key) for key in ('ImageOS','ImageVersion','RUNNER_ARCH')},

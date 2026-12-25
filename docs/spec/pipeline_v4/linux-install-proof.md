@@ -39,7 +39,20 @@ All ten Linux wheels passed a download with hash verification. Only the
 `psycopg-binary` wheel differs from the Mac set. The local
 [CI tests](../../../tests/test_v4_ci.py) passed three tests and 17 subtests
 covering platform selection, inventory and rejection of incomplete test runs.
-Hosted Linux execution and comparison of actual answers are still pending.
+
+## Hosted installation trial on #64
+
+The [Ubuntu x86-64 job](https://github.com/jamiethompson/postcod.es/actions/runs/51690283743)
+checked out `1244386`. The [macOS arm64 job](https://github.com/jamiethompson/postcod.es/actions/runs/51690262139)
+checked out GitHub's temporary merge `b10fb52`. Both point to the same Git
+tree `625ddf41ab0fb846464bc4bc7ae389494b052308`. Each verified 77 installed
+files and passed 335 tests and 1,178 subtests with zero failures or skips.
+The test suite took 684.36 seconds on Linux and 614.44 seconds on macOS.
+Each ran once on a separate runner. This is installation evidence only.
+
+The trial predates the combined native input changes and the
+[ordered fixture comparison](m3/ci.md#compare-the-same-fixtures-across-platforms).
+Keep macOS as the default until we check that combined revision.
 
 Installation and inventory run once per job. Ten times as many package files
 means ten times as many inventory reads. No new work runs per postcode.

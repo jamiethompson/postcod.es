@@ -52,10 +52,11 @@ holds the current implementation status and review evidence.
 
 ### Can I build it on a Mac and run it on Linux?
 
-The installed suite has passed on Apple Silicon. We are testing Ubuntu on
-64-bit Intel or AMD machines with the same code and invented inputs. Until
-the [paired checks](spec/pipeline_v4/linux-install-proof.md) pass on the
-combined revision, keep using the Mac for routine acceptance.
+The [first installation trial](spec/pipeline_v4/linux-install-proof.md)
+passed on both Apple Silicon and Ubuntu x86-64. Each ran the same 335 tests
+without a skip. That trial covered the code on the main branch with the
+installer changes. The newer native input and recovery work needs its own
+comparison. The Mac remains the default for routine acceptance.
 
 Two machines can give the same answer for the same reasons even if they
 use different database builds. We keep each machine’s build record, then
