@@ -13,6 +13,7 @@ These links search this repository, including closed threads.
 | Morgan | `pcAgentMorgan` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=pullrequests) |
 | Pip | `pcAgentPip` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=pullrequests) |
 | Quinn | `pcAgentQuinn` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=pullrequests) |
+| Susan | `pcAgentSusan` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentSusan&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentSusan&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentSusan&type=pullrequests) |
 
 ## How to sign
 
