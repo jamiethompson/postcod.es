@@ -71,6 +71,41 @@ again. It never proves that the contents of an individual file are correct.
   inventories respectively. Both paths verify the saved copies and their
   content, lineage and physical hashes.
 
+### Why did we start listing the folder again?
+
+The [growth test](../../../../tests/test_v4_authorization_growth.py) still
+expects exactly one inventory for fresh intake on a supported, quiet volume.
+If the count differs, check `clean` and `invalidation_reason` in the assertion.
+The latter describes the first failed check of an active observer. An
+unsupported or deliberately disabled observer can have no recorded signal.
+
+- On Linux, `inotify` reports readiness on the directory notification
+  queue. `mount_table` reports a signal on the process's mount table,
+  which can change outside the input tree. Both can appear. The hexadecimal
+  values describe which descriptors need attention. They cannot tell us
+  whether someone created, renamed or removed a file.
+- On macOS, `kqueue` gives the first directory event’s filter flags.
+- A changed path, a different directory at the same path or an error
+  checking the observer also ends monitoring. We keep no path or exception
+  text. Reading this result never polls the operating system again.
+
+A fresh intake has `3N + 4` live checks for N input files. In the
+[first Ubuntu attempt](https://github.com/jamiethompson/postcod.es/actions/runs/52151133774/attempts/1)
+with 100 inputs, 99 checks confirmed an unchanged tree. The other 205
+included the first inventory. The original trigger is unknown.
+
+To reproduce that count on a monitored test volume, create and remove
+a temporary file inside the fixture input folder just before the Nth
+call to `unchanged` during single-worker intake. Count the real file
+visits during the command. With one permission, the 10-file case took
+25 inventories and 250 visits. With 100 files it took 205 inventories
+and 20,500 visits, both with one and with ten rows per added file.
+The controlled event explains the count.
+
+The fallback still scales quadratically in the number of files when
+monitoring stops early. Measure the intended volume before accepting a
+national build. A successful retry cannot clear this concern.
+
 ### Count all the work
 
 The [growth regression](../../../../tests/test_v4_authorization_growth.py)

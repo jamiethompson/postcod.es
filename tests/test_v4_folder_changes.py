@@ -28,6 +28,11 @@ def test_known_supported_environment_activates_and_detects_immediate_nested_chan
                 assert watch.unchanged() is True
             (root / inputs[0]['acquisition']['path']).with_name('undeclared.csv').write_bytes(b'extra')
             assert watch.unchanged() is False
+            if hosted_linux or sys.platform == 'darwin':
+                signal = 'inotify=' if hosted_linux else 'kqueue='
+                assert signal in watch.invalidation_reason
+                assert watch.unchanged() is False
+                assert signal in watch.invalidation_reason
 
 
 def test_mutation_after_enrollment_before_listing_cannot_leave_observation_clean(tmp_path):
@@ -81,6 +86,44 @@ def test_watch_add_failure_disables_observer_and_closes_acquired_resources(tmp_p
             for descriptor in descriptors:
                 with pytest.raises(OSError):
                     os.fstat(descriptor)
+
+
+@pytest.mark.parametrize('ready, expected', [
+    ([], None),
+    ([(18, 1)], 'inotify=0x1'),
+    ([(19, 10)], 'mount_table=0xa'),
+    ([(19, 10), (18, 1)], 'inotify=0x1 mount_table=0xa'),
+    ([(18, 32)], 'inotify=0x20'),
+])
+def test_linux_keeps_the_original_poll_signals_without_polling_again(ready, expected):
+    from pipeline.v4.folder_changes import _LinuxEvents
+
+    class Poll:
+        calls = 0
+
+        def poll(self, timeout):
+            assert timeout == 0
+            self.calls += 1
+            return ready
+
+    # Exercise both descriptor types even when running on macOS.
+    events = object.__new__(_LinuxEvents)
+    events._fd = 18
+    events._poll = Poll()
+    assert events.change_reason() == expected
+    assert events._poll.calls == 1
+
+
+def test_first_observer_error_survives_fallback_without_disclosing_the_path(tmp_path):
+    with FolderChanges() as watch:
+        watch._directory = tmp_path
+        watch._identity = tmp_path.stat()
+        with patch.object(Path, 'resolve', side_effect=OSError(errno.EIO, 'private path')) as resolve:
+            assert not watch.unchanged()
+            assert not watch.unchanged()
+            resolve.assert_called_once()
+        assert not watch.active
+    assert watch.invalidation_reason == f'OSError errno={errno.EIO}'
 
 
 def test_empty_watch_cannot_claim_a_verified_folder():
@@ -148,7 +191,8 @@ def test_structural_change_immediately_invalidates_folder_observation(tmp_path, 
     header = root / inputs[0]['acquisition']['header_path']
     with FolderChanges() as watch:
         manifest.check_roster(root, 'inputs', inputs, watch=watch)
-        record_testsuite_property(f'folder_changes_enabled_before_{mutation}', watch.unchanged())
+        monitored = watch.unchanged()
+        record_testsuite_property(f'folder_changes_enabled_before_{mutation}', monitored)
         if mutation == 'new_nested_file':
             (member.parent / 'undeclared.csv').write_bytes(b'extra')
         elif mutation == 'removed_shared_header':
@@ -182,6 +226,8 @@ def test_structural_change_immediately_invalidates_folder_observation(tmp_path, 
             original_mode = directory.stat().st_mode & 0o777
             directory.chmod(original_mode ^ 0o020)
         assert watch.unchanged() is False
+        if monitored and mutation in ('replace_root', 'replace_parent'):
+            assert watch.invalidation_reason == 'directory identity changed'
 
 
 def test_local_file_symlink_uses_full_walk_fallback(tmp_path):

@@ -86,11 +86,15 @@ class AuthorizationGrowthTests(unittest.TestCase):
             return forward
 
         unchanged = FolderChanges.unchanged
+        invalidation_reason = None
 
         def observe(watch):
+            nonlocal invalidation_reason
             clean = unchanged(watch)
             with guard:
                 counts['clean'] += int(clean)
+                if not clean:
+                    invalidation_reason = watch.invalidation_reason
             return clean
 
         with ExitStack() as patches:
@@ -112,7 +116,8 @@ class AuthorizationGrowthTests(unittest.TestCase):
         # Each operation must either prove the tree is unchanged or list it.
         self.assertEqual(counts['check_roster'] + counts['clean'], live_checks, dict(counts))
         if expected_walks is not None:
-            self.assertEqual(counts['check_roster'], expected_walks, dict(counts))
+            self.assertEqual(counts['check_roster'], expected_walks,
+                             dict(counts, invalidation_reason=invalidation_reason))
         print('authorization growth:', input_count, dict(counts), flush=True)
         return result
 

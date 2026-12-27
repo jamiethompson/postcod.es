@@ -253,7 +253,7 @@ class RunAuthorityTests(unittest.TestCase):
 
         def lose_backend(_store, _lock):
             for backend in (folder_changes._MacEvents, folder_changes._LinuxEvents):
-                resources.enter_context(patch.object(backend, 'changed', side_effect=OSError('lost observer')))
+                resources.enter_context(patch.object(backend, 'change_reason', side_effect=OSError('lost observer')))
             (fixture[3].parent / 'inputs' / 'undeclared.csv').write_bytes(b'undeclared')
 
             def record_listing(*args, **kwargs):
