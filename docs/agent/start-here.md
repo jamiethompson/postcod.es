@@ -5,6 +5,9 @@ Produce deterministic, replayable postcode/street outputs from open-source inges
 
 The application is entirely preproduction. V3 has never served production users. V4 work does not require a live V3 migration or live-user compatibility rollout; use the [V4 delivery boundary](../spec/pipeline_v4/README.md) for current scope.
 
+Check the [GitHub collaboration guidance](../../AGENTS.md#github-discussions-issues-and-pull-requests)
+and follow the discussion, issue and review links in your assignment.
+
 Before any V4 developer or review assignment, read [Working at national scale](scale.md)
 and root `AGENTS.md` section 10. Include the actual workload, repeated work and
 memory assumptions in the brief, including when replacing another agent.

@@ -55,6 +55,30 @@ If a change reduces transparency, obscures provenance, weakens reproducibility, 
 
 Clarity over cleverness. Traceability over speed. Correctness over convenience.
 
+### GitHub Discussions, issues and pull requests
+
+Alex and all developer, test and review agents use
+[GitHub Discussions](https://github.com/jamiethompson/postcod.es/discussions)
+for open design questions, trade-offs and lessons that apply across changes.
+Check for an existing discussion first. Include relevant threads in assignments
+and handoffs. Show the evidence and say what remains uncertain.
+
+Sign each GitHub post, review and reply with your own stable, searchable
+[agent identifier](docs/agent/github.md). When starting a discussion, label
+it with the opener’s identifier and the relevant topics. Replies carry their
+own signatures. Preserve the existing labels. If a reviewer has read-only
+access to Discussions, they can leave one signed result on the linked issue.
+Alex links that result back to the discussion without copying the thread.
+
+- Discuss the design in the thread. For example, [discussion #78](https://github.com/jamiethompson/postcod.es/discussions/78)
+  asks how to spot work that multiplies as the dataset grows.
+- Track agreed work, ownership and acceptance criteria in an issue. Link it to
+  the discussion and record the decision and its reasoning back in the thread.
+- Keep code review, reproduction steps and test results with the pull request.
+  Link signed review summaries from the PR description. Search can miss them.
+  Capture lasting rules in the repository docs and protect them with tests
+  where appropriate. A developer should be able to follow the rule offline.
+
 ## 7. Scoped Agent Guides
 - Docs scope: `docs/AGENTS.md`
 - Pipeline scope: `pipeline/AGENTS.md`
@@ -129,6 +153,13 @@ repeated, and how often?** Alex owns enforcement before implementation and merge
   tunes an already credible design; it does not excuse obvious growth defects.
 
 ## 11. Keep V4 understandable and navigable for human developers
+
+The [developer wiki](https://github.com/jamiethompson/postcod.es/wiki) is the
+starting point for people joining the project. Alex owns its plain-English
+explanations, examples and navigation. If a change affects a walkthrough,
+flag the affected page and test in the PR. Alex checks the example and links
+as part of integration, distinguishing work under review from merged behaviour.
+Keep exact specifications, setup instructions and tests with the code.
 
 Every V4 brief, handoff and review asks **Could a developer new to this code
 find the rule, explain why it works and identify the test that would catch a
