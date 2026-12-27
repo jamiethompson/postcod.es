@@ -328,6 +328,14 @@ the database undoes that write. The previous result stays on file and still
 needs current permission before anyone can reuse it. Checking the time again
 doesn’t require another walk through the folder.
 
+Now imagine a second permission starts at 10:00. We can use both from
+10:00 until just before noon. The importer works out that overlap once
+for the command, then checks the current time against it at every write.
+At noon it goes back to the individual permissions to explain which one
+stopped the work. It still asks the database whether anyone changed or
+withdrew a permission. That last step gets more expensive as the number
+of separate permissions grows.
+
 ## Why a small build can hide a big problem
 
 The 819-tile example tests recovery across many files. A file containing

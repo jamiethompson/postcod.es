@@ -152,9 +152,9 @@ For eight invented inputs, counting entries to `PostgresStore.connect` and
 distinct PostgreSQL backend process IDs across `run_lock` through intake
 gave 28 connections on a clean one-worker run before and after. An all-hit
 retry went from 20 to 12 with either one or two workers. Each hit saves one
-connection. The final clock check visits grants once per successful entry.
-It does not scan input rows or repeat the directory walk. The existing
-whole-roster check per probe still scales poorly as file count grows.
+connection. The final clock check uses the validated time interval described
+[below](#permission-deadlines-during-a-write). It does not scan input rows
+or repeat the directory walk.
 
 ### Damage and recovery
 
@@ -290,7 +290,11 @@ linking the candidate to the run, inside the same transaction. Reaching
 `review_due` or `valid_until` rolls back the write, including the admission
 pointer or candidate link. A previously admitted result remains in place.
 
-Each check reads the clock once and checks each distinct grant once. It adds no
-directory walks, input parsing or database queries. Output identities for valid
-builds are unchanged. This closes the write deadline gap. The cost of the fallback on unmonitored folders remains open in
+Each check reads the clock once. For the exact read-only declarations of
+this invocation, use the [shared time interval](../m3/authorization-scaling.md#when-several-permissions-apply).
+An out-of-range reading requires the original checks in declaration order
+at that same instant. Standalone calls with mutable declarations still check
+every grant. Candidate creation also retains one complete check after hashing
+coverage. These clock checks add no inventory scans or database queries.
+The folder fallback and the number of live permission rows remain open in
 [issue #49](https://github.com/jamiethompson/postcod.es/issues/49).

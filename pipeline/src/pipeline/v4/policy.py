@@ -115,9 +115,29 @@ def rights_slice(grant, role, fields, scope, purposes, *, grant_digest=None):
             "purposes": {purpose: grant["purposes"][purpose] for purpose in sorted(purposes)}}
 
 
+class GrantWindow:
+    """The common time interval of one run's validated, read-only grants."""
+
+    def __init__(self, grants):
+        self._grants = grants
+        self._start = max(c.instant(grant["valid_from"]) for grant in grants)
+        self._end = min(c.instant(grant[field]) for grant in grants
+                        for field in ("valid_until", "review_due") if grant[field] is not None)
+
+    def check(self):
+        now = operation_time()
+        if not self._start <= now < self._end:
+            # Different grants may fail together. Preserve the original first
+            # refusal, including its code, at this exact clock reading.
+            _check_grant_times_at(self._grants, now)
+
+
 def check_grant_times(grants):
-    """Use one fresh clock reading for the already locked grant set."""
-    now = operation_time()
+    """Standalone callers can supply mutable grants. Always read them again."""
+    _check_grant_times_at(grants, operation_time())
+
+
+def _check_grant_times_at(grants, now):
     for grant in grants:
         _check_grant_time(grant, now)
 

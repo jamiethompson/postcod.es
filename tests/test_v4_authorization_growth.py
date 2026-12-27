@@ -31,7 +31,7 @@ class AuthorizationGrowthTests(unittest.TestCase):
         cls.addClassCleanup(cls.resources.close)
         cls.lab = cls.resources.enter_context(harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN'])))
 
-    def fixture(self, input_count, rows_per_added_file):
+    def fixture(self, input_count, rows_per_added_file, grant_count):
         temp = tempfile.TemporaryDirectory(prefix='authorization-growth-')
         self.addCleanup(temp.cleanup)
         root = Path(temp.name).resolve()
@@ -52,7 +52,14 @@ class AuthorizationGrowthTests(unittest.TestCase):
             (root / item['acquisition']['path']).write_bytes(lines[0] + lines[1] * rows_per_added_file)
             request['inputs'].append(item)
         request['inputs'].sort(key=lambda item: item['role'])
-        request['grants'][0]['roles'] = [item['role'] for item in request['inputs']]
+        template = request['grants'][0]
+        grants = [dict(deepcopy(template), id=f'grant_{index:04d}', roles=[])
+                  for index in range(grant_count)]
+        for index, item in enumerate(request['inputs']):
+            grant = grants[index % grant_count]
+            item['grant_id'] = grant['id']
+            grant['roles'].append(item['role'])
+        request['grants'] = grants
         request_path = root / 'request.json'
         request_path.write_text(json.dumps(request))
         lock = service.resolve_lock(request_path, environment='lab', root=root)
@@ -62,7 +69,7 @@ class AuthorizationGrowthTests(unittest.TestCase):
             register_grants(conn, lock)
         return dsn, target, path, lock
 
-    def measure(self, invoke, input_count, live_checks, expected_walks):
+    def measure(self, invoke, input_count, live_checks, expected_walks, expected_clock_reads):
         # Forward immediately: no mocks retaining national-sized argument lists.
         counts = Counter()
         guard = threading.Lock()
@@ -85,12 +92,17 @@ class AuthorizationGrowthTests(unittest.TestCase):
         with ExitStack() as patches:
             patches.enter_context(patch.object(FolderChanges, 'unchanged', observe))
             for module, name in ((manifest, 'validate_input'), (policy, '_evaluate'),
+                                 (policy, '_check_grant_time'), (policy, 'operation_time'),
                                  (manifest, 'check_roster'), (registry, 'current_grants'),
                                  (registry, 'locked_grant_versions')):
                 patches.enter_context(patch.object(module, name, counted(name, getattr(module, name))))
             result = invoke()
         self.assertEqual(counts['validate_input'], input_count, dict(counts))
         self.assertEqual(counts['_evaluate'], 2 * input_count, dict(counts))
+        # The two full policy evaluations still check each input. All later
+        # checkpoints read the clock again without re-evaluating each grant.
+        self.assertEqual(counts['_check_grant_time'], 2 * input_count, dict(counts))
+        self.assertEqual(counts['operation_time'], expected_clock_reads, dict(counts))
         self.assertEqual(counts['current_grants'], 1, dict(counts))
         self.assertEqual(counts['locked_grant_versions'], live_checks, dict(counts))
         # Each operation must either prove the tree is unchanged or list it.
@@ -108,19 +120,22 @@ class AuthorizationGrowthTests(unittest.TestCase):
                 for node in result['nodes'] if node['stage'] == 'I'}
 
     def test_setup_reuse_and_inspection_validate_each_input_once(self):
-        # Tenfold file growth; added files also cover one and ten rows. This
-        # checks operation counts, not national throughput or memory acceptance.
-        for input_count, rows_per_added_file in ((10, 1), (100, 10)):
-            with self.subTest(inputs=input_count, rows_per_added_file=rows_per_added_file):
-                dsn, target, path, lock = self.fixture(input_count, rows_per_added_file)
+        # Hold files and rows fixed while varying the number of grants.
+        for input_count, rows, grant_count in ((10, 1, 1), (10, 1, 10), (100, 10, 1), (100, 10, 100)):
+            with self.subTest(inputs=input_count, rows_per_added_file=rows, grants=grant_count):
+                dsn, target, path, lock = self.fixture(input_count, rows, grant_count)
 
                 def ingest(workers):
                     return run_lock(dsn, target, path, checkout='a' * 40, through='I', workers=workers)
 
-                cold = self.measure(lambda: ingest(1), input_count, 3 * input_count + 4, 1)
-                reused = self.measure(lambda: ingest(2), input_count, input_count + 4, 1)
+                # Each live authorization checks twice except initial setup.
+                # A completed job checks three more times. A reused job checks
+                # once after recording its use. The policy job always runs.
+                n = input_count
+                cold = self.measure(lambda: ingest(1), n, 3 * n + 4, 1, 11 * n + 10)
+                reused = self.measure(lambda: ingest(2), n, n + 4, 1, 5 * n + 10)
                 inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
-                                         input_count, input_count + 3, 2)
+                                         n, n + 3, 2, 4 * n + 6)
                 original = self.intake_receipts(cold)
                 self.assertCountEqual(original, ['I:' + item['role'] for item in lock['inputs']])
                 self.assertEqual(original, self.intake_receipts(reused))

@@ -97,6 +97,7 @@ combines street identifiers. Lookup carries that display through unchanged.
 
 The [Names authorization measurements](../spec/pipeline_v4/m3/authorization-scaling.md#what-repeats-inside-one-names-check)
 distinguish the packaged list of expected filenames from the live check of
-the files on disk. Every authorization still checks the complete directory.
-
-V4 [execution permissions and folder checks](../spec/pipeline_v4/m3/authorization-scaling.md#what-one-command-can-share) separate the instructions shared by workers from changes each worker must detect.
+the files on disk. [Execution permissions and folder checks](../spec/pipeline_v4/m3/authorization-scaling.md#what-one-command-can-share)
+describe how workers detect directory changes and when a full listing is required.
+The [shared time interval](../spec/pipeline_v4/m3/authorization-scaling.md#when-several-permissions-apply)
+keeps every clock check while avoiding repeated date parsing.

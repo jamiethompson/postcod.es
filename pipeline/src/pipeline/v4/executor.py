@@ -11,7 +11,6 @@ from .errors import V4Error,require
 from .execution import run_uuid
 from .folder_changes import FolderChanges
 from .planner import build_plan
-from .policy import check_grant_times
 from .store import PostgresStore,engine_fingerprint
 from . import materialization as physical
 
@@ -119,7 +118,7 @@ def _execute_plan(store, lock, plan, run_id, *, through, workers, rebuild, resum
                     result=store.commit_materialization(conn,node,claim,tables,lock)
                     if result['decision'] != 'determinism_incident':
                         store.record_run_node(conn, run_id, result)
-                        check_grant_times(lock['grants'])
+                        store.check_grant_times(lock)
             if result['decision']=='determinism_incident':
                 raise V4Error('determinism_incident','The same node identity produced different semantic or lineage content.','Preserve both materialization receipts and investigate the earliest differing ancestor.',4)
             return result
@@ -170,7 +169,7 @@ def _execute_plan(store, lock, plan, run_id, *, through, workers, rebuild, resum
                 store.authorize(conn, lock)
                 candidate=candidate_identity(conn,lock,{'published':False,'nodes':results})
                 conn.execute('UPDATE v4_meta.run SET candidate_release_id=%s WHERE run_id=%s',(candidate['release_id'],run_id))
-                check_grant_times(lock['grants'])
+                store.check_grant_times(lock)
         store.finish_run(run_id)
     except Exception as error:
         store.finish_run(run_id,error_code=error.code if isinstance(error,V4Error) else 'engine_failure')
@@ -220,7 +219,7 @@ def inspect_run(dsn,selected,lock_path,run_id):
         # Finish inspection with an independent full listing and clock check.
         watch.disable()
         store.authorize(conn, lock)
-        check_grant_times(lock["grants"])
+        store.check_grant_times(lock)
     return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,
             'resumed_from':str(run[2]) if run[2] else None,'nodes':results,**candidate,
             'outputs':next((row['outputs'] for row in results if row['stage']=='L'),{})}
