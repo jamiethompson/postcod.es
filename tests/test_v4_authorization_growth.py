@@ -9,12 +9,13 @@ import sys
 import tempfile
 import threading
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'pipeline/src'), str(ROOT / 'scripts/v4_registry')]
 import harness
-from pipeline.v4 import manifest, policy, registry, service
+from pipeline.v4 import folder_changes, manifest, policy, registry, service
 from pipeline.v4.folder_changes import FolderChanges
 from pipeline.v4.executor import inspect_run, run_lock
 from pipeline.v4.fixtures.golden import generate_fixture
@@ -88,6 +89,14 @@ class AuthorizationGrowthTests(unittest.TestCase):
 
         unchanged = FolderChanges.unchanged
         invalidation_reason = None
+        # The diagnostic retains only the first signal. Observe the original
+        # Linux poll once, including its return value, without polling again.
+        linux_poll = threading.local()
+        change_reason = folder_changes._LinuxEvents.change_reason
+
+        def observe_linux(events):
+            linux_poll.reason = change_reason(events)
+            return linux_poll.reason
 
         def observe(watch):
             nonlocal invalidation_reason
@@ -98,14 +107,24 @@ class AuthorizationGrowthTests(unittest.TestCase):
                 if counts['event_polls'] == input_count:
                     transient_marker.touch(exist_ok=False)
                     transient_marker.unlink()
+            # Discard any previous signal, including a refresh's final poll.
+            linux_poll.reason = None
             clean = unchanged(watch)
+            if (transient_marker is not None and counts['event_polls'] == input_count
+                    and sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'):
+                self.assertIn('inotify=', linux_poll.reason or '')
             with guard:
+                # POLLPRI, with or without POLLERR. A combined directory
+                # and mount event is one directory change, never two walks.
+                if not clean and linux_poll.reason in ('mount_table=0x2', 'mount_table=0xa'):
+                    counts['mount_changes'] += 1
                 counts['clean'] += int(clean)
                 if not clean:
                     invalidation_reason = watch.invalidation_reason
             return clean
 
         with ExitStack() as patches:
+            patches.enter_context(patch.object(folder_changes._LinuxEvents, 'change_reason', observe_linux))
             patches.enter_context(patch.object(FolderChanges, 'unchanged', observe))
             for module, name in ((manifest, 'validate_input'), (policy, '_evaluate'),
                                  (policy, '_check_grant_time'), (policy, 'operation_time'),
@@ -126,8 +145,10 @@ class AuthorizationGrowthTests(unittest.TestCase):
         # Each operation must either prove the tree is unchanged or list it.
         self.assertEqual(counts['check_roster'] + counts['clean'], live_checks, dict(counts))
         if expected_walks is not None:
-            self.assertEqual(counts['check_roster'], expected_walks,
-                             dict(counts, invalidation_reason=invalidation_reason))
+            details = dict(counts, invalidation_reason=invalidation_reason)
+            self.assertEqual(counts['check_roster'], expected_walks + counts['mount_changes'], details)
+            if expected_walks < live_checks:
+                self.assertGreater(counts['clean'], 0, details)
         print('authorization growth:', input_count, dict(counts), flush=True)
         return result
 
@@ -183,6 +204,26 @@ class AuthorizationGrowthTests(unittest.TestCase):
         for input_count in (10, 100):
             with self.subTest(inputs=input_count):
                 self.check_commands(input_count, 1, 1, transient_event=True)
+
+    def test_two_linux_mount_notifications_require_two_extra_inventories(self):
+        # Two independent signals, each followed by a quiet post-walk poll.
+        # Keep the actual folder, both workers, database and receipt checks.
+        signals = iter(('mount_table=0xa', None, 'mount_table=0xa', None))
+
+        class LinuxEvents:
+            def __init__(self, resources, device):
+                pass
+
+            def add(self, directory):
+                pass
+
+            def change_reason(self):
+                return next(signals, None)
+
+        with patch.object(folder_changes, 'sys', SimpleNamespace(platform='linux')), \
+                patch.object(folder_changes, '_LinuxEvents', LinuxEvents):
+            self.check_commands(10, 1, 1)
+        self.assertEqual(list(signals), [])
 
     def test_disabled_observer_walks_every_live_check_and_preserves_receipts(self):
         # One small whole-command case proves the conservative fallback without

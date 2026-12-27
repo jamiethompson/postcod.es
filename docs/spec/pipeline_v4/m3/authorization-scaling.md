@@ -68,7 +68,7 @@ again. It never proves that the contents of an individual file are correct.
 - On the local Mac data volume and hosted Linux temporary memory filesystem,
   [whole-command tests](../../../../tests/test_v4_authorization_growth.py)
   require one full inventory during intake, one during reuse and two during
-  inspection. A forced fallback with ten inputs requires 34, 14 and 13 full
+  inspection when observation stays quiet. A forced fallback with ten inputs requires 34, 14 and 13 full
   inventories respectively. Both paths verify the saved copies and their
   content, lineage and physical hashes.
 
@@ -94,6 +94,23 @@ A fresh intake has `3N + 4` live checks for N input files. In the
 [first Ubuntu attempt](https://github.com/jamiethompson/postcod.es/actions/runs/52151133774/attempts/1)
 with 100 inputs, 99 checks confirmed an unchanged tree. The other 205
 included the first inventory. The original trigger is unknown.
+
+[A later Ubuntu run](https://github.com/jamiethompson/postcod.es/actions/runs/52165528721)
+recorded 301 clean checks and three inventories in 304 checks. Its first
+signal was `mount_table=0xa`. The diagnostic cannot tell us what caused
+the second refresh or the earlier 205 inventories. Two separate simulated
+mount signals reproduced the three-inventory result.
+
+The test now counts the original Linux poll results without reading twice.
+Each mount-only notification at a live check (`POLLPRI` with or without
+`POLLERR`) requires exactly one extra inventory. The combined directory
+and mount signal counts as a single directory event. The deliberate file
+mutation must produce an inotify signal on the hosted Linux runner.
+Unexpected directory events, unaccounted scans, failed monitoring and
+a second change during the same scan still fail the quiet-volume check.
+Every live check must still have exactly one inventory or one clean result.
+M mount changes during a quiet intake of N files cost (1 + M) × N member
+visits. Frequent changes can still make the work quadratic.
 
 ### Recovering after a single change
 
