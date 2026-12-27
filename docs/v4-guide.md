@@ -377,7 +377,15 @@ the full list again at every remaining step. A link to a file elsewhere
 also requires full checks. In that case the original scaling problem can
 return.
 
-For example, listening for changes can use the last file handle the
+One change can be enough. In a test with 100 files, we added and removed
+a file after 99 checks had found no change. The next check had to list
+the folder. So did all the remaining checks. Including the initial list,
+we scanned the folder **205 times**. If a quiet run fails the one-scan
+check, look for the
+[first signal](spec/pipeline_v4/m3/authorization-scaling.md#why-did-we-start-listing-the-folder-again)
+before assuming the files changed 205 times.
+
+Even listening for changes can use the last file handle the
 operating system will give us. If we then run out of handles while listing
 the folder, we stop listening and throw away the partial list. We check
 that the folder still exists inside the data area before trying once more.

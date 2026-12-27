@@ -19,6 +19,7 @@ class FolderChanges:
         self._guard = Lock()
         self._directory = None
         self._disabled = False
+        self.invalidation_reason = None
 
     def __enter__(self):
         return self
@@ -69,12 +70,21 @@ class FolderChanges:
                 return False
             try:
                 # Replacing an ancestor may leave a watch on the old folder.
-                if (self._directory.resolve(strict=True) == self._directory
-                        and os.path.samestat(self._identity, self._directory.stat())
-                        and not self._events.changed()):
-                    return True
-            except (OSError, ValueError):
-                pass
+                if self._directory.resolve(strict=True) != self._directory:
+                    reason = 'directory path changed'
+                elif not os.path.samestat(self._identity, self._directory.stat()):
+                    reason = 'directory identity changed'
+                else:
+                    reason = self._events.change_reason()
+                    if reason is None:
+                        return True
+            except OSError as error:
+                reason = f'OSError errno={error.errno}'
+            except ValueError:
+                reason = 'invalid directory or observer'
+            # Retain only the first signal. Never log filenames or poll again
+            # to diagnose an event that another worker may already have seen.
+            self.invalidation_reason = reason
             self.disable()
             return False
 
@@ -95,8 +105,9 @@ class _MacEvents:
                               flags=select.KQ_EV_ADD, fflags=changes)
         self._queue.control([event], 0, 0)
 
-    def changed(self):
-        return bool(self._queue.control(None, 1, 0))
+    def change_reason(self):
+        events = self._queue.control(None, 1, 0)
+        return f'kqueue={events[0].fflags:#x}' if events else None
 
 
 class _LinuxEvents:
@@ -132,5 +143,12 @@ class _LinuxEvents:
         if self._add(self._fd, os.fsencode(directory), changes | only_directory | no_follow) < 0:
             raise OSError('Cannot monitor directory')
 
-    def changed(self):
-        return bool(self._poll.poll(0))
+    def change_reason(self):
+        ready = self._poll.poll(0)
+        if not ready:
+            return None
+        # These are the two registered descriptors. A single poll can
+        # report both, including error flags. Any signal still invalidates.
+        return ' '.join(sorted(
+            f'{"inotify" if fd == self._fd else "mount_table"}={flags:#x}'
+            for fd, flags in ready))
