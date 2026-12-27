@@ -31,25 +31,39 @@ def decide(summary, candidate_count, multiple_ids=False):
 
 
 def materialize(conn, *, node, lock, root, tables, parents):
-    # Evidence facts bind the exact typed support; SQL unions UPRNs before scoring
-    # equivalent names under multiple street identifiers.
-    # Pick one supported display before expanding property IDs so preference
-    # comparisons scale with street supports and never move their parents.
+    # Equivalence is local to the postcode. An explicit pair keeps both keys.
+    # A single label may join exactly one attested pair, never bridge two.
+    # Compare supports before expanding their property IDs.
     candidates=query(conn,sql.SQL("""
       WITH support AS (
         SELECT s.postcode_norm,s.usrn,e.evidence_id,e.facts->>'name_key' name_key,
-          e.facts->>'display_name' display_name,e.facts->'uprns' uprns,
-          first_value(e.facts->>'display_name') OVER (
-            PARTITION BY s.postcode_norm,e.facts->>'name_key'
-            ORDER BY (e.facts->>'language_priority')::integer NULLS LAST,
-              (e.facts->>'display_name') COLLATE "C",e.evidence_id) preferred_name
+          e.facts->>'paired_name_key' paired_name_key,
+          (e.facts->>'language_priority')::integer language_priority,
+          e.facts->>'display_name' display_name,e.facts->'uprns' uprns
         FROM {} s CROSS JOIN LATERAL jsonb_array_elements_text(s.evidence_ids) id(value)
         JOIN {} e ON e.evidence_id=id.value),
+      unique_pairs AS (
+        SELECT postcode_norm,label,min(name_key) name_key,min(paired_name_key) paired_name_key
+        FROM support CROSS JOIN LATERAL (VALUES (name_key),(paired_name_key)) labels(label)
+        WHERE paired_name_key IS NOT NULL
+        GROUP BY postcode_norm,label
+        HAVING count(DISTINCT (name_key,paired_name_key))=1),
+      compatible AS (
+        SELECT s.postcode_norm,s.usrn,s.evidence_id,s.display_name,s.language_priority,s.uprns,
+          coalesce(p.name_key,s.name_key) name_key,
+          coalesce(p.paired_name_key,s.paired_name_key) paired_name_key
+        FROM support s LEFT JOIN unique_pairs p ON s.paired_name_key IS NULL
+          AND s.postcode_norm=p.postcode_norm AND s.name_key=p.label),
+      preferred AS (
+        SELECT *,first_value(display_name) OVER (
+          PARTITION BY postcode_norm,name_key,paired_name_key
+          ORDER BY language_priority NULLS LAST,display_name COLLATE "C",evidence_id) preferred_name
+        FROM compatible),
       grouped AS(SELECT postcode_norm,name_key,preferred_name display_name,count(DISTINCT u.value::bigint) property_count,
         jsonb_agg(DISTINCT usrn ORDER BY usrn) usrns,jsonb_agg(DISTINCT evidence_id ORDER BY evidence_id) evidence_ids,
         jsonb_agg(DISTINCT display_name ORDER BY display_name) aliases
-        FROM support CROSS JOIN LATERAL jsonb_array_elements_text(uprns) u(value)
-        GROUP BY postcode_norm,name_key,preferred_name), ranked AS (
+        FROM preferred CROSS JOIN LATERAL jsonb_array_elements_text(uprns) u(value)
+        GROUP BY postcode_norm,name_key,paired_name_key,preferred_name), ranked AS (
         SELECT *,row_number() OVER(PARTITION BY postcode_norm ORDER BY property_count DESC,name_key COLLATE "C",(usrns->>0)::bigint) rank,
           sum(property_count) OVER(PARTITION BY postcode_norm) total FROM grouped),
       shares AS(SELECT *,floor(property_count*10000::numeric/total)::bigint units,

@@ -52,6 +52,19 @@ tools directory or the test will be skipped.
 python -m pytest tests/test_v4_m2_transforms.py -k test_multiple_current_usrns_keep_denominator_and_remove_vote -q
 ```
 
+### Check the explanation behind a street vote
+
+- In the [property tests](../../tests/test_v4_m2_transforms.py),
+  `test_unrelated_properties_keep_their_own_exact_exclusion_causes` checks a
+  missing link beside an unsuitable name. The history test in the same file
+  counts the parent links before duplicates disappear.
+- In the [bilingual voting tests](../../tests/test_v4_native_names_voting.py),
+  `test_incompatible_bilingual_pairs_across_usrns_keep_separate_votes` and
+  `test_untagged_nonminimum_pair_label_across_usrns_merges_both_votes` cover
+  conflicting and compatible labels through final lookup. Start with the
+  [worked example](../v4-guide.md#what-if-the-records-belong-to-different-streets)
+  and then follow [the pairing rule](../spec/pipeline_v4/m3/native-names-corrections.md#combining-different-street-identifiers).
+
 ## V3
 
 ### Main Runtime Modules

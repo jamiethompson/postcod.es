@@ -55,22 +55,41 @@ a preference follows all listed languages. An untagged native label keeps
 `language_priority` are recorded in native support facts. Synthetic fixture
 names have no supplied language and retain their original evidence bytes.
 
-A second choice happens when two **different** USRNs at the postcode have
-the same key. Ranking uses the recorded priorities before expanding the
-property IDs. Both street supports and their own displays remain intact.
-A single candidate keeps the union of properties, the `multiple_ids` warning
-and a null public USRN. In the test it receives two of three properties
-and share 0.6667 under either preference. Neither spelling nor language
-enters candidate identity or the order for distributing the last share unit.
+## Combining different street identifiers
+
+A common sorting key cannot prove that two pairs are equivalent.
+[Name selection](../../../../pipeline/src/pipeline/v4/engines/names.py) keeps
+the smaller normalized key as `name_key` and the other in the optional
+`quality.paired_name_key` for a usable pair. Ineligible alternatives such as
+route numbers do not create a pair. The selected slots remain in their
+original evidence. Matching carries the other key into the eligible support
+facts only where a single consistent pair exists for that USRN.
+
+[Ranking](../../../../pipeline/src/pipeline/v4/engines/ranking.py) considers
+only supported streets at the same postcode. It indexes each explicit pair
+by both of its labels in a grouped query. A single label may join a pair
+only when exactly one distinct pair contains it. Duplicate or reversed
+attestations of the same pair agree. One label shared by incompatible pairs
+cannot connect them. Group by both keys before expanding property IDs and
+select the display from the supported records by the existing preference.
+
+Two USRNs can therefore keep separate votes even when the English display
+on each is High Street. The different USRNs keep their candidate identities
+distinct. A lone untagged Stryd Fawr can instead support an unambiguous
+High Street / Stryd Fawr pair. The merged candidate retains both supporting
+claims, `multiple_ids` and a null public USRN. The selected language never
+changes the vote counts. The [database cases](../../../../tests/test_v4_native_names_voting.py)
+cover Welsh and Scottish Gaelic in both source and preference orders.
 
 Changing the ordered preferences changes the Names node key. Matching,
 spatial checks, ranking and lookup depend on that key. The planning test
 verifies invalidation without adding a second language setting. Native
 evidence digests can change because the selected display is now explained.
 
-The language order is built once per matching stage. A name gains one
-scalar in the existing grouped query. The shared-street test still reads
-1,000 names for 1,000 properties and 1,000 road records. Ranking sorts
-support rows inside PostgreSQL before expanding property IDs. It adds no
+The language order is built once per matching stage. The grouped name
+query carries one optional paired key per street. The shared-street test
+still reads 1,000 names for 1,000 properties and 1,000 road records. Ranking
+considers at most two labels per paired support before expanding property
+IDs. It adds no
 round trips per street. The size of the largest group and possible database
 spill on national data remain unknown.

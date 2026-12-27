@@ -72,6 +72,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
         GROUP BY p.postcode_norm,l.usrn
       ), names AS (
         SELECT usrn,count(DISTINCT name_key) FILTER(WHERE (quality->>'eligible_name')::boolean) name_count,
+          max(quality->>'paired_name_key') paired_name_key,
           jsonb_agg(jsonb_build_object('name_key',name_key,'display_name',display_name,
             'language',CASE WHEN NOT (quality ? 'contemporary_fixture') THEN language END,'evidence_id',evidence_id)
             ORDER BY name_key COLLATE "C",display_name COLLATE "C",evidence_id)
@@ -79,7 +80,7 @@ def materialize(conn, *, node, lock, root, tables, parents):
           jsonb_agg(evidence_id ORDER BY evidence_id) name_evidence
         FROM {} GROUP BY usrn
       )
-      SELECT p.postcode_norm,p.usrn,p.uprns,n.name_count,n.name_rows,n.name_evidence
+      SELECT p.postcode_norm,p.usrn,p.uprns,n.name_count,n.paired_name_key,n.name_rows,n.name_evidence
       FROM properties p LEFT JOIN names n USING(usrn)
       ORDER BY p.postcode_norm COLLATE "C",p.usrn
     """).format(assignment_cte,links,names))
@@ -178,6 +179,7 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
         append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
                           "decision":"excluded" if excluded else "included","reason_codes":sorted(parent_reasons) if excluded else []})
     for street in street_rows:
+        # At most one nonconflicting pair can survive name selection for a USRN.
         if not street["uprns"] or street["name_count"] != 1:
             continue
         usrn = street["usrn"]
@@ -197,6 +199,8 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
         facts = {"postcode_norm": pc, "usrn": usrn, "uprns": street["uprns"],
                  "name_key": chosen["name_key"], "display_name": chosen["display_name"],
                  "aliases": sorted({row["display_name"] for row in name_rows})}
+        if street.get("paired_name_key") is not None:
+            facts["paired_name_key"] = street["paired_name_key"]
         if chosen["language"] is not None:
             facts["language"] = chosen["language"]
             facts["language_priority"] = language_order.get(chosen["language"], fallback)
