@@ -1,4 +1,11 @@
-# Documentation Index
+# Developer documentation
+
+**[New to postcod.es? Start with the developer wiki](https://github.com/jamiethompson/postcod.es/wiki)**
+
+Follow one postcode through the build, then use the reference below for the
+exact rules and tests that apply to this checkout.
+
+## Repository reference
 
 Start with [Understanding V4](v4-guide.md) for the plain-English explanation of
 the pipeline, street decisions, counts and recovery. Alex maintains that guide
