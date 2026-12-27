@@ -45,7 +45,7 @@ def resolve_lock(spec_path: Path, *, environment: str, root: Path, connection=No
     return value
 
 
-def validate_lock(value, *, environment, root, grant_records=None):
+def validate_lock(value, *, environment, root, grant_records=None, watch=None):
     c.fields(value, RESOLVED_FIELDS)
     require(value["schema"] == "v4.resolved-lock/1")
     require(value["current_grant_state"] == "pending")
@@ -55,8 +55,12 @@ def validate_lock(value, *, environment, root, grant_records=None):
     require(value["lock"] == m.semantic_lock(value) and value["lock_digest"] == identity_digest(value["lock"]),
             "lock_digest_mismatch", "The resolved semantic lock does not match its retained declarations.", "Restore the immutable lock or resolve a new request.")
     m.validate_current_grants(value, environment=environment, records=grant_records)
+    check_input_folder(value, root, watch=watch)
+
+
+def check_input_folder(value, root, *, watch=None):
     try:
-        m.check_roster(root, value["input_directory"], value["inputs"])
+        m.check_roster(root, value["input_directory"], value["inputs"], watch=watch)
     except V4Error as error:
         # Every job needs this same directory. A missing member found here
         # can have the same CLI code as a failure reading just one file.

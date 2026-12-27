@@ -271,8 +271,16 @@ folder it cannot open. That folder could contain an extra copy of a file.
 The importer has to be able to check. Restore access and make sure the
 contents match the original list before trying again.
 
-The scheduler also stops when permission is withdrawn. The one or two jobs
-already in progress must still pass their final checks before saving anything.
+The scheduler also stops when permission is withdrawn or an installed file
+needed to read the data goes missing. The one or two jobs already in progress
+must still pass their final checks before saving anything.
+
+Imagine we are checking a saved directory of postcodes. While we check one
+of its source files, we discover that the installed list of expected tiles
+has disappeared. We stop and report the missing resource. We can still use
+the saved directory after restoring the installation and checking it again.
+If a table belonging to the saved directory itself is missing, we set that
+copy aside and record the damage. Only the second case needs a rebuild.
 
 On a later attempt we check permission again and verify each completed file.
 The database holds the permission record steady until it has saved which
@@ -335,25 +343,37 @@ millions of records tests something else. Even a tenth of a millisecond of
 extra work per record adds about 72 minutes across 43 million records.
 That is the size of a reported historical import, not a measured V4 runtime.
 
-File count can cause a different problem. Imagine checking a folder of
-100 files before reusing each file in it. We would inspect 10,000 entries.
-A folder of 1,000 would mean a million inspections. We measured this pattern
-in the [cache checks](https://github.com/jamiethompson/postcod.es/issues/49).
-We removed a duplicate check, but still revisit the whole folder for each
-decision. A faster design must still notice a changed file or revoked permission.
+File count used to make each individual import more expensive. With 10
+input files, starting from scratch took 68 permission evaluations per file.
+With 100 files it took 608 per file. The importer kept checking the whole
+list before it worked on each file.
 
-There are two lists to consider for Open Names. One lists the 819 filenames
-we expect. The other is what we find on disk today. We found that a single
-check read the expected list 819 times, once for each tile. [The correction
-in #61](https://github.com/jamiethompson/postcod.es/pull/61) reads it once
-during that check. We still inspect the folder, so a missing or extra file
-cannot slip through.
+### What can we check just once?
 
-We also found that all 819 tiles described the same columns in the same way.
-We now calculate a fingerprint of that description once per check. Every
-tile must still match the description and its fingerprint. If either changes,
-we check the new values in full. The [measurements](spec/pipeline_v4/m3/authorization-profile-b6894df.md)
-show the saving and the work that still repeats.
+Suppose the same permission covers all 819 tiles. We check every tile
+against the permission declared in the request and against the current
+database record. We keep a read-only copy of the checked instructions for
+this command. That brings the cost down to **two evaluations per file**
+at both sizes. A restart starts those checks again.
+
+Permission can still change. Before reusing or writing work we ask the
+database which revision applies, hold it steady and check the clock.
+If the revision or its underlying record has changed, we read the full
+details again. A revoked or expired permission stops the work.
+
+The folder can change too. We list it in full at the start. On supported
+local disks, the operating system tells us when someone adds, moves or
+removes a file. We start listening in each folder before listing its
+contents. If anything changes, or we cannot reliably listen, we check
+the full list again at every remaining step. A link to a file elsewhere
+also requires full checks. In that case the original scaling problem can
+return.
+
+A file can keep its name while its contents change. We still read and
+check the source bytes, including when reusing earlier work. See the
+[worked restart and limits](spec/pipeline_v4/m3/authorization-scaling.md#what-one-command-can-share).
+
+### What if one postcode has a lot of evidence?
 
 The same problem can hide inside a single postcode. In one test, 1,000
 properties shared a street and 1,000 separate road records supplied the name

@@ -4,13 +4,12 @@ import hashlib
 import io
 from ..adapters.fixture import parse, validate_scope
 from ..errors import require
-from ..manifest import audit_member, safe_path, is_native_lids, is_native_ons, is_native_names, is_native_geopackage
+from ..manifest import input_for_node, audit_member, safe_path, is_native_lids, is_native_ons, is_native_names, is_native_geopackage
 from .common import insert
 
 
 def materialize(conn, *, node, lock, root, tables, parents):
-    role = node["role"].removeprefix("I:")
-    item = next(item for item in lock["inputs"] if item["role"] == role)
+    item, grant = input_for_node(lock, node["role"])
     require(lock["profile"] == "fixture", "unsupported_adapter", "Only invented fixture adapters are executable.", "Use the reviewed fixture profile; native sources are deferred.")
     if is_native_geopackage(item):
         from ..native_geopackage_intake import materialize
@@ -18,12 +17,10 @@ def materialize(conn, *, node, lock, root, tables, parents):
         return
     if is_native_names(item):
         from ..native_names_intake import materialize
-        grant = next(grant for grant in lock["grants"] if grant["id"] == item["grant_id"])
         materialize(conn, root, item, tables, scope=lock["scope"], grant=grant)
         return
     if is_native_ons(item):
         from ..native_ons_intake import materialize
-        grant = next(grant for grant in lock["grants"] if grant["id"] == item["grant_id"])
         materialize(conn, root, item, tables, scope=lock["scope"], grant=grant)
         return
     if is_native_lids(item):
@@ -39,7 +36,6 @@ def materialize(conn, *, node, lock, root, tables, parents):
             "input_digest_mismatch","Source bytes changed before typed intake.","Restore the immutable locked member.")
     values = []
     excluded = []
-    grant = next(grant for grant in lock["grants"] if grant["id"] == item["grant_id"])
     with io.StringIO(raw.decode("utf-8"),newline="") as stream:
         for number, row in enumerate(csv.DictReader(stream), 1):
             typed = parse(item["envelope"]["product"], row)

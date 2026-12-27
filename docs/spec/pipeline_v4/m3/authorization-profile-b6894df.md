@@ -5,6 +5,8 @@ normally share the same column mapping, parser and field selection. Before
 this change, the pipeline calculated a fresh fingerprint of each of those
 three definitions on every tile, even when all three were identical.
 
+This records an earlier per-check optimization. See [the current command boundary](authorization-scaling.md#what-one-command-can-share) for the whole-run comparison.
+
 ## The safe boundary
 
 [`validate_shared`](../../../../pipeline/src/pipeline/v4/manifest.py) starts

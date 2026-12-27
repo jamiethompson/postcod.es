@@ -4,7 +4,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
-from copy import deepcopy
 from psycopg import sql
 from psycopg.rows import dict_row
 
@@ -21,19 +20,17 @@ def read_rows(conn,table):
 
 def validate(conn,node,lock,tables,ancestors,*,root):
     if node['stage']=='I':
-        item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
+        item, grant = manifest.input_for_node(lock, node['role'])
         if manifest.is_native_geopackage(item):
             from .native_geopackage_intake import validate as validate_native_geopackage
             validate_native_geopackage(conn,root,item,tables)
             return
         if manifest.is_native_names(item):
             from .native_names_intake import validate as validate_native_names
-            grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])
             validate_native_names(conn,root,item,tables,scope=lock['scope'],grant=grant)
             return
         if manifest.is_native_ons(item):
             from .native_ons_intake import validate as validate_native_ons
-            grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])
             validate_native_ons(conn,root,item,tables,scope=lock['scope'],grant=grant)
             return
         if manifest.is_native_lids(item):
@@ -48,12 +45,10 @@ def validate(conn,node,lock,tables,ancestors,*,root):
                 'provenance_broken','Policy output differs from the reviewed grant declarations.','Rebuild the reviewed policy stage.',4)
     if node['stage']=='I':
         from .adapters.fixture import parse,validate_scope
-        item=next(item for item in lock['inputs'] if 'I:'+item['role']==node['role'])
-        manifest.audit_member(root,deepcopy(item))
+        manifest.audit_member(root, item)
         raw=manifest.safe_path(root,item['acquisition']['path']).read_bytes()
         require(hashlib.sha256(raw).hexdigest()==item['envelope']['member_sha256'] and len(raw)==item['envelope']['bytes'],
                 'input_digest_mismatch','Source bytes changed before typed source verification.','Restore the immutable locked member.')
-        grant=next(grant for grant in lock['grants'] if grant['id']==item['grant_id'])
         expected=[]
         excluded=[]
         with io.StringIO(raw.decode('utf-8'),newline='') as stream:
