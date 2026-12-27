@@ -58,11 +58,14 @@ index on evidence ID is fixed width. The validator checks each claim's
 identity, its source grant or the exact union of its parents' grants, and both
 directions of the claimed edges. It rejects references to unseen records.
 
-Each pruning round removes claims whose parents have all been accounted for.
-A remaining group that cannot shrink is a cycle. This takes a scan per graph
-level. Ten times as many claims at fixed depth increases the work per scan.
-Ten times as many levels can also increase the number of scans. A deep graph
-and an unusually wide claim are separate risks.
+The temporary tables retain the stage column types. Checking an identifier
+or grant list does not require decoding the claim's entire list of parents.
+For cycle detection PostgreSQL counts outstanding links between derived
+claims and keeps an indexed queue of claims ready to process. Each resolved
+link reduces a counter. If the queue empties while links remain, at least one
+cycle exists. A claim depending on a cycle can also remain blocked. See
+[checking long and wide histories](lineage-checks.md) for the cost, tests and
+the extra database space this can require.
 
 The validator compares source coordinates and facts with a set difference.
 It checks foreign keys and both directions of exact postcode coverage against

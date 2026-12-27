@@ -72,18 +72,24 @@ def _columns(relation):
     return tuple((field["name"], field["type"] == "json") for field in relation_schema(relation)["fields"])
 
 
+@cache
+def column_definitions(relation):
+    """Use the same column order and types for working and validation tables."""
+    fields = []
+    for field in relation_schema(relation)["fields"]:
+        kind = field["type"]
+        native = {"text": "TEXT", "int64": "BIGINT", "boolean": "BOOLEAN", "json": "JSONB"}.get(kind)
+        if native is None:
+            require(kind.startswith("decimal:"))
+            native = "NUMERIC(38," + kind.split(":")[1] + ")"
+        fields.append(sql.SQL("{} {} {}").format(sql.Identifier(field["name"]), sql.SQL(native),
+                      sql.SQL("" if field["nullable"] else "NOT NULL")))
+    return sql.SQL(",").join(fields)
+
+
 def create_tables(conn, tables):
     for relation, ref in tables.items():
-        fields = []
-        for field in relation_schema(relation)["fields"]:
-            kind = field["type"]
-            native = {"text": "TEXT", "int64": "BIGINT", "boolean": "BOOLEAN", "json": "JSONB"}.get(kind)
-            if native is None:
-                require(kind.startswith("decimal:"))
-                native = "NUMERIC(38," + kind.split(":")[1] + ")"
-            fields.append(sql.SQL("{} {} {}").format(sql.Identifier(field["name"]), sql.SQL(native),
-                          sql.SQL("" if field["nullable"] else "NOT NULL")))
-        conn.execute(sql.SQL("CREATE TABLE {} ({})").format(table(ref), sql.SQL(",").join(fields)))
+        conn.execute(sql.SQL("CREATE TABLE {} ({})").format(table(ref), column_definitions(relation)))
         if relation == "evidence":
             conn.execute(sql.SQL("CREATE UNIQUE INDEX ON {} (evidence_id)").format(table(ref)))
 

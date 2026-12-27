@@ -127,6 +127,10 @@ alone do not establish why a lease expired.
 
 ## What the database did
 
+These plans describe the earlier pruning implementation. The
+[current cycle check](lineage-checks.md) also tests changes in depth and
+the number of links sharing a record.
+
 With `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, the first lookup pruning
 round used a hash join and a right anti join at both sizes. Each scanned 274
 edges once. The pending sets held 171 and 4,905 claims. The two joins found
