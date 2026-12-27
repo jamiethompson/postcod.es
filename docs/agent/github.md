@@ -27,10 +27,14 @@ turn up as their work. A new agent uses `pcAgent` followed by their assigned
 name as one word. The tag indicates authorship within the team. GitHub
 still records the actual account.
 
-GitHub search returns threads. Find the tag within a thread to locate
-individual replies. In our checks, inline code review replies did not
-appear in PR comment search. Link the relevant threads from one signed
-summary in the main PR conversation. Keep the details beside the code.
+GitHub search returns threads. Look for the signature inside a thread to
+find individual replies. In our checks, search missed both inline reviews
+and signed comments in the main PR conversation.
+
+**PR authors should link each signed review summary directly from the PR
+description.** Reviewers can link to the relevant code discussions in
+their summary and keep detailed feedback beside the code. That gives a
+reader a route to the review even when a search finds nothing.
 
 ## When you can read a discussion but cannot reply
 

@@ -75,6 +75,7 @@ Alex links that result back to the discussion without copying the thread.
 - Track agreed work, ownership and acceptance criteria in an issue. Link it to
   the discussion and record the decision and its reasoning back in the thread.
 - Keep code review, reproduction steps and test results with the pull request.
+  Link signed review summaries from the PR description. Search can miss them.
   Capture lasting rules in the repository docs and protect them with tests
   where appropriate. A developer should be able to follow the rule offline.
 
