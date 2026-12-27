@@ -85,10 +85,11 @@ def test_window_preserves_grant_order_and_deadline_precedence(grants, now, expec
     ('review', 'grant_review_required'),
     ('expiry', 'grant_expired'),
 ])
-def test_middle_grant_sets_both_ends_of_the_shared_interval(deadline, refusal):
-    # Both outer permissions allow every instant in this example.
-    middle = grant('second', start='2030-01-02T00:00:00Z', **{deadline: '2030-01-02T12:00:00Z'})
-    grants = (grant('first'), middle, grant('third'))
+@pytest.mark.parametrize('narrow', ['first', 'second', 'third'])
+def test_any_grant_can_set_both_ends_of_the_shared_interval(deadline, refusal, narrow):
+    limits = {'start': '2030-01-02T00:00:00Z', deadline: '2030-01-02T12:00:00Z'}
+    grants = tuple(grant(name, **limits) if name == narrow else grant(name)
+                   for name in ('first', 'second', 'third'))
     window = policy.GrantWindow(grants)
     times = ['2030-01-01T12:00:00Z', '2030-01-02T00:00:00Z', '2030-01-02T12:00:00Z']
     with patch.object(policy, 'operation_time', side_effect=map(instant, times)):
