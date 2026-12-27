@@ -45,6 +45,12 @@ class PostgresStore:
                     'migration_required','M2 migrations are required.','Run the reviewed V4 migration command before execution.')
             yield conn
 
+    def check_grant_times(self, lock):
+        if self._run is not None and self._run.lock is lock:
+            self._run.grant_window.check()
+        else:
+            check_grant_times(lock["grants"])
+
     def authorize(self, conn, lock):
         try:
             if self._run is not None and self._run.lock is lock:
@@ -257,7 +263,7 @@ class PostgresStore:
         mismatch=original[0]=='complete' and original[1:]!=(semantic,lineage)
         prior=conn.execute('SELECT a.materialization_id,a.state,i.code FROM v4_meta.node_admission a LEFT JOIN v4_meta.materialization_incident i USING(incident_id) WHERE a.node_key=%s FOR UPDATE OF a',(node['node_key'],)).fetchone()
         require(not prior or prior[2]!='determinism_incident','determinism_incident','This node has an unresolved same-key disagreement.','Preserve the incident; a matching retry cannot resolve nondeterminism.',4)
-        check_grant_times(lock["grants"])
+        self.check_grant_times(lock)
         identifier=str(uuid.uuid4())
         manifest={'schema':'v4.materialization/1','node_key':node['node_key'],'outputs':outputs,
                   'physical_encoding':'postgres-ordered-copy-binary/1','repair_of':str(prior[0]) if prior else None}
@@ -297,7 +303,7 @@ class PostgresStore:
             ('failed' if mismatch else 'complete','determinism_incident' if mismatch else None,Jsonb({'materialization_id':identifier,'decision':decision}),claim['run_id'],claim['node_key'],claim['try_number']))
         self.check_fence(conn,claim)
         # Receipt writes and trigger creation can outlast a permission.
-        check_grant_times(lock["grants"])
+        self.check_grant_times(lock)
         conn.execute("UPDATE v4_meta.lease SET expires_at=greatest(clock_timestamp(),issued_at+interval '1 microsecond') WHERE node_key=%s",(node['node_key'],))
         return {'role':node['role'],'stage':node['stage'],'node_key':node['node_key'],'decision':decision,'materialization_id':identifier,
                 'semantic_sha256':semantic,'lineage_sha256':lineage,'physical_sha256':dump_hash,'outputs':{row['role']:row for row in outputs}}
@@ -318,7 +324,7 @@ class PostgresStore:
                 self.record_run_node(conn, run_id, result)
                 # A lock prevents replacement of a grant, but time can still
                 # pass during verification or the final run history write.
-                check_grant_times(lock['grants'])
+                self.check_grant_times(lock)
                 return result
         except V4Error as error:
             # A parent can discover a shared refusal after we observed the

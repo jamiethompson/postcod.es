@@ -38,6 +38,25 @@ each file repeats a check of every other file. File count and row count need
 separate tests. Cache hits, permission checks and recovery are part of this cost.
 We must preserve their guarantees while removing duplicated work.
 
+## What does one more file cost the others?
+
+For each costly operation, multiply **how often it runs** by **how much it
+reads each time**. Count both across the complete command, including setup,
+retries and verification. Report the total and the cost per input. A flat
+query count per file can hide growing work inside each query.
+
+In the [permission experiment](../spec/pipeline_v4/m3/authorization-scaling.md#measuring-independent-permissions),
+100 files needed 304 live permission checks. With one shared permission those
+queries returned 304 rows. With a separate permission for each file the same
+304 checks returned 30,400 rows. Increasing the file count alone would have
+missed this risk.
+
+In the issue, predict which counts will change. In the PR, compare the
+prediction with two measured sizes and name the test that catches a regression.
+The reviewer should try a case that would expose a wrong assumption, such as
+a second permission that expires earlier or a folder that cannot be monitored.
+Include the fallback cost and show which safety checks still run.
+
 ## The brief and the review
 
 For a busy path, a few sentences in the existing issue or PR must answer:

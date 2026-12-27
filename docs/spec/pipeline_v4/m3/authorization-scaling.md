@@ -130,6 +130,63 @@ these boundaries. The national data and full native execution guards stay
 in place. [Issue #49](https://github.com/jamiethompson/postcod.es/issues/49)
 remains open.
 
+## When several permissions apply
+
+When every grant must be in force, the latest start is the first possible
+instant. The earliest expiry or review is the first excluded instant.
+[GrantWindow](../../../../pipeline/src/pipeline/v4/policy.py) computes those
+two UTC timestamps from the validated read-only declarations in one
+invocation. Construction takes two passes over the grants and parses each
+present deadline once. The window uses two dates and a reference to the
+existing grants. It copies no source rows.
+
+Every check still reads the clock. While the reading is within the interval,
+checking the dates takes two comparisons. Outside it we walk the original
+grants at that same instant to identify the first refusal in declaration
+order. This also covers the clock going backwards. Changing the database
+grant still forces full validation. The window has no authority over the
+database or the files.
+
+### Measuring independent permissions
+
+Using the [growth fixture](../../../../tests/test_v4_authorization_growth.py),
+we varied the permissions and kept one row per added file for the
+[paired trials](https://github.com/jamiethompson/postcod.es/issues/49#issuecomment-8123516102).
+The baseline is `b30ac4d`. These counts include setup. Individual date checks
+count calls to `_check_grant_time`, including two per input during policy
+evaluation. The extra interval check column counts calls to `GrantWindow.check`.
+Clock reads and the number of current version rows returned by PostgreSQL
+were identical on both revisions.
+
+| Fresh files | Grants | Largest group | Individual date checks before → after | Interval checks | Clock reads | Version rows |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 1 | 10 | 120 → 20 | 100 | 120 | 34 |
+| 10 | 10 | 1 | 1,020 → 20 | 100 | 120 | 340 |
+| 100 | 1 | 100 | 1,110 → 200 | 910 | 1,110 | 304 |
+| 100 | 10 | 10 | 9,300 → 200 | 910 | 1,110 | 3,040 |
+| 100 | 10 | 91 | 9,300 → 200 | 910 | 1,110 | 3,040 |
+| 100 | 100 | 1 | 91,200 → 200 | 910 | 1,110 | 30,400 |
+
+At 100 files with 100 grants, two-worker reuse went from 31,200 individual
+checks to 200 plus 310 interval checks. Inspection went from 20,800 to 200
+plus 206. All six cases matched their original input IDs and job content,
+lineage and physical hashes. Each trial reused the original admitted copies.
+The regression covers both shared and separate grants at both file counts.
+[Boundary tests](../../../../tests/test_v4_grant_window.py) include fractional
+seconds, open-ended grants and several deadlines reached together.
+
+The 819-tile failure and recovery still took 9,091 and 4,146 clock readings.
+All 826 input identities and all 827 sets of content, lineage and physical
+hashes matched. The policy implementation is fingerprinted, so the policy
+node key changed. The 826 intake keys and aggregate Names receipt matched.
+Resolve a new execution lock after this change.
+
+With ten times the files and independent grants, the registry still returns
+roughly a hundred times the rows. The query locks every live permission and
+its record at every authorization. Reducing that work needs a separate proof
+that revocation and replacement cannot go unnoticed, including during reuse.
+Candidate creation also retains one complete date check after hashing coverage.
+
 ## Earlier measurements within one permission check
 
 

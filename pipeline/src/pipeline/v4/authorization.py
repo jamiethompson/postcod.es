@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from . import manifest, registry, service
-from .policy import check_grant_times
+from .policy import GrantWindow
 
 
 def _read_only(*args, **kwargs):
@@ -47,7 +47,8 @@ class RunAuthorization:
         records = registry.current_grants(conn)
         service.validate_lock(lock, environment=selected.environment, root=selected.root,
                               grant_records=records, watch=watch)
-        check_grant_times(lock['grants'])
+        self.grant_window = GrantWindow(lock['grants'])
+        self.grant_window.check()
 
         # Only the product and parser family choose installed code and resources.
         # File-specific header and version hashes were checked on every input.
@@ -66,10 +67,10 @@ class RunAuthorization:
             service.validate_lock(lock, environment=self.selected.environment,
                                   root=self.selected.root, grant_records=registry.current_grants(conn))
         else:
-            check_grant_times(lock['grants'])
+            self.grant_window.check()
             manifest.validate_transforms(lock['transforms'], lock['config'])
             for item in self.parsers:
                 manifest.validate_parser(item)
             if not self.watch.unchanged():
                 service.check_input_folder(lock, self.selected.root)
-        check_grant_times(lock['grants'])
+        self.grant_window.check()
