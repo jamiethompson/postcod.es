@@ -353,6 +353,25 @@ these cases, including the redacted CLI error and a repeated walk after
 removing the header. Folder and file names are sorted within each directory
 to give a stable first error for a fixed set of faults.
 
+On Linux, the monitor can take the last two file descriptors for the
+mount table and inotify. If a directory listing then reports `EMFILE`
+while the observer is active, close it and start the entire walk once
+more without monitoring. Discard both sets of paths and physical identities
+from the first attempt. Compare only the complete second inventory with
+the original declaration. Permission errors, an unmonitored failure or
+another interrupted listing still stop the check.
+
+The [folder tests](../../../../tests/test_v4_folder_changes.py) interrupt
+a listing with 10 and 100 tiles plus a shared header. Both sizes require
+one partial walk and one fresh walk. An extra file on the second walk still
+fails. Separate Linux processes exercise one, two and three free descriptors
+on tmpfs. Only the third case retains monitoring. The retry adds at most
+one walk to the first check, with memory proportional to the file count.
+Subsequent checks must list everything again. Ten times as many files and
+ten times as many checks can still mean 100 times the work. Measure this
+on the actual working volume inside a future build job before relying on
+monitoring at national scale.
+
 The CLI requires a real data root. Within it, the declared input folder can
 be a link to another folder under that root. For example, if `data/inputs`
 points to `data/store`, the roster check walks all of `data/store` under
