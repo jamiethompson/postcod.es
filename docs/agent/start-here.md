@@ -9,7 +9,11 @@ Before any V4 developer or review assignment, read [Working at national scale](s
 and root `AGENTS.md` section 10. Include the actual workload, repeated work and
 memory assumptions in the brief, including when replacing another agent.
 
-## Golden Path
+For V4, use the [codebase map](codebase-map.md#v4) to find the rule and test
+you are changing. Apply the [developer readability check](../../AGENTS.md#11-keep-v4-understandable-and-navigable-for-human-developers)
+in the brief and review.
+
+## V3 workflow
 1. Read V3 spec docs:
    - `docs/architecture/README.md`
    - `docs/architecture/relationships-overview.md`
@@ -29,7 +33,7 @@ memory assumptions in the brief, including when replacing another agent.
    - `pipeline build verify --build-run-id <build_run_id>`
    - `pipeline build publish --build-run-id <build_run_id> --actor <name>`
 
-## Critical Contracts
+## V3 contracts
 - Raw layer is immutable.
 - `derived.postcode_street_candidates` is append-only evidence.
 - Pass 3 promotion is insert-only with lineage links.

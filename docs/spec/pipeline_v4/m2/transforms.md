@@ -1,5 +1,8 @@
 # PostgreSQL fixture transforms
 
+[Follow a property with conflicting street links](../../../agent/codebase-map.md#try-one-change-on-paper)
+from the matching rule to the SQL and its regression test.
+
 M2 executes the invented r1 relationships through one PostgreSQL path. The immutable generator is copied verbatim from the Python block in [handover 12](../handover/r1/12-fixtures.md); its wrapper places eight source members under `inputs/` and moves the historical generator lock to `fixture-source-lock.json`. That historical document is acquisition evidence, not an executable V4 lock. The executable request helper separately binds typed parser, matching rules, grants and actual PostgreSQL dependencies.
 
 The fixture adapters validate literal headers, positive identifier syntax, calendar months, territory/country agreement and coordinate pairs. Archived source bytes remain unchanged. Parsed source rows retain native fields and typed fields. Consistent Northern Ireland rows are excluded at typed intake; conflicting territory fields fail with redacted errors. No native-source permission is inferred.

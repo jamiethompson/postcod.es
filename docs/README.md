@@ -1,11 +1,18 @@
-# Documentation Index
+# Developer documentation
+
+**[New to postcod.es? Start with the developer wiki](https://github.com/jamiethompson/postcod.es/wiki)**
+
+Follow one postcode through the build, then use the reference below for the
+exact rules and tests that apply to this checkout.
+
+## Repository reference
 
 This docs tree is organized for fast agent onboarding and precise implementation.
 
 ## Read Order
 1. `docs/agent/start-here.md`
 2. `docs/architecture/README.md`
-3. `docs/agent/codebase-map.md`
+3. [Codebase map for V4 and V3](agent/codebase-map.md)
 4. `docs/agent/runbook.md`
 5. `docs/spec/pipeline_v3/spec.md`
 6. `docs/spec/pipeline_v3/data_model.md`
