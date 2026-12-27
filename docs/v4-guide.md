@@ -232,6 +232,20 @@ Crown Dependency directory status and street coverage are separate capabilities.
 The [territory rules](spec/pipeline_v4/contracts/territories-v1.md) explain those
 boundaries. Automatic prefill remains disabled.
 
+### Can we tell someone a postcode is missing?
+
+Suppose a lookup for a Jersey postcode finds no record. First ask
+whether this release covers Jersey. A directory that calls itself
+complete but lists no territory contradicts itself. We return
+`unavailable` before looking for the postcode.
+
+If the directory is reliable but covers only a region, a missing record
+means `incomplete`. Only a complete national release with explicit
+permission to report absence can answer `unknown` for a missing key.
+That means absent from this release. A real address can still exist.
+Our invented builds cannot make that claim.
+[See the three island examples](../tests/test_v4_m2_resolver.py).
+
 ### What does a nearby road tell us?
 
 For eligible Great Britain postcodes with no named property votes, the fixture

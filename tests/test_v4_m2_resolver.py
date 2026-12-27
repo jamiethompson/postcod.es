@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import Mock
 
 from pipeline.v4 import canonical as c
 from pipeline.v4.capabilities import fixture_capabilities
@@ -75,6 +76,53 @@ class ResolverTests(unittest.TestCase):
         metadata["policy_validated"] = False
         self.assertEqual(resolve_postcode(case["input"], read_metadata=lambda: metadata,
                          read_row=lambda *_: self.fail("denied policy must not query membership"))["result"], "unavailable")
+
+    def test_complete_island_absence_requires_its_declared_territory(self):
+        for case_id in ("island_gy", "island_im", "island_je"):
+            with self.subTest(case=case_id):
+                case = next(case for case in self.cases if case["id"] == case_id)
+                metadata = oracle_metadata(dict(case, completeness="complete", absence_claims=True))
+                code = normalize_postcode(case["input"])
+                domain = next(row for row in metadata["capabilities"]["domains"] if row["domain"] == postcode_domain(code))
+                read_row = Mock(return_value=None)
+                result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+                self.assertEqual((result["result"], result["reason_codes"]), ("unknown", ["not_in_release"]))
+                read_row.assert_called_once_with(code, metadata["state"]["active_release_id"])
+
+                read_row.reset_mock()
+                domain["territories"] = []
+                metadata["state"]["capability_digest"] = c.canonical_digest(metadata["capabilities"])
+                result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+                self.assertEqual((result["result"], result["reason_codes"]), ("unavailable", ["lookup_unavailable"]))
+                read_row.assert_not_called()
+
+                # Even without a negative answer, a complete island
+                # directory cannot omit the one territory it represents.
+                metadata["capabilities"]["scope"]["kind"] = "region"
+                domain["absence_claims"] = False
+                metadata["state"]["capability_digest"] = c.canonical_digest(metadata["capabilities"])
+                result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+                self.assertEqual(result["result"], "unavailable")
+                read_row.assert_not_called()
+
+    def test_partial_standard_directory_can_be_complete_for_a_region(self):
+        case = next(case for case in self.cases if case["id"] == "complete_unknown")
+        metadata = oracle_metadata(case)
+        capability = metadata["capabilities"]
+        standard = next(row for row in capability["domains"] if row["domain"] == "STANDARD")
+        standard["territories"] = ["ENG"]
+        metadata["state"]["capability_digest"] = c.canonical_digest(capability)
+        read_row = Mock(return_value=None)
+        result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+        self.assertEqual((result["result"], result["reason_codes"]), ("unavailable", ["lookup_unavailable"]))
+        read_row.assert_not_called()
+
+        capability["scope"]["kind"] = "region"
+        standard["absence_claims"] = False
+        metadata["state"]["capability_digest"] = c.canonical_digest(capability)
+        result = resolve_postcode(case["input"], read_metadata=lambda: metadata, read_row=read_row)
+        self.assertEqual((result["result"], result["reason_codes"]), ("incomplete", ["incomplete_coverage"]))
+        read_row.assert_called_once()
 
     def test_incomplete_matching_withholds_stale_streets(self):
         case = next(case for case in self.cases if case["id"] == "found_incomplete_evidence")

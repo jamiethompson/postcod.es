@@ -70,3 +70,30 @@ The independent resolver checks distinguish malformed and BT routing with zero m
 Source reordering must preserve logical answers while changing input identities and source-position lineage. Metadata-only planning may leave source-byte checks pending. Explicit source verification with the original lock must detect the same-size mutation even when the relative path and modification time are restored. An incomplete dependency scope cannot assert complete street evidence or definitive absence. Pure complete-directory resolution oracles remain separate from lab fixture publication and grants.
 
 BT/country mismatches, impossible island country mappings and unknown country codes must fail with their specific redacted routing error. Malformed input, plausible BT, unknown in a supported complete directory, incomplete regional absence and unavailable state must produce distinct resolution envelopes. Fixture grants are synthetic lab permissions, never production authority.
+
+### Checking territories before reading a postcode
+
+[The resolver](../../../../pipeline/src/pipeline/v4/resolver.py) checks
+the release's directory claims before the first membership read.
+The [resolver cases](../../../../tests/test_v4_m2_resolver.py) recompute
+the descriptor digest after each edit. Matching the digest alone cannot
+prove that a coverage statement makes sense.
+
+| Directory claim | Expected result when the record is absent | Reads |
+| --- | --- | ---: |
+| Complete GY without GG, IM without IM, or JE without JE | `unavailable` | 0 |
+| Complete national STANDARD with only ENG | `unavailable` | 0 |
+| Complete regional STANDARD with ENG and no absence claims | `incomplete` | 1 |
+| Complete national island with its territory and authorised absence in the test oracle | `unknown` | 1 |
+
+All three empty island examples previously returned `unknown` after
+reading membership. A complete island must name the correct single
+territory even for a region. The special syntax route retains its empty
+territory list. BT still stops before metadata. Six fixed domain records
+are checked regardless of the number of files, properties or postcodes.
+No registry query or source scan is added.
+
+This is a consistency check on declared territories. Proving each
+source's permitted use and reconciling actual directory coverage are
+separate preconditions. Fixtures still forbid absence claims. See the
+[resolution contract](../contracts/resolution-v1.md).
