@@ -137,7 +137,9 @@ class NativeNameProjectionTests(unittest.TestCase):
                 self.assertEqual({row['display_name'] for row in projected_names}, expected_names)
                 self.assertTrue(all(row['usrn'] == 101 and row['status'] is None
                                     and row['valid_from'] is None and row['valid_until'] is None
-                                    and row['quality'] == {'eligible_name': True} for row in projected_names))
+                                    and row['quality'] == ({'eligible_name': True, 'paired_name_key': 'WATER ROAD'}
+                                        if row['display_name'] in ('Water Road', 'Heol Dŵr')
+                                        else {'eligible_name': True}) for row in projected_names))
                 self.assertEqual(next(row['language'] for row in projected_names if row['display_name'] == 'Unknown Lane'), 'und')
                 self.assertEqual(next(row['language'] for row in projected_names if row['display_name'] == 'Sràid Ùr'), 'gd')
                 claims = [row for row in result['evidence'] if row['method'] == 'whole_road_name/1']

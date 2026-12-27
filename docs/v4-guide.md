@@ -183,11 +183,29 @@ settings. We keep B’s English record as evidence and leave its Welsh field
 blank. Missing information and contradictory information lead to different
 decisions.
 
-The same choice matters if two street identifiers produce one name in the
-postcode lookup. Suppose one property links to each identifier. The display
-can still say Stryd Fawr and count both properties. We retain both identifiers
-internally, leave the single public identifier empty and flag the ambiguity.
-Choosing the wording doesn’t tell us which identifier to give the caller.
+### What if the records belong to different streets?
+
+Give A and B different street identifiers and one property each. Each street
+now has a consistent name of its own. They keep **one vote each**. English
+readers can see High Street twice with different identifiers. Welsh readers
+see Stryd Fawr and Stryd Newydd. A third street called only High Street
+cannot tell us which of those pairs it belongs to, so it stays separate.
+
+Now take B out of the example. Another property’s street record says only
+Stryd Fawr, with no language recorded. There is just one pair at the postcode
+that includes Stryd Fawr. We can count both properties together under that
+pair. We retain both street identifiers in the evidence, leave the public
+identifier empty and flag the ambiguity. The original missing language
+stays unknown. [See the Welsh and Gaelic tests](../tests/test_v4_native_names_voting.py).
+
+### Why did these two properties lose their votes?
+
+Suppose the first property has no street link. The second has a link, but
+the only name on it is the route number A390. The postcode has two properties,
+zero votes and two unresolved properties. Its summary gives both reasons.
+Look at the second property and you should see only the unsuitable name.
+Telling someone to look for a missing link there would send them looking
+for a link we already have.
 
 ## Why a plausible street name may still be withheld
 

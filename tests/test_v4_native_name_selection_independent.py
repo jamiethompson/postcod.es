@@ -202,6 +202,7 @@ class NativeNameClaimsIndependentTests(unittest.TestCase):
             self.assertEqual(paired['facts']['name_selection']['selected_slot'], 'primary')
             self.assertEqual(len([parent for parent in paired['parents'] if parent['role'] == 'whole_road_name']), 3)
             self.assertTrue(all(row['status'] is None and row['valid_from'] is None and row['valid_until'] is None
-                                and row['quality'] == {'eligible_name': True} for row in result['street_name']))
+                                and row['quality'] == {'eligible_name': True, 'paired_name_key': 'PRIMARY ROAD'}
+                                for row in result['street_name']))
             self.assertEqual(len([row for row in result['evidence'] if row['input_id'] == selected['input_id']]), 3)
             self.assertEqual(path.read_bytes(), original_bytes)

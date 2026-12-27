@@ -197,10 +197,16 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
                                      "name_selection": {**row["name_selection"], "selected_slot": slot["slot"]}})
     else:
         retained = joined
+    pair_keys = sorted(pair)
     for row in retained:
+        quality = {"eligible_name": plausible(row["display_name"])}
+        if not row["native_name"]:
+            quality["contemporary_fixture"] = True
         key = name_key(row["display_name"], aliases)
         if row["native_name"] and key in pair:
-            key = min(pair, key=lambda value: value.encode("utf-8"))
+            # Keep the other key for comparing *different* USRNs later.
+            # The minimum alone cannot distinguish two pairs sharing a label.
+            key, quality["paired_name_key"] = pair_keys
         facts = {"usrn": row["usrn"], "name_key": key, "whole_road_toid": row["whole_road_toid"]}
         if row["native_name"]:
             facts["name_selection"] = row["name_selection"]
@@ -209,5 +215,4 @@ def write_names(conn, tables, evidence, batches, joined, aliases):
              facts)
         append_output(conn, tables, batches, "street_name", {"usrn": row["usrn"], "name_key": key, "language": row["language"] if row["native_name"] else "en", "evidence_id": identifier,
               "display_name": row["display_name"], "name_type": "Named Road", "status": None if row["native_name"] else "current", "path": "whole_road_lids10",
-              "valid_from": None, "valid_until": None, "quality": {**({} if row["native_name"] else {"contemporary_fixture": True}),
-              "eligible_name": plausible(row["display_name"])}})
+              "valid_from": None, "valid_until": None, "quality": quality})

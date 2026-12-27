@@ -294,6 +294,89 @@ class NativeNamesVotingTests(unittest.TestCase):
                 self.assertEqual(street['property_count'], 1)
                 self.assertEqual(str(street['support_share']), '0.3334')
 
+    def test_incompatible_bilingual_pairs_across_usrns_keep_separate_votes(self):
+        # Each source order reuses intake across both display preferences.
+        # A third record with only the shared word must never bridge both pairs.
+        for language, tag, first_label, second_label in (
+                ('cy', 'cym', 'Stryd Fawr', 'Stryd Newydd'),
+                ('gd', 'gla', 'Sràid Mhòr', 'Sràid Ùr')):
+            identities = []
+            supplied = [
+                record(NAME1='High Street', NAME1_LANG='eng', NAME2=first_label, NAME2_LANG=tag),
+                record(ID='osgb1000000000000002', NAME1='High Street', NAME1_LANG='eng',
+                       NAME2=second_label, NAME2_LANG=tag),
+                record(ID='osgb1000000000000003', NAME1='High Street', NAME1_LANG='eng'),
+            ]
+            for reverse in (False, True):
+                outputs = self.project(supplied, reverse=reverse,
+                                       language_orders=(('en', language), (language, 'en')))
+                for preferences, output in outputs.items():
+                    with self.subTest(language=language, reverse=reverse, preferences=preferences):
+                        ranked = {tuple(row['usrns']): row for row in output['R']['ranked']
+                                  if row['postcode_norm'] == 'LN11AA'}
+                        self.assertEqual(set(ranked), {(101,), (102,), (103,)})
+                        self.assertEqual(ranked[(103,)]['property_count'], 1)
+                        identities.append({key: tuple(row[field] for field in
+                                           ('candidate_id', 'rank', 'support_share', 'property_count'))
+                                           for key, row in ranked.items()})
+                        for usrn, label in ((101, first_label), (102, second_label)):
+                            row = ranked[(usrn,)]
+                            self.assertEqual(row['property_count'], 1)
+                            self.assertEqual(len(row['evidence_ids']), 1)
+                            self.assertNotIn('multiple_ids', row['reason_codes'])
+                            street, = [s for s in output['L']['street']
+                                       if s['postcode_norm'] == 'LN11AA' and s['usrn'] == usrn]
+                            self.assertEqual(street['street_name'], label if preferences[0] == language else 'High Street')
+                            self.assertEqual(street['property_count'], 1)
+                            claim, = [e for e in output['N']['evidence']
+                                      if e['method'] == 'whole_road_name/1' and e['facts']['usrn'] == usrn]
+                            self.assertEqual(sum(p['role'] == 'whole_road_name' for p in claim['parents']), 1)
+                        self.assertEqual(sorted(str(row['support_share']) for row in ranked.values()),
+                                         ['0.3333', '0.3333', '0.3334'])
+                        serialized = json.dumps(output['L']['lineage'], ensure_ascii=False)
+                        for label in ('High Street', first_label, second_label):
+                            self.assertIn(label, serialized)
+            self.assertTrue(all(identity == identities[0] for identity in identities[1:]))
+
+    def test_untagged_nonminimum_pair_label_across_usrns_merges_both_votes(self):
+        for language, tag, label in (('cy', 'cym', 'Stryd Fawr'), ('gd', 'gla', 'Sràid Mhòr')):
+            identities = []
+            supplied = [
+                record(NAME1='High Street', NAME1_LANG='eng', NAME2=label, NAME2_LANG=tag),
+                record(ID='osgb1000000000000002', NAME1=label, NAME1_LANG=''),
+                record(ID='osgb1000000000000003', NAME1='Park Lane', NAME1_LANG='eng'),
+            ]
+            for reverse in (False, True):
+                outputs = self.project(supplied, reverse=reverse,
+                                       language_orders=(('en', language), (language, 'en')))
+                for preferences, output in outputs.items():
+                    with self.subTest(language=language, reverse=reverse, preferences=preferences):
+                        self.assertEqual({tuple(row['usrns']) for row in output['R']['ranked']
+                                          if row['postcode_norm'] == 'LN11AA'}, {(101, 102), (103,)})
+                        ranked, = [row for row in output['R']['ranked']
+                                   if row['postcode_norm'] == 'LN11AA' and row['usrns'] == [101, 102]]
+                        expected = label if preferences[0] == language else 'High Street'
+                        self.assertEqual(ranked['display_name'], expected)
+                        self.assertIn('multiple_ids', ranked['reason_codes'])
+                        self.assertEqual(len(ranked['evidence_ids']), 2)
+                        supports = {row['facts']['usrn']: row['facts']['display_name']
+                                    for row in output['E']['evidence'] if row['evidence_id'] in ranked['evidence_ids']}
+                        self.assertEqual(supports, {101: expected, 102: label})
+                        street, = [row for row in output['L']['street']
+                                   if row['postcode_norm'] == 'LN11AA' and row['candidate_id'] == ranked['candidate_id']]
+                        self.assertIsNone(street['usrn'])
+                        self.assertEqual(street['street_name'], expected)
+                        self.assertEqual((street['rank'], str(street['support_share']), street['property_count']),
+                                         (1, '0.6667', 2))
+                        identities.append(tuple(street[field] for field in
+                                          ('candidate_id', 'rank', 'support_share', 'property_count')))
+                        witness, = [row for row in output['N']['street_name'] if row['usrn'] == 102]
+                        self.assertEqual(witness['language'], 'und')
+                        serialized = json.dumps(output['L']['lineage'], ensure_ascii=False)
+                        self.assertIn(label, serialized)
+                        self.assertIn('High Street', serialized)
+            self.assertTrue(all(identity == identities[0] for identity in identities[1:]))
+
     def test_welsh_road_and_route_alternative_keep_one_vote_and_both_source_parents(self):
         outputs = self.project([
             record(NAME1='Stryd Fawr', NAME1_LANG='cym', NAME2='A123', NAME2_LANG='eng'),
