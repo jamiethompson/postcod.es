@@ -62,11 +62,16 @@ looks for blocked claims.
 
 We counted rows emitted and removed by filters times loops in PostgreSQL
 execution plans, including nested statements with `auto_explain`. The queue
-and reverse links used indexes. At 3,200 claims they made 15,818 and 9,594
-local buffer accesses respectively. Temporary bytes include all closure
-tables, large values and indexes just before cleanup. The largest chain
+and reverse links used indexes. At 3,200 claims the queue made 9,508 local
+buffer accesses and the reverse links made 9,594. Count the queue’s bitmap
+heap scan once. Its total includes the 6,310 accesses reported by the
+index scan underneath it. Adding them again would count those accesses
+twice.
+
+Temporary bytes include all closure tables, large values and indexes just
+before cleanup. The largest chain
 used about 56% more database space. Peak Python allocations measured with
-`tracemalloc` while consuming the stream fell from 1,958,091 to 1,420,056
+`tracemalloc` while consuming the stream fell from 1,958,091 to 1,418,957
 bytes, excluding input construction and retained comparison results.
 
 Two more shapes used 32 and 320 branches each. One linked that many sources
