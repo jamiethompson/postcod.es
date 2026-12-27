@@ -38,8 +38,9 @@ A separate question is whether the same files are still in the folder.
    Each later check verifies the starting path and its physical identity
    and looks for any pending event. Two workers share one observation.
    The first event invalidates it for both, including when a change was
-   undone. We do a full inventory at every subsequent check, with the same
-   refusal codes as before. Inspection also ends with a fresh listing.
+   undone. One worker starts a fresh observation and performs the full
+   inventory while the other waits. It checks the new observation again
+   before sharing the result. Inspection still ends with a fresh listing.
    Nothing is shared with the next command.
 
 The folder shortcut is restricted to link-free local lab trees on the
@@ -67,7 +68,7 @@ again. It never proves that the contents of an individual file are correct.
 - On the local Mac data volume and hosted Linux temporary memory filesystem,
   [whole-command tests](../../../../tests/test_v4_authorization_growth.py)
   require one full inventory during intake, one during reuse and two during
-  inspection. A forced fallback with ten inputs requires 34, 14 and 13 full
+  inspection when observation stays quiet. A forced fallback with ten inputs requires 34, 14 and 13 full
   inventories respectively. Both paths verify the saved copies and their
   content, lineage and physical hashes.
 
@@ -94,17 +95,77 @@ A fresh intake has `3N + 4` live checks for N input files. In the
 with 100 inputs, 99 checks confirmed an unchanged tree. The other 205
 included the first inventory. The original trigger is unknown.
 
-To reproduce that count on a monitored test volume, create and remove
-a temporary file inside the fixture input folder just before the Nth
-call to `unchanged` during single-worker intake. Count the real file
-visits during the command. With one permission, the 10-file case took
-25 inventories and 250 visits. With 100 files it took 205 inventories
-and 20,500 visits, both with one and with ten rows per added file.
-The controlled event explains the count.
+[A later Ubuntu run](https://github.com/jamiethompson/postcod.es/actions/runs/52165528721)
+recorded 301 clean checks and three inventories in 304 checks. Its first
+signal was `mount_table=0xa`. The diagnostic cannot tell us what caused
+the second refresh or the earlier 205 inventories. Two separate simulated
+mount signals reproduced the three-inventory result.
 
-The fallback still scales quadratically in the number of files when
-monitoring stops early. Measure the intended volume before accepting a
-national build. A successful retry cannot clear this concern.
+The test now counts the original Linux poll results without reading twice.
+Each mount-only notification at a live check (`POLLPRI` with or without
+`POLLERR`) requires exactly one extra inventory. The combined directory
+and mount signal counts as a single directory event. The deliberate file
+mutation must produce an inotify signal on the hosted Linux runner.
+Unexpected directory events, unaccounted scans, failed monitoring and
+a second change during the same scan still fail the quiet-volume check.
+Every live check must still have exactly one inventory or one clean result.
+M mount changes during a quiet intake of N files cost (1 + M) × N member
+visits. Frequent changes can still make the work quadratic.
+
+### Recovering after a single change
+
+[The worker tests](../../../../tests/test_v4_folder_refresh.py) pause the
+first worker during the new listing. The other worker must wait. An error
+closes every acquired handle before the waiting worker proceeds. No worker
+can reuse the old listing, a partial listing or an unverified one.
+
+Every refresh checks the root again and registers each directory before
+listing it. If another event arrives during the scan, a registration fails
+partway through, or a file link breaks coverage, we discard the observation
+and check the whole roster once without monitoring. That check includes
+folders already passed. There is no retry loop. When no observation is
+available, each worker independently checks every member at every checkpoint.
+A failed first registration needs just the initial unmonitored walk.
+
+**Whole command on macOS.** Create and remove a temporary file in the
+fixture input folder before call N to `unchanged` during single-worker
+intake with one permission. Count real file visits during intake. The
+comparison starts at `4d938bd`. No raw supplier data is involved.
+
+| Files | Rows per added file | Live checks | Inventories before → after | Visits before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 1 | 34 | 25 → 2 | 250 → 20 |
+| 100 | 1 | 304 | 205 → 2 | 20,500 → 200 |
+| 100 | 10 | 304 | 205 → 2 | 20,500 → 200 |
+
+Two-worker reuse took one inventory and inspection took two. For each
+case, intake identities, content, source history and physical hashes
+matched through both operations. The growth test holds rows per added
+file at one for the transient event. Quiet runs still require just one
+initial inventory. A refresh adds a single check of the new observation
+after the walk. It does not skip any live grant or clock check.
+
+**Nested folders on macOS.** These separate probes use N invented tiles
+plus one shared header across G equally populated groups. List once,
+recheck `3N + 4` times with a transient change in the last group before
+recheck N, then leave an extra file there for one more check. The counts
+include that final refusal. All cases failed with `unexpected_part` and
+stopped the run as required. Each full inventory covers G + 3 folders.
+
+| Tiles / groups | Directory listings before → after | Member checks before → after | Watch registrations before → after |
+| --- | ---: | ---: | ---: |
+| 10 / 1 | 108 → 12 | 298 → 34 | 4 → 12 |
+| 10 / 10 | 351 → 39 | 298 → 34 | 13 → 39 |
+| 100 / 1 | 828 → 12 | 20,908 → 304 | 4 → 12 |
+| 100 / 100 | 21,321 → 309 | 20,908 → 304 | 103 → 309 |
+| 819 / 3 | 9,870 → 18 | 1,348,901 → 2,461 | 6 → 18 |
+
+A stable tail needed no further walks before the deliberate extra file.
+The earlier observer closes before registering a replacement, so only one
+set of registrations is live. These are filesystem operation counts.
+The probe omits database, grant and parser work. Frequent changes or an
+unsupported volume can still force a full walk per check. Measure those
+cases on the intended volume before accepting a national build.
 
 ### Count all the work
 

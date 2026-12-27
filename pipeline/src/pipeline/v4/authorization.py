@@ -71,6 +71,5 @@ class RunAuthorization:
             manifest.validate_transforms(lock['transforms'], lock['config'])
             for item in self.parsers:
                 manifest.validate_parser(item)
-            if not self.watch.unchanged():
-                service.check_input_folder(lock, self.selected.root)
+            self.watch.recheck(lock, self.selected.root)
         self.grant_window.check()

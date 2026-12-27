@@ -372,18 +372,25 @@ details again. A revoked or expired permission stops the work.
 The folder can change too. We list it in full at the start. On supported
 local disks, the operating system tells us when someone adds, moves or
 removes a file. We start listening in each folder before listing its
-contents. If anything changes, or we cannot reliably listen, we check
-the full list again at every remaining step. A link to a file elsewhere
-also requires full checks. In that case the original scaling problem can
-return.
+contents. If a file appears, even briefly, we throw away the old list.
 
-One change can be enough. In a test with 100 files, we added and removed
-a file after 99 checks had found no change. The next check had to list
-the folder. So did all the remaining checks. Including the initial list,
-we scanned the folder **205 times**. If a quiet run fails the one-scan
-check, look for the
-[first signal](spec/pipeline_v4/m3/authorization-scaling.md#why-did-we-start-listing-the-folder-again)
-before assuming the files changed 205 times.
+### How can one change cause 205 scans?
+
+We briefly added and removed a file in a folder with 100 inputs. After
+99 checks had found no change, we could no longer trust that first list.
+We used to check the entire folder at every remaining step. Including
+the first scan, that meant 205 scans, or 20,500 file visits.
+
+Now one worker starts listening again **before** making a fresh list.
+The other worker waits until the list is complete and checked. With
+no further changes the same example takes two scans, or 200 visits.
+An undeclared file still stops the build.
+
+What if a file changes in a folder we have just passed? If we detect
+another change during the new scan, we start over without monitoring.
+We then check every file at each remaining step. The same slower path
+applies when monitoring is unavailable or a file links elsewhere.
+[See what triggered the scan and how we counted visits](spec/pipeline_v4/m3/authorization-scaling.md#why-did-we-start-listing-the-folder-again).
 
 Even listening for changes can use the last file handle the
 operating system will give us. If we then run out of handles while listing
