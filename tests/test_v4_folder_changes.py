@@ -121,12 +121,12 @@ def test_context_closes_observer_and_all_directory_descriptors(tmp_path):
 
 
 @pytest.mark.parametrize('count', [10, 100])
-def test_link_free_local_roster_records_native_support(tmp_path, record_property, count):
+def test_link_free_local_roster_records_native_support(tmp_path, record_testsuite_property, count):
     inputs = roster(tmp_path, count)
     with FolderChanges() as watch:
         manifest.check_roster(tmp_path, 'inputs', inputs, watch=watch)
         supported = watch.unchanged()
-        record_property(f'folder_changes_enabled_{count}_members', supported)
+        record_testsuite_property(f'folder_changes_enabled_{count}_members', supported)
         assert type(supported) is bool
         # Unsupported hosts must retain the full-walk fallback. An enabled
         # observer must also remain clean on a second immediate query.
@@ -138,7 +138,7 @@ def test_link_free_local_roster_records_native_support(tmp_path, record_property
     'move_out_and_back', 'replace_nested_folder', 'replace_root',
     'replace_parent', 'directory_chmod',
 ])
-def test_structural_change_immediately_invalidates_folder_observation(tmp_path, record_property, mutation):
+def test_structural_change_immediately_invalidates_folder_observation(tmp_path, record_testsuite_property, mutation):
     parent = tmp_path / 'parent'
     root = parent / 'data'
     inputs = roster(root, 3)
@@ -146,7 +146,7 @@ def test_structural_change_immediately_invalidates_folder_observation(tmp_path, 
     header = root / inputs[0]['acquisition']['header_path']
     with FolderChanges() as watch:
         manifest.check_roster(root, 'inputs', inputs, watch=watch)
-        record_property('folder_changes_enabled_before_mutation', watch.unchanged())
+        record_testsuite_property(f'folder_changes_enabled_before_{mutation}', watch.unchanged())
         if mutation == 'new_nested_file':
             (member.parent / 'undeclared.csv').write_bytes(b'extra')
         elif mutation == 'removed_shared_header':

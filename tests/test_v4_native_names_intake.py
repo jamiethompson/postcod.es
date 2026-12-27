@@ -21,6 +21,7 @@ from pipeline.v4 import canonical as c, manifest, service, native_names_intake, 
 from pipeline.v4.adapters import native_names
 from pipeline.v4.errors import V4Error
 from pipeline.v4.executor import run_lock
+from pipeline.v4.folder_changes import FolderChanges
 from pipeline.v4.fixtures.golden import generate_fixture
 from pipeline.v4.fixtures.request import refresh_request
 from pipeline.v4.store import PostgresStore, engine_fingerprint
@@ -227,6 +228,14 @@ class NativeNamesIntakeTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, 'unexpected_part')
             extra.unlink()
             self.store.authorize(conn, lock)
+
+            # A read-only declaration does not freeze the installed package.
+            # Even a whitespace-only edit changes the pinned contract bytes.
+            with FolderChanges() as watch:
+                checked = self.store.prepare_run(conn, lock, watch)
+                with patch.object(Path, 'read_bytes', changed), self.assertRaises(V4Error) as caught:
+                    self.store.authorize(conn, checked)
+                self.assertEqual(caught.exception.code, 'schema_mismatch')
 
     def test_missing_duplicate_unexpected_and_mixed_tiles_refuse_before_source_reads(self):
         for mutation in ('missing', 'duplicate', 'unexpected', 'mixed'):
