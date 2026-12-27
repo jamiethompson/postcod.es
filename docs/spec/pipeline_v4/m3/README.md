@@ -102,6 +102,8 @@ E/R/lookup scans and batches touched output writes. Complete before/after lineag
 comparisons cover many keys and skew; whole-relation memory and national SQL
 limits remain explicit blockers.
 
+The [lineage checks](lineage-checks.md) cover repeated work in long evidence
+chains and records with many incoming and outgoing links.
 The [memory review](memory-design.md) follows one property through the final
 candidate. The [combined evidence](property-recovery-evidence.md) covers
 [translation voting](native-names-corrections.md), [property batches](property-batches.md)

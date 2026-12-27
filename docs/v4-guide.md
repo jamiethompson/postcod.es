@@ -344,6 +344,24 @@ stopped the work. It still asks the database whether anyone changed or
 withdrew a permission. That last step gets more expensive as the number
 of separate permissions grows.
 
+### Can an answer accidentally support itself?
+
+Suppose we suggest West Parade because a property belongs to that street.
+If the only reason we think it belongs there is our own suggestion, we have
+a circular explanation. A build with a circle anywhere in the evidence fails,
+even if the other streets have sound explanations.
+
+We start with the original records. Each later conclusion keeps a count of
+the links it is still waiting for. When we verify a conclusion, we follow
+its links to the conclusions that depend on it and reduce their counts.
+Anything that reaches zero is ready. If work stops with outstanding links,
+there is a circle somewhere in that group.
+
+Keeping an index of those links lets the database go straight to the affected
+records. We pay for that index in temporary space. The
+[worked examples](spec/pipeline_v4/m3/lineage-checks.md) show how the cost
+changes with a long chain and with one record used in many places.
+
 ## Why a small build can hide a big problem
 
 The 819-tile example tests recovery across many files. A file containing
