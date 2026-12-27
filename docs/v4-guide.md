@@ -362,6 +362,19 @@ records. We pay for that index in temporary space. The
 [worked examples](spec/pipeline_v4/m3/lineage-checks.md) show how the cost
 changes with a long chain and with one record used in many places.
 
+### What if the sources have different permissions?
+
+Suppose one record draws on two files covered by permission A and a third
+file covered by permission B. Its evidence must list A and B once each.
+Listing A alone leaves a gap. Adding permission C would also be wrong.
+Even a list of the right length can be wrong if it contains A and C.
+
+The database groups the permissions by record and compares both lists.
+It used to reread a large table of expected lists for each record. The
+[worked comparison](spec/pipeline_v4/m3/lineage-checks.md#checking-the-exact-permissions)
+shows how that cost grew even with just three steps between source and answer.
+We still check separately whether the permissions are current.
+
 ## Why a small build can hide a big problem
 
 The 819-tile example tests recovery across many files. A file containing
