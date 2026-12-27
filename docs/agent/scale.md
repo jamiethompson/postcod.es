@@ -83,6 +83,15 @@ cover the same input identities and complete outputs. The largest group,
 repeated file checks across cache operations and national memory requirements
 remain open. Full native execution stays gated.
 
+### Checking nearby roads
+
+[Indexed search](../spec/pipeline_v4/m3/spatial-search.md) decodes each
+road once. In one sparse fixture, the index reduced 200,000 possible
+pairs to 184 candidates. The clustered fixture produced 31,200 actual
+matches. Measure temporary storage, large overlapping boxes and dense
+results on the intended workload. Every real match requires a row and
+its own source history.
+
 ## Earlier review findings
 
 As of 19 December 2026, review of matching-stack revision `70cb84f` found:

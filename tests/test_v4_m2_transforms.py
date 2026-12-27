@@ -423,35 +423,156 @@ class PostgresTransformTests(unittest.TestCase):
         row=next(row for row in data['R']['ranked'] if row['postcode_norm']=='LN11AB')
         self.assertEqual((row['display_name'],row['usrns'],row['property_count']),('Park Street',[102],3))
 
-    def test_spatial_boundary_and_low_quality_are_not_public_choices(self):
-        exact_line = 'LINESTRING(500150 359990,500150 360010)'
-        outside_line = 'LINESTRING(500150.0004 359990,500150.0004 360010)'
+    def test_spatial_boundary_and_provenance_are_preserved_for_private_qa(self):
+        import csv
+        from decimal import Decimal
+        from pipeline.v4.lineage import evidence_id
 
-        def boundary(root):
-            import csv
-            path = root / 'inputs/roads.csv'
+        def line(easting):
+            return f'LINESTRING({easting} 359990,{easting} 360010)'
+
+        near = [(f'near_{offset}', line(500000 + offset), f'{offset}.000', True)
+                for offset in range(1, 9)]
+        primary = [
+            ('s1', line(500150), '150.000', True),
+            ('just_inside', line('500149.9996'), '150.000', True),
+            ('s2', line(500005), '5.000', False),
+            *near,
+        ]
+
+        def populate(root):
+            def road(segment, wkt, included=True):
+                return [segment, 'osgb101', 'West Parade' if included else 'A390', wkt]
+
+            header = ['id', 'road_name_toid', 'name_1', 'wkt']
+            with (root / 'inputs/roads.csv').open('w', newline='') as stream:
+                csv.writer(stream).writerows([
+                    header,
+                    *(road(segment, wkt, included) for segment, wkt, _, included in primary),
+                    road('just_outside', line('500150.0004')),
+                    # The bounding box intersects the search square. Exact distance excludes it.
+                    road('corner', 'LINESTRING(500120 360120,500300 360120)'),
+                    *(road(f'distant_{offset}', line(510000 + offset)) for offset in range(12)),
+                ])
+            with (root / 'inputs/roads-secondary.csv').open('w', newline='') as stream:
+                csv.writer(stream).writerows([header, road('s1', line(500012))])
+
+            path = root / 'inputs/directory.csv'
             with path.open(newline='') as stream:
-                rows = list(csv.reader(stream))
-            exact = rows[1]
-            exact[-1] = exact_line
-            outside = [*exact]
-            outside[0] = 'just_outside'
-            outside[-1] = outside_line
+                directory = list(csv.reader(stream))
+            for row in directory[1:]:
+                if row[0] in ('LN1 1AA', 'LN1 1AG'):
+                    # Same point as the residual postcode, but named or terminated.
+                    row[4:7] = ['500000', '360000', '1']
             with path.open('w', newline='') as stream:
-                csv.writer(stream).writerows([rows[0], exact, outside])
-        data,_,_,_=self.run_fixture(boundary)
-        # Rounded presentation cannot decide membership: both distances display
-        # as 150.000 m, but the unrounded PostGIS predicate admits only s1.
+                csv.writer(stream).writerows(directory)
+
+        def declare_secondary_road_input(request):
+            secondary = deepcopy(next(item for item in request['inputs'] if item['role'] == 'os_open_roads.roads'))
+            secondary['role'] = 'os_open_roads.secondary'
+            secondary['envelope'].update(role='secondary', member='roads-secondary.csv')
+            secondary['acquisition']['path'] = 'inputs/roads-secondary.csv'
+            request['inputs'].append(secondary)
+            request['grants'][0]['roles'] = sorted(item['role'] for item in request['inputs'])
+
+        data, lock, _, _ = self.run_fixture(populate, request_mutation=declare_secondary_road_input)
+        postcode = 'LN11AF'
+        directory, = [row for row in data['D']['directory_base'] if row['postcode_norm'] == postcode]
+        summary, = [row for row in data['E']['postcode_evidence'] if row['postcode_norm'] == postcode]
+        input_ids = {item['role']: item['input_id'] for item in lock['inputs']}
+        roads = {(row['input_id'], row['segment_id']): row for row in data['N']['road_segment']}
+        matches = [
+            *(('os_open_roads.roads', segment, distance, included)
+              for segment, _, distance, included in primary),
+            ('os_open_roads.secondary', 's1', '12.000', True),
+        ]
+        expected_spatial, expected_evidence, expected_parents = [], [], []
+        for role, segment, distance, included in matches:
+            input_id = input_ids[role]
+            road = roads[input_id, segment]
+            parents = [
+                dict(role=edge_role, parent_evidence_id=identifier)
+                for edge_role, source in [('directory_point', directory), ('residual_summary', summary),
+                                          ('road_segment', road)]
+                for identifier in sorted(source['evidence_ids'])
+            ]
+            spatial = dict(postcode_norm=postcode, input_id=input_id, segment_id=segment,
+                           distance_m=distance, included=included,
+                           reason_codes=[] if included else ['no_eligible_name'])
+            claim = dict(input_id=None, source_record=None, method='residual_spatial_qa/1',
+                         grant_digests=[canonical_digest(lock['grants'][0])], parents=parents,
+                         facts={**spatial, 'private_qa_only': True})
+            identifier = evidence_id({'schema': 'v4.evidence/1', **claim})
+            expected_spatial.append({**spatial, 'distance_m': Decimal(distance), 'evidence_ids': [identifier]})
+            expected_evidence.append({'evidence_id': identifier, **claim})
+            expected_parents.extend({'evidence_id': identifier, **parent} for parent in parents)
+
+        # 149.9996 m and 150 m round to 150.000 m and are included. 150.0004 m
+        # rounds to the same value, but remains outside the unrounded search.
         distances = self.conn.execute("""SELECT public.ST_Distance(
             public.ST_SetSRID(public.ST_MakePoint(500000,360000),27700),
             public.ST_GeomFromText(line,27700))::numeric(12,3)
-            FROM (VALUES (%s::text), (%s::text)) AS segments(line)
-        """, (exact_line, outside_line)).fetchall()
-        self.assertEqual([str(row[0]) for row in distances], ['150.000', '150.000'])
-        self.assertCountEqual([(row['segment_id'], str(row['distance_m']), row['included'])
-                               for row in data['S']['spatial']], [('s1', '150.000', True)])
-        self.assertFalse(any(row['postcode_norm']=='LN11AF' for row in data['R']['ranked']))
-        self.assertFalse(any(row['postcode_norm']=='LN11AF' for row in data['L']['street']))
+            FROM (VALUES (%s::text), (%s::text), (%s::text)) AS segments(line)
+        """, (line('500149.9996'), line(500150), line('500150.0004'))).fetchall()
+        self.assertEqual([str(row[0]) for row in distances], ['150.000'] * 3)
+        self.assertCountEqual(data['S']['spatial'], expected_spatial)
+        self.assertCountEqual(data['S']['evidence'], expected_evidence)
+        self.assertCountEqual(data['S']['parent'], expected_parents)
+        self.assertFalse(any(row['postcode_norm'] == postcode for row in data['R']['ranked']))
+        self.assertFalse(any(row['postcode_norm'] == postcode for row in data['L']['street']))
+
+    def test_sparse_spatial_search_uses_the_index_as_inputs_grow(self):
+        from unittest.mock import patch
+        from pipeline.v4.engines import spatial
+
+        # At 400 m spacing each point has exactly one nearby segment if its
+        # matching road exists. The original plan tried every point/road pair.
+        self.conn.execute("""
+            CREATE TEMP TABLE points AS
+                SELECT i::text postcode_norm, 'active' status, 'ENG' territory,
+                       400000 + i*400 easting, 300000 northing, '1' grid_quality,
+                       ARRAY[i::text] evidence_ids FROM generate_series(1,200) i;
+            CREATE TEMP TABLE summaries AS
+                SELECT postcode_norm, 0 named_property_total, true evidence_complete,
+                       evidence_ids FROM points;
+            CREATE TEMP TABLE roads AS
+                SELECT 'input' input_id, i::text segment_id, '{}'::jsonb quality,
+                       ARRAY[i::text] evidence_ids,
+                       encode(public.ST_AsEWKB(public.ST_SetSRID(public.ST_MakeLine(
+                         public.ST_MakePoint(400000+i*400,300005),
+                         public.ST_MakePoint(400050+i*400,300005)),27700)), 'hex') geometry_ewkb
+                FROM generate_series(1,1000) i
+        """)
+        parents = {'D': {'directory_base': ('pg_temp', 'points')},
+                   'E': {'postcode_evidence': ('pg_temp', 'summaries')},
+                   'N': {'road_segment': ('pg_temp', 'roads')}}
+        stream = spatial.stream
+
+        def uses_spatial_index(node):
+            return 'Index Cond' in node or any(uses_spatial_index(child) for child in node.get('Plans', []))
+
+        def explain(conn, statement, params):
+            # Explain the real cursor query, without forcing a planner setting.
+            plan = conn.execute(
+                'EXPLAIN (ANALYZE, TIMING OFF, FORMAT JSON) DECLARE probe CURSOR FOR '
+                + statement.as_string(conn), params).fetchone()[0][0]['Plan']
+            self.assertTrue(uses_spatial_index(plan), plan)
+            return stream(conn, statement, params)
+
+        with patch.object(spatial, 'stream', explain):
+            for points, roads in ((200, 1000), (20, 1000), (20, 100)):
+                with self.subTest(points=points, roads=roads):
+                    self.conn.execute('DELETE FROM points WHERE postcode_norm::int > %s', (points,))
+                    self.conn.execute('DELETE FROM roads WHERE segment_id::int > %s', (roads,))
+                    matches = list(spatial.nearby_roads(self.conn, parents, '150'))
+                    self.assertEqual([(r['postcode_norm'], r['segment_id'], r['distance']) for r in matches],
+                                     sorted((str(i), str(i), 5.0) for i in range(1, points + 1)))
+        # No eligible points means no road scan, even if the source is absent.
+        self.conn.execute("TRUNCATE points")
+        self.conn.execute("DROP TABLE roads")
+        self.assertEqual(list(spatial.nearby_roads(self.conn, parents, '150')), [])
+
+    def test_spatial_requires_usable_residual_grid_quality(self):
         def low_quality(root):
             path=root/'inputs/directory.csv';path.write_text(path.read_text().replace('500000,360000,1','500000,360000,6'))
         data,_,_,_=self.run_fixture(low_quality)
