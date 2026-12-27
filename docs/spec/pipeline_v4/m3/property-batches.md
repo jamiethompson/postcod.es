@@ -38,14 +38,47 @@ parent and output writes flush in batches of at most 500 rows. These are row
 bounds. One row can itself contain many identifiers. The private spatial check
 uses the same parent lookup and batches, while its search remains unindexed.
 
+## Explaining exclusions and keeping history once
+
+Each assignment, link or name gets the reasons for its own excluded uses.
+A shared name keeps the union across its excluded uses even if a different
+property can vote for it. The postcode summary keeps all applicable reasons.
+The direct directory observation remains included. The [two-property test](../../../../tests/test_v4_m2_transforms.py)
+distinguishes a missing street link from a present link to A390. Both
+properties stay in the denominator. Neither votes.
+
+[Matching](../../../../pipeline/src/pipeline/v4/engines/evidence.py) numbers
+the links by USRN within each property before joining assignments. It sends
+the complete assignment history on the first link per property and postcode,
+or on the assignment itself when there is no link. Unknown postcodes still
+affect the history and current count. They have no directory answer to write.
+Retain the history when building the summary and any eligible street support.
+
+The regression holds one known postcode and varies the number of assignments
+and street links for one property together. Counts are taken before the
+builder removes duplicate role and parent pairs.
+
+| Assignments and links each | Summary references at `3f62de9` | Now | History references sent for that postcode |
+| ---: | ---: | ---: | ---: |
+| 10 | 131 | 32 | 11 |
+| 100 | 10,301 | 302 | 101 |
+
+This fixture includes one known directory observation. All the assignment
+identities are retained. Multiple known postcodes still require their own
+histories and street links. The number of assignment and link combinations
+can grow with both inputs. The largest postcode and property remain unbounded.
+
 ## Checks
 
 The reference checkout was `4f22f6e`. With the same source identities the
 golden fixture and two variants adding 100 and 1,000 properties to one postcode
 gave equal row counts and sorted complete-row digests across all 46 relations
 in each run. The variants contain absent and conflicting street links.
-The transform test compares all persisted contents with the original matching
-loops. Canonical order determines receipts independently of insertion order.
+The current transform test compares all persisted contents with the original
+matching loops after correcting the known postcode-wide exclusion reasons in
+the expected fixture. It checks the original two causes before assigning the
+one dictated by each invented property. The frozen implementation stays intact.
+Canonical order determines receipts independently of insertion order.
 A changed executable fingerprint legitimately changes node identities.
 
 ## Road names and geometry

@@ -31,12 +31,19 @@ def materialize(conn, *, node, lock, root, tables, parents):
     """).format(assignment_table,directory)
     links = table(parents["U"]["property_street"])
     names = table(parents["N"]["street_name"])
+    # Number links before the join so the sort never carries a copy of the
+    # entire property history per link. Unknown assignments still affect the
+    # counts and history above, but have no directory result to write here.
     joined = query(conn, sql.SQL("""
-      WITH {}
+      WITH {}, numbered_links AS (
+        SELECT l.*,row_number() OVER (PARTITION BY uprn ORDER BY usrn) link_number
+        FROM {} l)
       SELECT p.postcode_norm,p.uprn,p.current_eligible postcode_eligible,p.current_reasons postcode_reasons,p.evidence_ids postcode_evidence,
-        p.current_count,p.unresolved_assignment,p.assignment_context,
+        p.current_count,p.unresolved_assignment,
+        CASE WHEN coalesce(l.link_number,1)=1 THEN p.assignment_context ELSE '[]'::jsonb END assignment_context,
         l.usrn,l.eligible link_eligible,l.reason_codes link_reasons,l.evidence_ids link_evidence
-      FROM assignments p LEFT JOIN {} l USING(uprn)
+      FROM assignments p LEFT JOIN numbered_links l USING(uprn)
+      WHERE p.assignment_status IS NOT NULL
       ORDER BY p.postcode_norm COLLATE "C",p.uprn,l.usrn
     """).format(assignment_cte,links))
     # SQL counts every assignment before any missing/conflicting-name exclusion.
@@ -109,37 +116,44 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
     if summary["status"] != "active":
         reasons.add("temporal_mismatch")
     eligible_by_street = defaultdict(list)
-    excluded_parents = set()
-    excluded_streets = set()
+    exclusion_reasons = defaultdict(set)
+    excluded_street_reasons = defaultdict(set)
     name_counts = {street["usrn"]: street["name_count"] for street in street_rows}
+    # SQL sends a property's history on its first link only. Keep it once here
+    # so an eligible later link retains the same complete historical parents.
+    history_by_uprn = {}
     for row in pc_rows:
+        if row["assignment_context"]:
+            history_by_uprn[row["uprn"]] = row["assignment_context"]
         usrn = row["usrn"]
-        if usrn is None or not row["postcode_eligible"] or not row["link_eligible"] or name_counts[usrn] != 1:
-            excluded_parents.update(row["postcode_evidence"])
-            excluded_parents.update(row["link_evidence"] or [])
-            excluded_streets.add(usrn)
-        else:
-            eligible_by_street[row["usrn"]].append(row)
-        edges += [("property_assignment", identifier) for identifier in row["postcode_evidence"]]
-        edges += [("street_link", identifier) for identifier in row["link_evidence"] or []]
-        reasons.update(row["postcode_reasons"])
+        row_reasons = set(row["postcode_reasons"]) | set(row["link_reasons"] or ())
         if row["current_count"] > 1 and row["unresolved_assignment"]:
-            reasons.add("temporal_uncertain")
-        for context in row["assignment_context"]:
-            edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
-            edges += [("directory_history", parent) for parent in context["directory_evidence"]]
-        reasons.update(row["link_reasons"] or [])
-        if row["usrn"] is None:
-            reasons.add("no_current_street_link")
+            row_reasons.add("temporal_uncertain")
+        if usrn is None:
+            row_reasons.add("no_current_street_link")
+        elif not name_counts[usrn]:
+            row_reasons.add("no_eligible_name")
+        elif name_counts[usrn] > 1:
+            row_reasons.add("conflicting_names")
+        if usrn is None or not row["postcode_eligible"] or not row["link_eligible"] or name_counts[usrn] != 1:
+            for parent in (*row["postcode_evidence"], *(row["link_evidence"] or ())):
+                exclusion_reasons[parent].update(row_reasons)
+            excluded_street_reasons[usrn].update(row_reasons)
+        else:
+            eligible_by_street[usrn].append(row)
+        edges.extend(("property_assignment", parent) for parent in row["postcode_evidence"])
+        edges.extend(("street_link", parent) for parent in row["link_evidence"] or ())
+        reasons.update(row_reasons)
+    for history in history_by_uprn.values():
+        for context in history:
+            edges.extend(("assignment_history", parent) for parent in context["assignment_evidence"])
+            edges.extend(("directory_history", parent) for parent in context["directory_evidence"])
     for street in street_rows:
         name_evidence = street["name_evidence"] or ()
         edges.extend(("street_name", parent) for parent in name_evidence)
-        if street["usrn"] in excluded_streets:
-            excluded_parents.update(name_evidence)
-        if not street["name_count"]:
-            reasons.add("no_eligible_name")
-        elif street["name_count"] > 1:
-            reasons.add("conflicting_names")
+        if street["usrn"] in excluded_street_reasons:
+            for parent in name_evidence:
+                exclusion_reasons[parent].update(excluded_street_reasons[street["usrn"]])
     if not pc_rows:
         reasons.add("no_property")
     complete = lock["scope"]["complete"]
@@ -152,16 +166,17 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
         "confirmed_streetless":None,"street_mode":"property" if summary["territory"] in ("ENG","WLS","SCT") else "status_only",
         "evidence_complete":complete,"property_total":summary["property_total"],"named_property_total":summary["named_total"],
         "unresolved_property_total":summary["property_total"]-summary["named_total"],"reason_codes":sorted(reasons),"evidence_ids":[identifier]})
-    roles_by_parent = defaultdict(set)
-    for role, parent in edges:
-        roles_by_parent[parent].add(role)
-    for parent in sorted(roles_by_parent):
+    directory_parents = set(summary["evidence_ids"])
+    for parent in sorted({identifier for _, identifier in edges}):
         # Direct directory facts remain included; any invalid direct use
         # excludes other parents, including parents with another valid use.
-        excluded = "directory" not in roles_by_parent[parent] and (
-            summary["status"] != "active" or parent in excluded_parents)
+        excluded = parent not in directory_parents and (
+            summary["status"] != "active" or parent in exclusion_reasons)
+        parent_reasons = set(exclusion_reasons.get(parent, ()))
+        if summary["status"] != "active":
+            parent_reasons.add("temporal_mismatch")
         append_output(conn,tables,batches,"influence",{"subject_kind":"postcode","subject_id":pc,"evidence_id":parent,"purpose":"derivation",
-                          "decision":"excluded" if excluded else "included","reason_codes":sorted(reasons) if excluded else []})
+                          "decision":"excluded" if excluded else "included","reason_codes":sorted(parent_reasons) if excluded else []})
     for street in street_rows:
         if not street["uprns"] or street["name_count"] != 1:
             continue
@@ -172,7 +187,7 @@ def write_postcode(conn, tables, lock, evidence, batches, summary, pc_rows, stre
                      (("property_assignment", "postcode_evidence"), ("street_link", "link_evidence"))
                      for parent in row[field] or ())
         for row in relevant:
-            for context in row["assignment_context"]:
+            for context in history_by_uprn.get(row["uprn"], ()):
                 edges += [("assignment_history", parent) for parent in context["assignment_evidence"]]
                 edges += [("directory_history", parent) for parent in context["directory_evidence"]]
         name_rows = street["name_rows"]

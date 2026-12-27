@@ -194,8 +194,30 @@ class PostgresTransformTests(unittest.TestCase):
             self.assertTrue(counted)
             self.assertTrue(all(count <= 500 for _, count in counted))
             print('persisted matching batches', additional_properties, 'executemany calls', len(counted), 'max rows', max(count for _, count in counted))
+            # The historical implementation copied both postcode reasons to
+            # every exclusion. Correct just this known difference from the
+            # fixture inputs before the reference builds downstream lineage.
+            # Offset 0 mod 3 has no link. Every other excluded use in LN11AA
+            # comes from the two links at offset 2 mod 3, including both names.
+            missing_links = {parent for row in after['U']['property_postcode']
+                             if row['uprn'] in range(10000, 10000 + additional_properties, 3)
+                             for parent in row['evidence_ids']}
+            historical = reference('evidence')
+            write = historical.insert
+
+            def write_expected(conn, tables, relation, values):
+                if additional_properties and relation == 'influence':
+                    for row in values:
+                        if row['subject_id'] == 'LN11AA' and row['decision'] == 'excluded':
+                            self.assertEqual(row['reason_codes'], ['multiple_current_usrns', 'no_current_street_link'])
+                            row['reason_codes'] = ['no_current_street_link' if row['evidence_id'] in missing_links
+                                                   else 'multiple_current_usrns']
+                write(conn, tables, relation, values)
+
             with ExitStack() as stack:
-                for name, module in (("evidence", evidence), ("ranking", ranking), ("projection", projection)):
+                stack.enter_context(patch.object(historical, 'insert', write_expected))
+                stack.enter_context(patch.object(evidence, 'materialize', historical.materialize))
+                for name, module in (("ranking", ranking), ("projection", projection)):
                     stack.enter_context(patch.object(module, "materialize", reference(name).materialize))
                 before, _, _, _ = self.run_fixture(mutate)
             # Sort complete persisted rows; fixed decimals become text just as
@@ -262,6 +284,82 @@ class PostgresTransformTests(unittest.TestCase):
                 print("Shared name visits", properties, names, counts)
                 self.conn.rollback()
 
+    def test_unrelated_properties_keep_their_own_exact_exclusion_causes(self):
+        def populate(root):
+            with (root / 'inputs/part02.csv').open('a') as stream:
+                stream.write('50000,LN1 1AF\n50001,LN1 1AF\n')
+            with (root / 'inputs/lids_11.csv').open('a') as stream:
+                stream.write('50001,104\n')  # The only street name is A390.
+
+        data, _, _, _ = self.run_fixture(populate)
+        summary, = [row for row in data['E']['postcode_evidence'] if row['postcode_norm'] == 'LN11AF']
+        self.assertEqual((summary['property_total'], summary['named_property_total'],
+                          summary['unresolved_property_total']), (2, 0, 2))
+        self.assertEqual(summary['reason_codes'], ['no_current_street_link', 'no_eligible_name'])
+        expected = {}
+        def expect(identifiers, reasons):
+            for identifier in identifiers:
+                expected[identifier] = dict(subject_kind='postcode', subject_id='LN11AF',
+                    evidence_id=identifier, purpose='derivation',
+                    decision='excluded' if reasons else 'included', reason_codes=reasons)
+        for row in data['U']['property_postcode']:
+            if row['uprn'] in (50000, 50001):
+                expect(row['evidence_ids'], ['no_current_street_link'] if row['uprn'] == 50000 else ['no_eligible_name'])
+        for row in data['U']['property_street']:
+            if row['uprn'] == 50001:
+                expect(row['evidence_ids'], ['no_eligible_name'])
+        for row in data['N']['street_name']:
+            if row['usrn'] == 104:
+                expect([row['evidence_id']], ['no_eligible_name'])
+        directory, = [row for row in data['D']['directory_base'] if row['postcode_norm'] == 'LN11AF']
+        expect(directory['evidence_ids'], [])
+        actual = {row['evidence_id']: row for row in data['E']['influence'] if row['subject_id'] == 'LN11AF'}
+        self.assertEqual(actual, expected)
+        self.assertFalse(any(row['postcode_norm'] == 'LN11AF' for row in data['E']['support']))
+
+    def test_assignment_history_is_attached_once_before_link_parent_deduplication(self):
+        from collections import Counter
+        from unittest.mock import patch
+        from pipeline.v4.engines import common, evidence
+
+        measurements = []
+        for count in (10, 100):
+            def populate(root):
+                with (root / 'inputs/part02.csv').open('a') as assignments:
+                    assignments.write('50000,LN1 1AF\n')
+                    for number in range(1, count):
+                        assignments.write(f'50000,LN{number // 10 + 2} {number % 10}AA\n')
+                with (root / 'inputs/lids_11.csv').open('a') as links:
+                    for number in range(count):
+                        links.write(f'50000,{50000 + number}\n')
+            counts = Counter()
+            captured = []
+            original_claim = common.Evidence.derived
+            def claim(builder, method, parents, facts):
+                if method == 'postcode_property_summary/1' and facts['postcode_norm'] == 'LN11AF':
+                    captured.extend(parents)
+                    counts['raw_parents'] += len(parents)
+                return original_claim(builder, method, parents, facts)
+            def query(conn, statement, *args):
+                for row in common.stream(conn, statement, *args):
+                    if row.get('postcode_norm') == 'LN11AF' and row.get('uprn') == 50000:
+                        counts['assignment_context'] += sum(len(context['assignment_evidence']) +
+                            len(context['directory_evidence']) for context in row['assignment_context'])
+                    yield row
+            with patch.object(common.Evidence, 'derived', claim), patch.object(evidence, 'query', query):
+                data, _, _, _ = self.run_fixture(populate)
+            summary, = [row for row in data['E']['postcode_evidence'] if row['postcode_norm'] == 'LN11AF']
+            self.assertEqual((summary['property_total'], summary['named_property_total'],
+                              summary['unresolved_property_total']), (1, 0, 1))
+            expected_history = {identifier for row in data['U']['property_postcode'] if row['uprn'] == 50000
+                                for identifier in row['evidence_ids']}
+            self.assertEqual({parent for role, parent in captured if role == 'assignment_history'}, expected_history)
+            self.assertGreater(counts['assignment_context'], 0)
+            measurements.append(counts)
+            print('Assignment history references', count, dict(counts))
+            self.conn.rollback()
+        self.assertLessEqual(measurements[1]['raw_parents'], 10 * measurements[0]['raw_parents'], measurements)
+        self.assertLessEqual(measurements[1]['assignment_context'], 10 * measurements[0]['assignment_context'], measurements)
 
     def test_golden_sql_counts_shares_decisions_and_spatial(self):
         data,lock,outputs,root=self.run_fixture()
