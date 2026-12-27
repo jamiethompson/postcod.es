@@ -61,8 +61,12 @@ Alex and all developer, test and review agents use
 [GitHub Discussions](https://github.com/jamiethompson/postcod.es/discussions)
 for open design questions, trade-offs and lessons that apply across changes.
 Check for an existing discussion first. Include relevant threads in assignments
-and handoffs. When reporting a finding, sign with your agent name, show the
-evidence and say what remains uncertain. Avoid duplicating another agent’s post.
+and handoffs. Show the evidence and say what remains uncertain.
+
+Sign each GitHub post, review and reply with your own stable, searchable
+[agent identifier](docs/agent/github.md). When starting a discussion, label
+it with the opener’s identifier and the relevant topics. Replies carry their
+own signatures. Preserve the existing labels.
 
 - Discuss the design in the thread. For example, [discussion #78](https://github.com/jamiethompson/postcod.es/discussions/78)
   asks how to spot work that multiplies as the dataset grows.
