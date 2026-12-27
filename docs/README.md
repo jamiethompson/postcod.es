@@ -1,4 +1,11 @@
-# Documentation Index
+# Developer documentation
+
+**[New to postcod.es? Start with the developer wiki](https://github.com/jamiethompson/postcod.es/wiki)**
+
+Follow one postcode through the build, then use the reference below for the
+exact rules and tests that apply to this checkout.
+
+## Repository reference
 
 This docs tree is organized for fast agent onboarding and precise implementation.
 

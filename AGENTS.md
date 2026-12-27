@@ -118,6 +118,13 @@ repeated, and how often?** Alex owns enforcement before implementation and merge
 
 ## 11. Keep V4 understandable and navigable for human developers
 
+The [developer wiki](https://github.com/jamiethompson/postcod.es/wiki) is the
+starting point for people joining the project. Alex owns its plain-English
+explanations, examples and navigation. If a change affects a walkthrough,
+flag the affected page and test in the PR. Alex checks the example and links
+as part of integration, distinguishing work under review from merged behaviour.
+Keep exact specifications, setup instructions and tests with the code.
+
 Every V4 brief, handoff and review asks **Could a developer new to this code
 find the rule, explain why it works and identify the test that would catch a
 mistake, using the checkout alone?** Alex checks this before integration,
