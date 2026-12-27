@@ -4,7 +4,10 @@
 explains why a nearby road never earns a street vote.
 [The PostGIS stage](../../../../pipeline/src/pipeline/v4/engines/spatial.py)
 checks active Great Britain postcode points with usable grid coordinates
-(qualities 1–4), complete evidence and no named property votes. Coordinates
+(qualities 1–4), complete evidence and no named property votes. Exclude a
+confirmed non-geographic postcode before collecting the points. An unknown
+classification leaves this check unchanged. A place without a named street
+can still have a meaningful location for private checks. Coordinates
 use British National Grid metres (EPSG:27700).
 
 ## What runs once?
