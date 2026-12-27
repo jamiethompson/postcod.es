@@ -10,7 +10,6 @@ def decide(summary, candidate_count, multiple_ids=False):
     material=bool(internal & {"multiple_current_postcodes","multiple_current_usrns","conflicting_names","independent_contradiction"})
     temporal=bool(internal & {"temporal_uncertain"})
     reasons=[]
-    available=summary["street_mode"]=="property" and summary["evidence_complete"] and summary["directory_status"]=="active"
     if summary["directory_status"]=="terminated": state,decision,reasons="not_applicable","manual",["retired"]
     elif summary["non_geographic"] is True: state,decision,reasons="not_applicable","manual",["non_geographic"]
     elif summary["confirmed_streetless"] is True: state,decision,reasons="not_applicable","manual",["no_named_street"]
@@ -21,6 +20,8 @@ def decide(summary, candidate_count, multiple_ids=False):
     else:
         state,decision="suggested","offer"
         if summary["named_property_total"]<summary["property_total"]: reasons.append("insufficient_evidence")
+    # Only applicable decisions can advertise choices or candidate warnings.
+    available = state in ("suggested", "ambiguous", "insufficient")
     if available:
         if candidate_count>1: reasons.append("multiple_streets")
         if material: reasons.append("conflicting_evidence")
@@ -76,9 +77,9 @@ def materialize(conn, *, node, lock, root, tables, parents):
     summaries=query(conn,sql.SQL('SELECT * FROM {} ORDER BY postcode_norm COLLATE "C"').format(table(parents["E"]["postcode_evidence"])))
     batches = {}
     for summary, matched in postcode_groups(summaries, candidates):
-        if summary["directory_status"]!="active" or summary["street_mode"]!="property" or not summary["evidence_complete"]:
-            matched=[]
-        decision=decide(summary,len(matched),any(len(row["usrns"])>1 for row in matched))
+        decision = decide(summary, len(matched), any(len(row["usrns"]) > 1 for row in matched))
+        if not decision["street_enrichment_available"]:
+            matched = []
         identifiers=[]
         for row in matched:
             identifier=identity_digest({"schema":"v4.candidate/1","postcode_norm":row["postcode_norm"],"evidence_class":"property",

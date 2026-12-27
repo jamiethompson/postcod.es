@@ -50,6 +50,32 @@ class FixtureAdapterTests(unittest.TestCase):
         summary['reason_codes']=['temporal_uncertain']
         self.assertEqual(decide(summary,1)['street_state'],'ambiguous')
 
+    def test_inapplicable_street_decision_cannot_advertise_choices(self):
+        from pipeline.v4.engines.ranking import decide
+
+        summary = dict(directory_status='active', street_mode='property', evidence_complete=True,
+                       property_total=2, named_property_total=2, reason_codes=['conflicting_names'],
+                       non_geographic=None, confirmed_streetless=None)
+        for flags, reason in [
+            ({'non_geographic': True}, 'non_geographic'),
+            ({'confirmed_streetless': True}, 'no_named_street'),
+            ({'non_geographic': True, 'confirmed_streetless': True}, 'non_geographic'),
+            ({'directory_status': 'terminated', 'non_geographic': True}, 'retired'),
+        ]:
+            with self.subTest(flags=flags):
+                self.assertEqual(decide({**summary, **flags}, 2, multiple_ids=True), {
+                    'street_state': 'not_applicable', 'decision': 'manual',
+                    'street_enrichment_available': False, 'multi_street': False,
+                    'reason_codes': [reason]})
+
+        # An empty result on an applicable path still has working enrichment.
+        summary.update(reason_codes=[], non_geographic=False, confirmed_streetless=False,
+                       named_property_total=0)
+        self.assertEqual(decide(summary, 0), {
+            'street_state': 'insufficient', 'decision': 'manual',
+            'street_enrichment_available': True, 'multi_street': False,
+            'reason_codes': ['insufficient_evidence']})
+
     def test_route_labels_and_initial_saint_token(self):
         from pipeline.v4.engines.names import plausible,name_key
         for label in ('M1','A390','A 390','A1(M)','A1 (M)','B 1249','123','Unnamed Road'):
@@ -385,6 +411,64 @@ class PostgresTransformTests(unittest.TestCase):
         self.assertEqual(sum(row['status']=='active' for row in data['L']['directory']),11)
         self.assertTrue(all(row['post_town'] is None and row['locality'] is None for row in data['L']['directory']))
 
+    def test_inapplicable_postcodes_do_not_emit_street_candidates(self):
+        from unittest.mock import patch
+
+        from pipeline.v4.engines import evidence
+
+        named, residual, control = 'LN11AA', 'LN11AF', 'LN11AN'
+        affected = {named, residual}
+        append_output = evidence.append_output
+        baseline, _, _, _ = self.run_fixture()
+
+        def rows_for(data, stage, relation, postcode):
+            return [row for row in data[stage][relation] if row['postcode_norm'] == postcode]
+
+        named_candidates = rows_for(baseline, 'R', 'ranked', named)
+        self.assertEqual(len(named_candidates), 2)
+        self.assertTrue(rows_for(baseline, 'S', 'spatial', residual))
+        candidate_ids = {row['candidate_id'] for row in named_candidates}
+
+        for flag, reason in [('non_geographic', 'non_geographic'), ('confirmed_streetless', 'no_named_street')]:
+            def mark_inapplicable(conn, tables, batches, relation, row):
+                if relation == 'postcode_evidence' and row['postcode_norm'] in affected:
+                    row = {**row, flag: True}
+                append_output(conn, tables, batches, relation, row)
+
+            with patch.object(evidence, 'append_output', mark_inapplicable):
+                data, _, _, _ = self.run_fixture()
+
+            with self.subTest(flag=flag, output='private spatial QA'):
+                for relation in ('spatial', 'evidence', 'parent'):
+                    self.assertCountEqual(data['S'][relation],
+                                          baseline['S'][relation] if flag == 'confirmed_streetless' else [])
+
+            for postcode in (named, residual):
+                with self.subTest(flag=flag, postcode=postcode):
+                    expected = dict(street_state='not_applicable', decision='manual',
+                                    street_enrichment_available=False, multi_street=False, reason_codes=[reason])
+                    decision, = rows_for(data, 'R', 'postcode_decision', postcode)
+                    directory, = rows_for(data, 'L', 'directory', postcode)
+                    self.assertEqual({key: decision[key] for key in expected}, expected)
+                    self.assertEqual({key: directory[key] for key in expected}, expected)
+                    self.assertEqual(decision['candidate_ids'], [])
+                    self.assertEqual(directory['streets_json'], [])
+                    self.assertEqual(rows_for(data, 'R', 'ranked', postcode), [])
+                    self.assertEqual(rows_for(data, 'L', 'street', postcode), [])
+
+            with self.subTest(flag=flag, output='candidate influence'):
+                self.assertCountEqual(data['E']['support'], baseline['E']['support'])
+                self.assertCountEqual(data['E']['evidence'], baseline['E']['evidence'])
+                for stage, relation in [('R', 'influence'), ('L', 'lineage')]:
+                    self.assertFalse(any(row['subject_kind'] == 'candidate' and row['subject_id'] in candidate_ids
+                                         for row in data[stage][relation]))
+
+            with self.subTest(flag=flag, postcode=control):
+                for stage, relation in [('R', 'postcode_decision'), ('R', 'ranked'),
+                                        ('L', 'directory'), ('L', 'street')]:
+                    self.assertEqual(rows_for(data, stage, relation, control),
+                                     rows_for(baseline, stage, relation, control))
+
     def test_cross_postcode_assignment_withholds_both_votes(self):
         def mutate(root):
             with (root/'inputs/part02.csv').open('a') as stream:stream.write('1,LN1 1AB\n')
@@ -534,7 +618,7 @@ class PostgresTransformTests(unittest.TestCase):
                        ARRAY[i::text] evidence_ids FROM generate_series(1,200) i;
             CREATE TEMP TABLE summaries AS
                 SELECT postcode_norm, 0 named_property_total, true evidence_complete,
-                       evidence_ids FROM points;
+                       NULL::boolean non_geographic, evidence_ids FROM points;
             CREATE TEMP TABLE roads AS
                 SELECT 'input' input_id, i::text segment_id, '{}'::jsonb quality,
                        ARRAY[i::text] evidence_ids,

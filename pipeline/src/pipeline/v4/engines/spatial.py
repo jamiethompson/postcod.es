@@ -27,6 +27,7 @@ def nearby_roads(conn, parents, radius_m):
         FROM {} d JOIN {} e USING (postcode_norm)
         WHERE d.status = 'active' AND d.territory IN ('ENG', 'WLS', 'SCT')
           AND e.named_property_total = 0 AND e.evidence_complete
+          AND e.non_geographic IS NOT TRUE
           AND d.easting IS NOT NULL AND d.northing IS NOT NULL
           AND d.grid_quality IN ('1', '2', '3', '4')
     """).format(table(parents["D"]["directory_base"]), table(parents["E"]["postcode_evidence"]), **functions))

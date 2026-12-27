@@ -259,6 +259,18 @@ road is exactly 150 metres away. A second is just 0.4 millimetres farther
 away. Both display as 150.000 metres. Only the first passes the distance
 check, and neither earns a vote.
 
+### What if a street does not apply?
+
+Imagine a postcode that covers a place with no named street. If we have
+verified that fact for the whole postcode, we should ask for manual entry
+even if two names turn up in the property data. The build keeps the evidence
+for review and offers neither name. A postcode that has no geographical
+location also skips the nearby-road check.
+
+Finding no names in a file proves neither of those things. It can simply
+mean that our information is incomplete. The [postal exceptions table](spec/pipeline_v4/contracts/special-cases-v1.json)
+has no approved postal classifications. These examples use invented records.
+
 ## How we explain and reproduce an answer
 
 **Provenance** means the record of where a fact came from and how it was used.

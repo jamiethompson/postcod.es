@@ -69,3 +69,27 @@ Open Names fixture districts follow the reviewed ASCII outward-postcode grammar,
 The shared scope rule applies to both property postcodes and name districts. GY, IM, JE and GIR require their respective territory in both scope and grant. A standard name district supplies no GB country, so its influencing role requires explicit permission across all three GB countries. An outward district never becomes a full-postcode observation or a country inference.
 
 The exact review mutation `osgb101,Named Road,Alternative Lane,BT1` produces one coordinate-only exclusion, retains neither the district nor the excluded name anywhere in the materialized stage relations, and preserves AA's West Parade/Park Street counts of 13/1 and shares 0.9286/0.0714. Adapter regressions cover malformed tokens and island/special scope consistency; actual PostgreSQL cases also reject a country-unknown name role lacking its own full-GB grant and an unselected GIR district. The focused suite passes 29 tests on isolated PostgreSQL/PostGIS after this correction. Independent installed-CLI fresh/reuse acceptance is rerun separately for the corrected package.
+
+## When street matching does not apply
+
+[The matching rules](../contracts/matching-v1.md) give priority to retirement,
+then a verified non-geographic classification, then a confirmed absence of
+named streets. Previously a manual decision could also advertise two choices
+and carry their warnings. Ranking now uses that decision to control availability,
+candidate rows and their influence links. An applicable but insufficient result
+still reports that matching is available. Property totals and evidence survive.
+
+[The transform tests](../../../../tests/test_v4_m2_transforms.py) inject each
+flag separately at the typed evidence boundary. LN11AA goes from two choices
+to zero, with no candidate links left in lookup. LN11AN stays unchanged.
+For LN11AF, the [private spatial check](../m3/spatial-search.md) skips a
+non-geographic point before road preparation. A confirmed absence of street
+names alone preserves the same private rows and parents.
+
+The [territory rules](../contracts/territories-v1.md) still require verified,
+current evidence before admitting a classification. The current builder sets
+both flags to null. The fixtures exercise consumers only. They grant no new
+rights and make no postal claims. The eligibility check adds constant work per
+summary and no database round trips. SQL still groups the existing property
+support and Python holds one postcode's candidates at a time. National maximum
+group size remains unknown. Ordering and tie-breaks are unchanged.
