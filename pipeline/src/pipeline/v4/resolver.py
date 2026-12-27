@@ -84,7 +84,10 @@ def validate_metadata(metadata):
         c.fields(domain, DOMAIN_FIELDS)
         text_set(domain["territories"]); text_set(domain["reason_codes"])
         require(set(domain["reason_codes"]) <= consumer_enums()[0])
-        require(set(domain["territories"]) <= set(DOMAIN_TERRITORIES[domain["domain"]]))
+        domain_name = domain["domain"]
+        territories = set(domain["territories"])
+        routed_territories = set(DOMAIN_TERRITORIES[domain_name])
+        require(territories <= routed_territories)
         require(domain["directory"] in ("supported", "disabled", "denied"))
         require(domain["directory_completeness"] in ("complete", "incomplete", "unavailable"))
         require(domain["evidence_completeness"] in ("complete", "incomplete", "unavailable"))
@@ -94,14 +97,19 @@ def validate_metadata(metadata):
         if domain["directory"] != "supported":
             require(domain["directory_completeness"] == "unavailable" and domain["evidence_completeness"] == "unavailable"
                     and domain["absence_claims"] is False)
+        if domain["directory_completeness"] == "complete":
+            # Islands each have one routed territory. A complete scoped
+            # STANDARD directory can cover only part of GB outside national scope.
+            if scope["kind"] == "national" or domain_name in ("GY", "IM", "JE"):
+                require(territories == routed_territories)
         if domain["directory_completeness"] == "complete" or domain["evidence_completeness"] == "complete":
             require(domain["coverage_evidence_digest"] is not None)
         if domain["absence_claims"]:
             require(scope["kind"] == "national" and domain["directory"] == "supported"
                     and domain["directory_completeness"] == "complete" and domain["coverage_evidence_digest"] is not None)
-        if domain["domain"] in ("GY", "IM", "JE", "SPECIAL") and domain["directory"] == "supported":
+        if domain_name in ("GY", "IM", "JE", "SPECIAL") and domain["directory"] == "supported":
             require(domain["street_mode"] == "status_only" and domain["evidence_completeness"] == "unavailable")
-        if domain["domain"] == "BT":
+        if domain_name == "BT":
             require(domain["directory"] == "denied" and domain["street_mode"] == "disabled")
     domains = {row["domain"]: row for row in capability["domains"]}
     if capability["production_scope_eligible"]:
