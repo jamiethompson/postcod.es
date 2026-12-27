@@ -1,6 +1,7 @@
 """Strict local roster resolution; source content is never rewritten."""
 from __future__ import annotations
 
+from bisect import bisect_left
 from copy import deepcopy
 import hashlib
 from importlib.resources import files
@@ -229,6 +230,20 @@ def is_executable(value):
     return all(value["transforms"][stage]["implementation"] == f"v4.postgres-fixture.{stage}/1" for stage in STAGES)
 
 
+def input_for_node(lock, role):
+    """Resolved locks are ordered by input role and grant ID before execution."""
+    def find(entries, field, value):
+        index = bisect_left(entries, value, key=lambda entry: entry[field])
+        require(index < len(entries) and entries[index][field] == value,
+                "provenance_broken", "An intake node has no matching input or grant.",
+                "Check the original resolved lock and the recorded node role.", 4)
+        return entries[index]
+
+    require(isinstance(role, str) and role.startswith("I:") and len(role) > 2)
+    item = find(lock["inputs"], "role", role[2:])
+    return item, find(lock["grants"], "id", item["grant_id"])
+
+
 def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     """Run before touching source bytes or acquiring an execution lease."""
     require(is_executable(value), "execution_unsupported", "This lock contains planning intent only.",
@@ -240,13 +255,17 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
     for stage in STAGES:
         require(value["config"][stage]["parameters"] == expected[stage]["parameters"], "unsupported_policy",
                 "M2 executes the reviewed fixture rules only.", "Use the reviewed fixture parameters; do not pin rules the engine ignores.", 3)
-    dependency = engine_dependency(engine_fingerprint)
+    dependencies = [engine_dependency(engine_fingerprint), unicode_dependency()]
     for descriptor in value["transforms"].values():
-        require(descriptor["semantic_dependencies"] == [dependency, unicode_dependency()],
+        require(descriptor["semantic_dependencies"] == dependencies,
                 "semantic_dependency_mismatch", "The actual database differs from the pinned execution engine.",
                 "Use the pinned engine or explicitly resolve a new reviewed lock.")
+    grants = {grant["id"]: grant for grant in value["grants"]}
     for item in value["inputs"]:
         from .adapters.fixture import headers, mapping
+        require(item["grant_id"] in grants, "grant_review_required", "A referenced grant is missing.",
+                "Review the input grant.", 3)
+        grant = grants[item["grant_id"]]
         product = item["envelope"]["product"]
         if is_native_geopackage(item):
             require(through == "I", "execution_unsupported", "Native GeoPackage currently supports intake only.",
@@ -258,7 +277,6 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
                     "Preserve the audited publication vintage.")
             continue
         if is_native_names(item):
-            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
                     "target_scope_forbidden", "Native Open Names execution currently requires invented fixture authority.",
                     "Use invented native-format fixtures; national source execution is not enabled.", 3)
@@ -272,7 +290,6 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
                     "The Open Names publication follows the requested as-of date.", "Preserve the October publication vintage.")
             continue
         if is_native_ons(item):
-            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
                     "target_scope_forbidden", "Native ONS execution currently requires invented fixture authority.",
                     "Use invented native-format fixtures; national source execution is not enabled.", 3)
@@ -288,7 +305,6 @@ def validate_execution(value, *, environment, engine_fingerprint, through="L"):
             continue
         if is_native_lids(item):
             from .adapters.native_lids import HEADER
-            grant = next(grant for grant in value["grants"] if grant["id"] == item["grant_id"])
             require(grant["fixture_only"] and item["envelope"]["publisher"] == "fixture",
                     "target_scope_forbidden", "Native LIDS execution currently requires invented fixture authority.",
                     "Use invented native-format fixtures; national source execution is not enabled.", 3)
@@ -382,6 +398,10 @@ def validate_config(config):
 def validate_transforms(transforms, config):
     c.fields(transforms, " ".join(STAGES))
     executable = all(transforms[stage].get("implementation") == f"v4.postgres-fixture.{stage}/1" for stage in STAGES)
+    # Re-read installed bytes on every check. Several stages pin the same
+    # modules and Unicode library, so compare each against one fresh read.
+    unicode_version = unicode_dependency()
+    module_digests = {}
     dependencies = None
     for stage, descriptor in transforms.items():
         validate_envelope(descriptor)
@@ -391,13 +411,13 @@ def validate_transforms(transforms, config):
         require(descriptor["rules_digest"] == c.canonical_digest(config[stage]))
         if executable:
             actual = descriptor["semantic_dependencies"]
-            require(len(actual) == 2 and actual[0]["name"] == "postgres-postgis" and actual[1] == unicode_dependency(),
+            require(len(actual) == 2 and actual[0]["name"] == "postgres-postgis" and actual[1] == unicode_version,
                     "semantic_dependency_mismatch", "Executable transforms must bind PostgreSQL/PostGIS and Unicode.",
                     "Resolve a new executable lock with the actual engine fingerprint.")
             require(dependencies is None or dependencies == actual, detail="Every stage must use the same pinned engine.")
             dependencies = actual
         else:
-            require(descriptor["semantic_dependencies"] == [unicode_dependency()],
+            require(descriptor["semantic_dependencies"] == [unicode_version],
                     "semantic_dependency_mismatch", "The pinned Unicode implementation does not match this runtime.", "Restore the pinned runtime or explicitly revise the semantic transform.")
         required = {"pipeline/src/pipeline/v4/canonical.py", "pipeline/src/pipeline/v4/identity.py"}
         if stage == "P":
@@ -410,7 +430,10 @@ def validate_transforms(transforms, config):
         else:
             require(required <= {item["module"] for item in descriptor["code"]})
         for item in descriptor["code"]:
-            require(semantic_module_digest(item["module"]) == item["sha256"], "semantic_dependency_mismatch",
+            module = item["module"]
+            if module not in module_digests:
+                module_digests[module] = semantic_module_digest(module)
+            require(module_digests[module] == item["sha256"], "semantic_dependency_mismatch",
                     "A pinned transform module has changed.", "Restore its pinned bytes or create a new reviewed transform descriptor.")
 
 
@@ -427,6 +450,26 @@ def _check_descriptor_digests(item, checked_names):
                 detail="A retained semantic descriptor does not match its digest.")
         if checked_names is not None and name not in checked_names:
             checked_names[name] = (deepcopy(descriptor), declared)
+
+
+def validate_parser(item, *, names_parser=native_names_parser_descriptor):
+    """Check the installed parser against the input's reviewed description."""
+    envelope = item["envelope"]
+    parser = item["parser"]
+    if is_native_geopackage(item):
+        expected_parser = native_geopackage_parser_descriptor(envelope["product"])
+    elif is_native_names(item):
+        header_digest = parser.get("header_sha256")
+        c.digest(header_digest)
+        expected_parser = names_parser(header_digest)
+    elif is_native_ons(item):
+        expected_parser = native_ons_parser_descriptor(envelope["product"])
+    elif is_native_lids(item):
+        expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
+    else:
+        expected_parser = (fixture_parser_descriptor(envelope["product"])
+                           if isinstance(parser, dict) and parser.get("schema") == "v4.fixture-parser/1" else parser_descriptor())
+    require(parser == expected_parser, detail="Unsupported or changed parser descriptor.")
 
 
 def validate_input(item, *, resolved, names_parser=native_names_parser_descriptor, checked_names=None):
@@ -509,21 +552,7 @@ def validate_input(item, *, resolved, names_parser=native_names_parser_descripto
     for field in ("fields", "partitions", "languages"):
         text_set(item["selection"][field])
     require(bool(item["selection"]["fields"]) and set(item["selection"]["fields"]) <= set(header))
-    parser = item["parser"]
-    if is_native_geopackage(item):
-        expected_parser = native_geopackage_parser_descriptor(envelope["product"])
-    elif is_native_names(item):
-        header_digest = parser.get("header_sha256")
-        c.digest(header_digest)
-        expected_parser = names_parser(header_digest)
-    elif is_native_ons(item):
-        expected_parser = native_ons_parser_descriptor(envelope["product"])
-    elif is_native_lids(item):
-        expected_parser = native_lids_parser_descriptor(envelope["product"], parser.get("versions_sha256"))
-    else:
-        expected_parser = (fixture_parser_descriptor(envelope["product"])
-                           if isinstance(parser, dict) and parser.get("schema") == "v4.fixture-parser/1" else parser_descriptor())
-    require(parser == expected_parser, detail="Unsupported or changed parser descriptor.")
+    validate_parser(item, names_parser=names_parser)
     c.fields(item["mapping"], "schema columns")
     require(item["mapping"]["schema"] == "v4.mapping/1" and isinstance(item["mapping"]["columns"], list) and bool(item["mapping"]["columns"]))
     sources, targets = [], []
@@ -554,7 +583,7 @@ def validate_input(item, *, resolved, names_parser=native_names_parser_descripto
         require(item["input_id"] == identity_digest(envelope), detail="Input identity does not match its envelope.")
 
 
-def check_roster(root, namespace, inputs):
+def check_roster(root, namespace, inputs, *, watch=None):
     c.relative_member(namespace)
     root = root.resolve()
     paths = [path for item in inputs for path in
@@ -581,6 +610,8 @@ def check_roster(root, namespace, inputs):
 
     actual = set()
     physical = set()
+    if watch is not None:
+        watch.watch(root / namespace)
     for folder, directories, filenames in os.walk(root / namespace, onerror=unreadable_directory):
         folder = Path(folder)
         # Stable order makes the first reported error reproducible.
@@ -588,9 +619,16 @@ def check_roster(root, namespace, inputs):
         filenames.sort()
         if any((folder / name).is_symlink() for name in directories):
             raise V4Error("unsafe_path", "Directory symlinks are forbidden in the source roster.", "Use explicit native member paths.")
+        if watch is not None:
+            for name in directories:
+                watch.watch(folder / name)
         for name in filenames:
-            relative = (folder / name).relative_to(root).as_posix()
-            _, metadata = _resolve_file(root, relative)
+            path = folder / name
+            relative = path.relative_to(root).as_posix()
+            resolved, metadata = _resolve_file(root, relative)
+            if watch is not None and resolved != path:
+                # A symlink target could change outside the monitored tree.
+                watch.disable()
             identity = (metadata.st_dev, metadata.st_ino)
             require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
             physical.add(identity)
@@ -621,8 +659,11 @@ def audit_member(root, item, *, connection=None):
     for name, value in actual.items():
         require(item["envelope"][name] is None or item["envelope"][name] == value,
                 "input_digest_mismatch", "Member bytes, count or checksum differ from the declaration.", "Restore the declared source; do not replace a declared digest on mismatch.")
-    item["envelope"].update(actual)
-    item["input_id"] = identity_digest(item["envelope"])
+    # Only resolution fills missing observations. Execution and reuse audit
+    # the original bytes against an already complete, read-only declaration.
+    if "input_id" not in item:
+        item["envelope"].update(actual)
+        item["input_id"] = identity_digest(item["envelope"])
 
 
 def validate_shared(value, *, environment, resolved, check_rights=True):

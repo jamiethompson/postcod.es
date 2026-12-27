@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from copy import deepcopy
 import threading
 import time
 import uuid
@@ -10,6 +9,7 @@ import uuid
 from . import canonical as c,manifest
 from .errors import V4Error,require
 from .execution import run_uuid
+from .folder_changes import FolderChanges
 from .planner import build_plan
 from .policy import check_grant_times
 from .store import PostgresStore,engine_fingerprint
@@ -43,23 +43,42 @@ def run_lock(dsn,selected,lock_path,*,checkout,actor=None,workers=1,resume=None,
     require(type(workers) is int and workers in (1,2),'workers_invalid','M2 supports one or two workers.','Select --workers 1 or 2.')
     require(not (resume and rebuild),'arguments_invalid','Resume and rebuild are mutually exclusive.','Select one execution mode.')
     require(through in ('I','L'))
-    lock=read_lock(lock_path)
-    store=PostgresStore(dsn,selected)
-    run_id=str(uuid.uuid4()) if run_id is None else run_id
+    lock = read_lock(lock_path)
+    store = PostgresStore(dsn, selected)
+    run_id = str(uuid.uuid4()) if run_id is None else run_id
     run_uuid(run_id)
-    with store.connect() as conn:
-        fingerprint=engine_fingerprint(conn)
-        manifest.validate_execution(lock,environment=selected.environment,engine_fingerprint=fingerprint,through=through)
-        store.authorize(conn,lock)
-        # Hash original bytes on EVERY execution, including a wholly cached run.
-        for item in lock['inputs']: manifest.audit_member(selected.root,deepcopy(item),connection=conn)
-        if resume:
-            run_uuid(resume)
-            previous=conn.execute('SELECT lock_hash,engine_fingerprint FROM v4_meta.run WHERE run_id=%s',(resume,)).fetchone()
-            require(previous is not None and previous==(lock['lock_digest'],fingerprint),'resume_plan_mismatch','The prior attempt does not match this lock and engine.','Resume only the exact reviewed plan.')
-        store.register_run(conn,lock,run_id=run_id,checkout=checkout,actor=actor or selected.designation['user'])
-        if resume: conn.execute('UPDATE v4_meta.run SET resumed_from=%s WHERE run_id=%s',(resume,run_id))
-        plan=build_plan(lock,environment=selected.environment,grants_current=True)
+    with FolderChanges() as watch:
+        with store.connect() as conn:
+            fingerprint = engine_fingerprint(conn)
+            manifest.validate_execution(lock, environment=selected.environment,
+                                        engine_fingerprint=fingerprint, through=through)
+            lock = store.prepare_run(conn, lock, watch)
+            # Even a wholly cached run must hash every original member.
+            for item in lock['inputs']:
+                manifest.audit_member(selected.root, item, connection=conn)
+            if resume:
+                run_uuid(resume)
+                previous = conn.execute(
+                    'SELECT lock_hash,engine_fingerprint FROM v4_meta.run WHERE run_id=%s',
+                    (resume,)).fetchone()
+                require(previous == (lock['lock_digest'], fingerprint), 'resume_plan_mismatch',
+                        'The prior attempt does not match this lock and engine.',
+                        'Resume only the exact reviewed plan.')
+            store.register_run(conn, lock, run_id=run_id, checkout=checkout,
+                               actor=actor or selected.designation['user'])
+            if resume:
+                conn.execute('UPDATE v4_meta.run SET resumed_from=%s WHERE run_id=%s', (resume, run_id))
+            plan = build_plan(lock, environment=selected.environment, grants_current=True)
+
+        # Registration must commit before a worker can acquire its own lease.
+        return _execute_plan(store, lock, plan, run_id, through=through, workers=workers,
+                             rebuild=rebuild, resume=resume, lease_timeout_ms=lease_timeout_ms,
+                             lease_wait_timeout_ms=lease_wait_timeout_ms)
+
+
+def _execute_plan(store, lock, plan, run_id, *, through, workers, rebuild, resume,
+                  lease_timeout_ms, lease_wait_timeout_ms):
+    selected = store.selected
     nodes=[node for node in plan['nodes'] if through=='L' or node['stage'] in ('P','I')]
     nodes_by_key = {node["node_key"]: node for node in nodes}
     futures={}
@@ -165,8 +184,8 @@ def inspect_run(dsn,selected,lock_path,run_id):
     run_uuid(run_id)
     lock=read_lock(lock_path)
     store=PostgresStore(dsn,selected)
-    with store.connect() as conn:
-        store.authorize(conn,lock)
+    with FolderChanges() as watch, store.connect() as conn:
+        lock = store.prepare_run(conn, lock, watch)
         run=conn.execute('SELECT state,lock_hash,resumed_from,candidate_release_id FROM v4_meta.run WHERE run_id=%s',(run_id,)).fetchone()
         require(run is not None and run[1]==lock['lock_digest'],'run_not_found','The run is missing or belongs to a different lock.','Select an authorized run for the supplied immutable lock.')
         rows=conn.execute('''SELECT DISTINCT ON (e.node_role) e.node_role,e.node_key,e.decision,n.manifest,e.materialization_id
@@ -198,7 +217,8 @@ def inspect_run(dsn,selected,lock_path,run_id):
             require(c.canonical_bytes(observed)==c.canonical_bytes(candidate['release_claim']['outputs'])
                     and candidate['release_claim']['lock_digest']==lock['lock_digest'],
                     'cache_integrity_mismatch','The candidate claim differs from the run output content.','Investigate the retained candidate and materialization receipts.',4)
-        # A shared database lock cannot freeze the source directory or time.
+        # Finish inspection with an independent full listing and clock check.
+        watch.disable()
         store.authorize(conn, lock)
         check_grant_times(lock["grants"])
     return {'schema':'v4.inspect/1','run_id':run_id,'status':run[0],'lock_digest':lock['lock_digest'],'published':False,

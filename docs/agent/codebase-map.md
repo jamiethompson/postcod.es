@@ -21,6 +21,7 @@ explains which parts work on invented data and which supplier inputs are support
 
 | Question | Where to look | Example tests |
 | --- | --- | --- |
+| What can workers share? | [RunAuthorization](../../pipeline/src/pipeline/v4/authorization.py) owns checked declarations. [Grant versions](../../pipeline/src/pipeline/v4/registry.py) and [folder changes](../../pipeline/src/pipeline/v4/folder_changes.py) are checked again during work. | [Cost per file](../../tests/test_v4_authorization_growth.py), [live changes](../../tests/test_v4_run_authority.py), [folder events](../../tests/test_v4_folder_changes.py) |
 | Why did the input folder fail its check? | [`check_roster`](../../pipeline/src/pipeline/v4/manifest.py) compares the agreed file list with the folder on disk. `_resolve_file` checks where each path leads and whether it is a regular file. | [Unreadable folders, extra files and aliases](../../tests/test_v4_roster_paths.py) |
 | How do we read a supplier file? | [Adapters](../../pipeline/src/pipeline/v4/adapters/) interpret fields. For example, [`native_ons.py`](../../pipeline/src/pipeline/v4/adapters/native_ons.py) checks postcode and country information. | [Blank postcodes and conflicting countries](../../tests/test_v4_native_ons.py) |
 | Which properties support a street? | [`support.py`](../../pipeline/src/pipeline/v4/engines/support.py) links properties to postcodes and streets. [`evidence.py`](../../pipeline/src/pipeline/v4/engines/evidence.py) counts eligible votes. | [Missing or conflicting links](../../tests/test_v4_m2_transforms.py) |

@@ -15,6 +15,7 @@ from .errors import V4Error, require
 from . import materialization as physical
 from .registry import connection, locked_current_grants, inspect
 from .service import validate_lock
+from .authorization import RunAuthorization
 from .policy import check_grant_times
 from .engines.postgres import engine_fingerprint, normalize_postgis_version
 
@@ -25,7 +26,14 @@ def lease_conflict():
 
 class PostgresStore:
     def __init__(self,dsn,selected):
-        self.dsn=dsn; self.selected=selected
+        self.dsn = dsn
+        self.selected = selected
+        self._run = None
+
+    def prepare_run(self, conn, lock, watch):
+        """Validate once, then give both workers the same read-only declarations."""
+        self._run = RunAuthorization(conn, self.selected, lock, watch)
+        return self._run.lock
 
     @contextmanager
     def connect(self):
@@ -37,7 +45,16 @@ class PostgresStore:
                     'migration_required','M2 migrations are required.','Run the reviewed V4 migration command before execution.')
             yield conn
 
-    def authorize(self,conn,lock):
+    def authorize(self, conn, lock):
+        if self._run is not None and self._run.lock is lock:
+            try:
+                return self._run.recheck(conn)
+            except V4Error as error:
+                # A broken grant record or installed parser affects every job,
+                # just like a revoked permission or a changed shared folder.
+                error.stops_run = True
+                raise
+        # Standalone callers may edit ordinary dictionaries between calls.
         records=locked_current_grants(conn, (record['id'] for record in lock['grants']))
         validate_lock(lock,environment=self.selected.environment,root=self.selected.root,grant_records=records)
         return records

@@ -1,5 +1,116 @@
 # Authorization across the complete Open Names roster
 
+## What one command can share
+
+Consider two inputs covered by one permission. The importer has to check
+both roles, releases and fields. Once it has checked them, the second worker
+can use that work if the declarations are read-only and the database still
+points to the exact same permission record. The clock can still run out.
+A separate question is whether the same files are still in the folder.
+
+### From the first check to the last write
+
+1. [The executor](../../../../pipeline/src/pipeline/v4/executor.py) creates a
+   fresh store for one build, intake, restart or inspection.
+   [RunAuthorization](../../../../pipeline/src/pipeline/v4/authorization.py)
+   copies the JSON declarations into read-only objects and arrays. It checks
+   the complete lock, including each input's identity, mapping, release,
+   fields and permission against both declared and live records. Ordinary
+   mutable arguments to `PostgresStore.authorize` still get full validation.
+2. At each authorization,
+   [locked_grant_versions](../../../../pipeline/src/pipeline/v4/registry.py)
+   reads and locks the current pointers and referenced records in grant ID
+   order. It compares the ID, revision and digest, and uses PostgreSQL's
+   table, transaction and tuple information to notice a replaced row even
+   when the stored digest was left untouched. These database details have
+   no place in the saved identity. A changed version requires full validation
+   including the duplicated registry fields. A missing pointer fails. The
+   clock is checked again, including the existing checks at writes.
+3. Every operation checks installed transform bytes and the installed
+   parsers for the selected products. Within a transform check, stages
+   sharing code or the Unicode library share a single fresh read. Individual
+   declarations have already been validated and cannot change underneath
+   either worker. Each materializer and verifier finds its input and grant
+   by binary search in the checked ordered lists. Resolution alone populates
+   new source observations. Intake and reuse still verify source bytes.
+4. [FolderChanges](../../../../pipeline/src/pipeline/v4/folder_changes.py)
+   starts observing each directory before the first inventory lists it.
+   Each later check verifies the starting path and its physical identity
+   and looks for any pending event. Two workers share one observation.
+   The first event invalidates it for both, including when a change was
+   undone. We do a full inventory at every subsequent check, with the same
+   refusal codes as before. Inspection also ends with a fresh listing.
+   Nothing is shared with the next command.
+
+The folder shortcut is restricted to link-free local lab trees on the
+macOS data volume (kqueue) or supported Linux filesystems (inotify on ext4,
+XFS, Btrfs or tmpfs). On Linux, a mount change also invalidates the observation.
+Links, unsupported storage, exhausted watches, queue overflow and lost
+observation all require full listings. A directory event tells us to look
+again. It never proves that the contents of an individual file are correct.
+
+### Count all the work
+
+The [growth regression](../../../../tests/test_v4_authorization_growth.py)
+counts calls from entry to return, including creating and verifying the
+declarations. We used an Apple Silicon lab, CPython 3.15 and PostgreSQL 18.
+The first two columns compare 10 and 100 invented inputs. Each command
+started over, including reuse and inspection.
+
+| Operation | Previous policy evaluations per input | Current per input | Live grant checks at 10 / 100 files | Full listings at 10 / 100 files |
+| --- | ---: | ---: | ---: | ---: |
+| First intake | 68 / 608 | 2 / 2 | 34 / 304 | 1 / 1 |
+| Verified reuse | 28 / 208 | 2 / 2 | 14 / 104 | 1 / 1 |
+| Inspection | 26 / 206 | 2 / 2 | 13 / 103 | 2 / 2 |
+
+The [recovery test](../../../../tests/test_v4_native_names_intake.py) has
+819 Names files, seven other inputs and a shared header. We counted
+`check_roster`, `validate_input` and `policy._evaluate` during each of the
+first two `run_lock` calls, with the installed CLI variable unset so the
+two workers were also counted. Request generation and the later deliberate
+refusals are outside the measured calls.
+[The baseline](https://github.com/jamiethompson/postcod.es/issues/49#issuecomment-8122590155)
+is `856bd08`.
+
+| Phase | Full listings before → after | Input validations | Policy evaluations | Evaluations per input | Live grant checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First attempt | 2,481 → 1 | 2,049,306 → 826 | 4,098,612 → 1,652 | 4,962 → 2 | 2,481 |
+| Restart | 832 → 1 | 687,232 → 826 | 1,374,464 → 1,652 | 1,664 → 2 | 832 |
+
+Both commands enrolled four directories and loaded full current grant records
+once each. Together they checked for folder events 3,311 times. One worker
+reached the deliberate last-file failure. Two workers verified the 818 saved
+Names copies, restored one and retained 820 records with one exclusion.
+The intake implementation is part of the transform fingerprint. Resolve
+a fresh executable lock after updating it. Do not carry an earlier run ID
+or cache entry across different executable identities.
+
+### What can still grow
+
+The read-only copy costs memory proportional to the input declarations.
+The initial listing keeps paths and file identities, plus one watch per
+directory. No source rows are buffered for these checks. With stable local
+folders and a fixed grant count, ten times the inputs needs ten times the
+input validations and policy evaluations. The work to find all individual
+inputs grows as the file count times its logarithm.
+
+The fallback still visits every file on each authorization. Ten times the
+files and ten times the checks can therefore still mean a hundred times
+the visits. Likewise, each live check must lock all referenced grants.
+Ten times as many independent grants and checks can require a hundred
+times as many grant rows. The small fixture shares one grant. Full current
+record validation at startup also depends on the size of the registry.
+
+[Live authority tests](../../../../tests/test_v4_run_authority.py),
+[folder tests](../../../../tests/test_v4_folder_changes.py) and
+[write deadlines](../../../../tests/test_v4_permission_stop.py) exercise
+these boundaries. The national data and full native execution guards stay
+in place. [Issue #49](https://github.com/jamiethompson/postcod.es/issues/49)
+remains open.
+
+## Earlier measurements within one permission check
+
+
 [Issue #49](https://github.com/jamiethompson/postcod.es/issues/49) records a measured
 problem with the complete invented 819-tile Names fixture: one current-grant
 authorization took 2.870 seconds across 826 total input members. Profiling found
@@ -190,12 +301,12 @@ and a declaration outside the namespace. The calculation of input identities,
 hashes, grants, street choices and source history is unchanged. These times
 cover one warm filesystem walk. They exclude file hashing and database work.
 
-### Why the walk still repeats
+### Why the walk still repeated at that checkpoint
 
 The grant lock protects a database record. It cannot stop a file appearing
 between two checks on the same connection. A previous successful listing or a
 top-level directory timestamp cannot establish that a nested folder still has
-the expected files. The new code retains no listing between checks.
+the expected files. At that checkpoint no listing survived between checks. The [current command](#what-one-command-can-share) can observe an unchanged local tree.
 
 Each walk keeps path and file identity sets proportional to file count and
 sorts the names in each directory. It does no work per data row. Ten times

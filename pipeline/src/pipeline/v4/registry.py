@@ -146,6 +146,28 @@ def grant_scope(record: dict) -> dict:
     return {key:record[key] for key in ('fixture_only','products','source_releases','roles','fields','territories','environments')}
 
 
+def locked_grant_versions(conn, identifiers):
+    """Lock live pointers and their exact immutable records in grant ID order.
+
+    The primary key and digest identify the grant. PostgreSQL row version
+    metadata only detects replacement within this invocation, including an
+    administrative edit that left the declared digest untouched. A change
+    requires reading and checking the complete record again.
+    """
+    identifiers = sorted(set(identifiers))
+    rows = conn.execute("""SELECT p.grant_id, p.revision, p.grant_digest,
+                                  r.tableoid, r.xmin::text, r.ctid::text
+                           FROM v4_meta.grant_current p JOIN v4_meta.grant_record r
+                             USING (grant_id, revision, grant_digest)
+                           WHERE p.grant_id = ANY(%s)
+                           ORDER BY p.grant_id COLLATE "C" FOR SHARE OF p, r""",
+                        (identifiers,)).fetchall()
+    if len(rows) != len(identifiers):
+        fail('grant_review_required', 'A referenced grant has no current registry revision.',
+             'Register an authoritative reviewed grant revision before admission.', 3)
+    return rows
+
+
 def locked_current_grants(conn, identifiers) -> dict:
     """Hold referenced current pointers stable through the caller's transaction."""
     identifiers = set(identifiers)

@@ -66,8 +66,11 @@ a lease and a successful resume once the injected refusal is removed.
 Adding an undeclared file or moving one declared file out of the directory
 after preflight also used to start all eight probes. Both now stop within
 the worker count and resume after the original folder is restored. This
-avoids further failed probes. A healthy run still checks the complete
-roster at each authorization.
+avoids further failed probes. Every authorization checks the folder. A
+[command with continuous local monitoring](../m3/authorization-scaling.md#what-one-command-can-share)
+can verify an unchanged listing without walking it again. A changed
+folder, unsupported filesystem or lost observation requires a full walk.
+An invalid grant record or changed installed code also affects all workers.
 
 An unreadable subdirectory also makes the shared check fail. The CLI
 returns `required_part_missing` (exit 2) with advice to restore access.
@@ -289,6 +292,5 @@ pointer or candidate link. A previously admitted result remains in place.
 
 Each check reads the clock once and checks each distinct grant once. It adds no
 directory walks, input parsing or database queries. Output identities for valid
-builds are unchanged. This closes the write deadline gap. The cost of checking
-the full file list on every operation remains open in
+builds are unchanged. This closes the write deadline gap. The cost of the fallback on unmonitored folders remains open in
 [issue #49](https://github.com/jamiethompson/postcod.es/issues/49).
