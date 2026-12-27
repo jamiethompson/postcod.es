@@ -39,14 +39,14 @@ class WideLineageTests(unittest.TestCase):
     tearDownClass = classmethod(fixture_module.PostgresTransformTests.tearDownClass.__func__)
     tearDown = fixture_module.PostgresTransformTests.tearDown
 
-    def make_graph(self, width, *, omit_hub_grant=False):
+    def make_graph(self, width, *, grant_count=2, hub_error=None):
         from pipeline.v4.canonical import canonical_digest
         from pipeline.v4.engines.common import create_tables, insert
         from pipeline.v4.lineage import evidence_id
 
-        grants = [{'id': 'invented_first'}, {'id': 'invented_second'}]
-        inputs = [{'input_id': digit * 64, 'grant_id': grant['id']}
-                  for digit, grant in zip(('1', '2'), grants)]
+        grants = [{'id': f'invented_{number}'} for number in range(grant_count)]
+        inputs = [{'input_id': f'{number + 1:064x}', 'grant_id': grant['id']}
+                  for number, grant in enumerate(grants)]
         lock = {'grants': grants, 'inputs': inputs}
         evidence, edges = [], []
 
@@ -65,9 +65,15 @@ class WideLineageTests(unittest.TestCase):
             edges.extend({'evidence_id': row['evidence_id'], **parent} for parent in parent_rows)
             return row
 
-        sources = [add(source=number) for number in range(2)]
-        middle = [add([sources[number % 2]]) for number in range(width)]
-        hub = add(middle, grant_override=sources[0]['grant_digests'] if omit_hub_grant else None)
+        sources = [add(source=number) for number in range(grant_count)]
+        middle = [add([sources[number % grant_count]]) for number in range(width)]
+        override = None
+        if hub_error is not None:
+            required = sorted({grant for row in middle for grant in row['grant_digests']})
+            wrong = canonical_digest({'id': 'invented_wrong_permission'})
+            override = {'missing': required[:-1], 'replaced': sorted(required[:-1] + [wrong]),
+                        'extra': sorted(required + [wrong])}[hub_error]
+        hub = add(middle, grant_override=override)
         for _ in range(width):
             add([hub])
         tables = {kind: ('v4_work', 'wide_' + uuid4().hex + '_' + kind)
@@ -105,13 +111,38 @@ class WideLineageTests(unittest.TestCase):
         # page/layout and plan changes. Re-unpacking the hub per edge exceeds it.
         self.assertLessEqual(visits[1], 20 * visits[0], f'Buffer visits at widths 200/2000: {visits}')
 
-    def test_shared_claim_must_include_both_parent_grants(self):
+    def test_shared_claim_requires_the_exact_parent_permission_union(self):
         from pipeline.v4.engines.closure import lineage_rows
         from pipeline.v4.errors import V4Error
 
-        lock, tables, _ = self.make_graph(20, omit_hub_grant=True)
-        for flatten in (False, True):
-            with self.subTest(flatten=flatten), self.assertRaises(V4Error) as caught:
-                list(lineage_rows(self.conn, lock, {'graph': tables}, flatten=flatten))
-            self.assertEqual(caught.exception.code, 'lineage_mismatch')
-            self.assertEqual(caught.exception.detail, 'Derived grants differ from the lawful parent union.')
+        for grants, error in ((2, 'missing'), (20, 'missing'), (20, 'replaced'), (20, 'extra')):
+            lock, tables, _ = self.make_graph(20, grant_count=grants, hub_error=error)
+            for flatten in (False, True):
+                with self.subTest(grants=grants, error=error, flatten=flatten), self.assertRaises(V4Error) as caught:
+                    list(lineage_rows(self.conn, lock, {'graph': tables}, flatten=flatten))
+                self.assertEqual(caught.exception.code, 'lineage_mismatch')
+                self.assertEqual(caught.exception.detail, 'Derived grants differ from the lawful parent union.')
+
+    def test_fixed_permission_union_is_not_materialized_for_every_claim(self):
+        """Tenfold breadth with 20 fixed permissions must not replay a quadratic union.
+
+        Low work_mem makes repeated reads observable even on small fixtures.
+        Use each root's inclusive buffer total once. No timing threshold.
+        """
+        from pipeline.v4.canonical import canonical_bytes
+        from pipeline.v4.engines.closure import lineage_rows
+        from test_v4_matching_scale import reference
+
+        self.conn.execute("SET LOCAL work_mem='1MB'")
+        visits = []
+        for width in (100, 1000):
+            lock, tables, _ = self.make_graph(width, grant_count=20)
+            observed = ObservedChecks(self.conn)
+            self.assertEqual(list(lineage_rows(observed, lock, {'graph': tables}, flatten=False)), [])
+            visits.append(observed.buffer_visits)
+            if width == 100:
+                expected = reference('projection').lineage_rows(self.conn, lock, {'graph': tables})
+                actual = list(lineage_rows(self.conn, lock, {'graph': tables}))
+                self.assertEqual(sorted(map(canonical_bytes, actual)), sorted(map(canonical_bytes, expected)))
+        self.assertGreater(visits[0], 0)
+        self.assertLessEqual(visits[1], 20 * visits[0], f'Root buffer visits: {visits}')

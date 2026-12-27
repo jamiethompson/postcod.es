@@ -2,7 +2,7 @@
 
 [Issue #59](https://github.com/jamiethompson/postcod.es/issues/59) asks how
 we can verify every link back to the source without keeping the whole graph in
-Python. We tested two separate risks on invented data against `ca3f0c5` on
+Python. The depth and width measurements compare `6205bf3` with `ca3f0c5` on
 Apple Silicon with PostgreSQL 18.2 and CPython 3.15.
 
 ## What if a chain gets longer?
@@ -113,6 +113,66 @@ small fixtures compare every flattened record with the independent Python
 implementation. The width test also checks the stored claims at both sizes.
 The cycle tests supply invented circular identities only to reach the cycle
 check. Normal claim validation remains enabled for the rest of the graph.
+
+## Checking the exact permissions
+
+A derived record needs the sorted set of all its parents’ permission
+digests. With the earlier left join, PostgreSQL could look for the first
+mismatch by replaying the list of expected results for each record. On a
+valid build it had to keep looking until the end. A result too large for
+memory made those repeated reads especially expensive.
+
+The query now groups distinct digests in order by child ID and uses a full
+join on that ID. This lets PostgreSQL compare the two sets directly. Both
+arrays must be present and equal. The earlier claim checks require nonempty
+arrays and the exact role-labelled links. The [tests](../../../../tests/test_v4_wide_lineage.py)
+recompute identities even for a missing, additional or substituted permission.
+All three errors fail both intermediate validation and final flattening.
+
+### Vary the number of children
+
+In the regression, 20 sources with 20 distinct permissions feed N records,
+which support one shared claim with N children. The longest path is three
+links. The test sets only its own transaction’s `work_mem` to 1 MB to make
+spilled results visible. Using the same read-check counters as above gave
+these results on PostgreSQL 18.2. Both sizes ran eight read checks.
+
+| N | Claims | Links | Buffer visits at `6205bf3` | With the full join |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 221 | 300 | 1,047 | 1,047 |
+| 1,000 | 2,021 | 3,000 | 200,466 | 11,190 |
+
+### Vary the number of permissions
+
+A separate diagnostic held 500 sources, 500 intermediate records, one
+shared claim and 500 children fixed. Assign each source to permission
+`source_number % permission_count`. With `work_mem` at 4 MB, the following
+counts cover only temporary blocks read by the permission query. Use the
+top-level plan’s `Temp Read Blocks` once. Output size sums canonical record
+bytes without delimiters.
+
+| Permissions | Reads at `6205bf3` | Reads with full join | Output bytes |
+| ---: | ---: | ---: | ---: |
+| 1 | 0 | 0 | 1,497,862 |
+| 10 | 0 | 0 | 1,799,965 |
+| 50 | 463 | 472 | 3,142,645 |
+| 100 | 1,043 | 924 | 4,820,995 |
+| 200 | 411,140 | 1,830 | 8,177,695 |
+| 500 | 1,060,083 | 4,547 | 18,247,795 |
+
+At 500 permissions the old plan scanned the materialized list 1,001 times.
+The new plan used one full hash join. Sorting still spilled. The 50-permission
+case read nine more temporary blocks. Every case matched all 3,001 flattened
+records from the independent implementation for the same inputs. Invalid
+source grants and an incomplete union still failed.
+
+Each child still carries the full permission list. The expansion processes
+1,000 plus 500 times the permission count in this example. Ten times as many
+children with ten times as many distinct permissions can require 100 times
+the child output. Peak Python allocations while streaming and encoding the
+500-permission case were about 20.4 MB on both revisions. This excludes
+database and driver memory. The test uses invented locked descriptors and
+does not exercise live registry locks. National limits remain unknown.
 
 ## Reproduce and interpret
 

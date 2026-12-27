@@ -143,16 +143,22 @@ def lineage_rows(conn, lock, parents, *, flatten=True):
         SELECT EXISTS(SELECT 1 FROM {} p LEFT JOIN {} e ON e.evidence_id=p.parent_evidence_id
                       WHERE e.evidence_id IS NULL)
     """).format(p, e), 'An evidence parent is unavailable.')
+    # Compare both complete sets by claim ID. A left join under EXISTS can
+    # rescan the entire spilled union for each claim when there is no error.
+    # A missing side or a different, extra or missing grant must still fail.
     check(sql.SQL("""
-        WITH grants AS (
-            SELECT DISTINCT p.evidence_id, g
+        WITH unions AS (
+            SELECT p.evidence_id, jsonb_agg(DISTINCT g ORDER BY g) AS grants
             FROM {} p JOIN {} a ON a.evidence_id=p.parent_evidence_id
             CROSS JOIN LATERAL jsonb_array_elements(a.grant_digests) g
-        ), unions AS (
-            SELECT evidence_id, jsonb_agg(g ORDER BY g) AS grants FROM grants GROUP BY evidence_id
+            GROUP BY p.evidence_id
+        ), derived AS (
+            SELECT evidence_id, grant_digests FROM {} WHERE input_id IS NULL
         )
-        SELECT EXISTS(SELECT 1 FROM {} e LEFT JOIN unions u USING (evidence_id)
-                      WHERE e.input_id IS NULL AND e.grant_digests <> COALESCE(u.grants,'[]'::jsonb))
+        SELECT EXISTS(
+            SELECT 1 FROM derived d FULL JOIN unions u USING (evidence_id)
+            WHERE d.grant_digests IS DISTINCT FROM u.grants
+        )
     """).format(p, e, e), 'Derived grants differ from the lawful parent union.')
     check(sql.SQL("""
         SELECT EXISTS(SELECT 1 FROM {} i LEFT JOIN {} e USING (evidence_id)
