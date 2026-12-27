@@ -616,6 +616,8 @@ def check_roster(root, namespace, inputs, *, watch=None):
         watch.disable()
         actual = None
     if actual is None:
+        # If enrolment broke mid-walk, a notification for an earlier folder
+        # may have been lost. Check every member once more without a watcher.
         actual = _roster_members(root, namespace, None)
     require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
     require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
@@ -644,6 +646,8 @@ def _roster_members(root, namespace, watch):
     physical = set()
     if watch is not None:
         watch.watch(root / namespace)
+        if not watch.active:
+            watch = None  # No listing has started, so one full walk suffices.
     for folder, directories, filenames in os.walk(root / namespace, onerror=unreadable_directory):
         folder = Path(folder)
         # Stable order makes the first reported error reproducible.
@@ -654,6 +658,8 @@ def _roster_members(root, namespace, watch):
         if watch is not None:
             for name in directories:
                 watch.watch(folder / name)
+                if not watch.active:
+                    return None
         for name in filenames:
             path = folder / name
             relative = path.relative_to(root).as_posix()
@@ -661,6 +667,7 @@ def _roster_members(root, namespace, watch):
             if watch is not None and resolved != path:
                 # A symlink target could change outside the monitored tree.
                 watch.disable()
+                return None
             identity = (metadata.st_dev, metadata.st_ino)
             require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
             physical.add(identity)

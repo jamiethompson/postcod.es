@@ -2,7 +2,8 @@
 
 The first check is always a real inventory. Enrol each directory before
 listing it. Never consume a change and mark the old inventory clean again.
-Any event, lost coverage or unsupported path means full checks from then on.
+An event requires a complete new inventory. Only a fresh observation
+covering that entire inventory can support later shortcuts.
 This tracks names and file identities only. Readers still hash source bytes.
 """
 from contextlib import ExitStack
@@ -10,13 +11,15 @@ import os
 from pathlib import Path
 import select
 import sys
-from threading import Lock
+from threading import RLock
+
+from . import service
 
 
 class FolderChanges:
     def __init__(self):
         self._resources = ExitStack()
-        self._guard = Lock()
+        self._guard = RLock()
         self._directory = None
         self._disabled = False
         self.invalidation_reason = None
@@ -37,7 +40,7 @@ class FolderChanges:
         self._resources.close()
 
     def watch(self, directory):
-        """Called by the initial inventory, before launching any workers."""
+        """Enrol before listing, either during setup or under the worker lock."""
         if self._disabled:
             return
         try:
@@ -63,30 +66,58 @@ class FolderChanges:
             # Missing kernel support, permissions or a watch/descriptor limit.
             self.disable()
 
-    def unchanged(self):
-        # Both workers must see invalidation even if one takes the event.
+    def recheck(self, value, root):
+        """One worker checks or replaces the listing while the other waits."""
         with self._guard:
-            if self._disabled or self._directory is None:
-                return False
-            try:
-                # Replacing an ancestor may leave a watch on the old folder.
-                if self._directory.resolve(strict=True) != self._directory:
-                    reason = 'directory path changed'
-                elif not os.path.samestat(self._identity, self._directory.stat()):
-                    reason = 'directory identity changed'
-                else:
-                    reason = self._events.change_reason()
-                    if reason is None:
-                        return True
-            except OSError as error:
-                reason = f'OSError errno={error.errno}'
-            except ValueError:
-                reason = 'invalid directory or observer'
-            # Retain only the first signal. Never log filenames or poll again
-            # to diagnose an event that another worker may already have seen.
-            self.invalidation_reason = reason
+            monitored = self.active
+            if self.unchanged():
+                return
+            if monitored:
+                self._refresh(value, root)
+                return
+        # Unsupported storage, failed enrolment or inspection's final walk.
+        # Independent inventories have no state to share between workers.
+        service.check_input_folder(value, root)
+
+    def _refresh(self, value, root):
+        # The old handles are closed. Enrol from the root before walking
+        # again. Never share a partial listing, even on an interrupted walk.
+        self._directory = None
+        self._disabled = False
+        try:
+            service.check_input_folder(value, root, watch=self)
+        except BaseException:
             self.disable()
-            return False
+            raise
+
+        # A second change during the walk might be behind the scanner.
+        # Check once without monitoring and stay on full checks thereafter.
+        if self.active and not self._check_observation():
+            service.check_input_folder(value, root)
+
+    def unchanged(self):
+        with self._guard:
+            return self.active and self._check_observation()
+
+    def _check_observation(self):
+        try:
+            # Replacing an ancestor may leave a watch on the old folder.
+            if self._directory.resolve(strict=True) != self._directory:
+                reason = 'directory path changed'
+            elif not os.path.samestat(self._identity, self._directory.stat()):
+                reason = 'directory identity changed'
+            else:
+                reason = self._events.change_reason()
+                if reason is None:
+                    return True
+        except OSError as error:
+            reason = f'OSError errno={error.errno}'
+        except ValueError:
+            reason = 'invalid directory or observer'
+        if self.invalidation_reason is None:
+            self.invalidation_reason = reason
+        self.disable()
+        return False
 
 
 class _MacEvents:

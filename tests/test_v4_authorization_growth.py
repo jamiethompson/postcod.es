@@ -73,7 +73,8 @@ class AuthorizationGrowthTests(unittest.TestCase):
             register_grants(conn, lock)
         return dsn, target, path, lock
 
-    def measure(self, invoke, input_count, live_checks, expected_walks, expected_clock_reads):
+    def measure(self, invoke, input_count, live_checks, expected_walks, expected_clock_reads,
+                *, transient_marker=None):
         # Forward immediately: no mocks retaining national-sized argument lists.
         counts = Counter()
         guard = threading.Lock()
@@ -90,6 +91,13 @@ class AuthorizationGrowthTests(unittest.TestCase):
 
         def observe(watch):
             nonlocal invalidation_reason
+            if transient_marker is not None:
+                # This is the single-worker command. Leave the roster intact
+                # but let the real observer see both directory mutations.
+                counts['event_polls'] += 1
+                if counts['event_polls'] == input_count:
+                    transient_marker.touch(exist_ok=False)
+                    transient_marker.unlink()
             clean = unchanged(watch)
             with guard:
                 counts['clean'] += int(clean)
@@ -105,6 +113,8 @@ class AuthorizationGrowthTests(unittest.TestCase):
                                  (registry, 'locked_grant_versions')):
                 patches.enter_context(patch.object(module, name, counted(name, getattr(module, name))))
             result = invoke()
+        if transient_marker is not None:
+            self.assertGreaterEqual(counts['event_polls'], input_count, dict(counts))
         self.assertEqual(counts['validate_input'], input_count, dict(counts))
         self.assertEqual(counts['_evaluate'], 2 * input_count, dict(counts))
         # The two full policy evaluations still check each input. All later
@@ -128,7 +138,8 @@ class AuthorizationGrowthTests(unittest.TestCase):
         return {node['role']: tuple(node[field] for field in fields)
                 for node in result['nodes'] if node['stage'] == 'I'}
 
-    def check_commands(self, input_count, rows_per_added_file, grant_count, *, fallback=False):
+    def check_commands(self, input_count, rows_per_added_file, grant_count, *,
+                       fallback=False, transient_event=False):
         dsn, target, path, lock = self.fixture(input_count, rows_per_added_file, grant_count)
         known_supported = (sys.platform == 'darwin' or
                            (sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'))
@@ -146,7 +157,12 @@ class AuthorizationGrowthTests(unittest.TestCase):
         # once after recording its use. The policy job always runs.
         n = input_count
         cold_checks, reuse_checks, inspect_checks = 3 * n + 4, n + 4, n + 3
-        cold = self.measure(lambda: ingest(1), n, cold_checks, walks(cold_checks, 1), 11 * n + 10)
+        marker = None
+        if transient_event:
+            marker = path.parent / lock['input_directory'] / 'transient-marker.csv'
+        cold = self.measure(lambda: ingest(1), n, cold_checks,
+                            walks(cold_checks, 2 if transient_event else 1), 11 * n + 10,
+                            transient_marker=marker)
         reused = self.measure(lambda: ingest(2), n, reuse_checks, walks(reuse_checks, 1), 5 * n + 10)
         inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
                                  n, inspect_checks, walks(inspect_checks, 2), 4 * n + 6)
@@ -162,6 +178,11 @@ class AuthorizationGrowthTests(unittest.TestCase):
         for input_count, rows, grant_count in ((10, 1, 1), (10, 1, 10), (100, 10, 1), (100, 10, 100)):
             with self.subTest(inputs=input_count, rows_per_added_file=rows, grants=grant_count):
                 self.check_commands(input_count, rows, grant_count)
+
+    def test_one_transient_change_requires_one_more_inventory_and_preserves_receipts(self):
+        for input_count in (10, 100):
+            with self.subTest(inputs=input_count):
+                self.check_commands(input_count, 1, 1, transient_event=True)
 
     def test_disabled_observer_walks_every_live_check_and_preserves_receipts(self):
         # One small whole-command case proves the conservative fallback without
