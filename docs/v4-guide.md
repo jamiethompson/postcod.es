@@ -239,8 +239,19 @@ build checks road segments within 150 metres of the postcode point. It measures
 the shortest straight line to the road. A bypass 20 metres away can be closer
 than the residential street 80 metres away that actually serves the properties.
 We keep these distances for private checks. They cannot add a street to the
-public answer. Before a large run we still need to decide how useful this
-check is and how to avoid comparing every point with every road.
+public answer.
+
+Imagine drawing a square extending 150 metres in each direction from the
+postcode point. A spatial index helps us find roads whose outlines might
+touch that square. We then measure the actual distance. A road that
+starts 120 metres east and 120 metres north and continues east is inside
+the square at its start, but its nearest point is about 170 metres away.
+It fails the distance test.
+
+With 200 points and 1,000 roads spread out, the index gave us 184 pairs
+to check closely instead of 200,000. When we put the same number into
+five clusters, 31,200 pairs were genuinely close. We have to keep them
+all for review. [Compare both layouts](spec/pipeline_v4/m3/spatial-search.md).
 
 We decide which roads are in range before rounding the distance for
 display. In the [boundary test](../tests/test_v4_m2_transforms.py), one

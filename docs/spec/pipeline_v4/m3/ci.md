@@ -95,9 +95,10 @@ This catches an export missing on both systems even when a directory
 comparison shows no differences.
 
 The [spatial boundary test](../../../../tests/test_v4_m2_transforms.py)
-also runs on each platform. The two segments are 150 m and 150.0004 m
-from the postcode point. Only the first is in range, despite their identical
-rounded distances. Neither contributes a public street vote.
+also runs on each platform. The three boundary cases are 149.9996 m, 150 m
+and 150.0004 m from the postcode point. Only the first two pass, despite
+identical rounded distances. None contributes a public street vote.
+See the [indexed query and evidence checks](spatial-search.md).
 
 After unpacking the two artifacts into `mac` and `linux`, compare the files.
 

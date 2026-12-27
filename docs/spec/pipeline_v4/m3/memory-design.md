@@ -23,7 +23,8 @@ temporary storage measurements before national execution.
 3. Matching considers competing assignments before counting a property.
    Ranking allocates shares within the postcode. Lookup gathers the distinct
    source products that contributed to the answer. The private spatial check
-   has no vote. Its search remains unsuitable for a national run.
+   has no vote. Its [temporary spatial index](spatial-search.md) needs a
+   measured disk budget before a national run.
 4. A receipt describes one stored table. Its logical hash depends on the
    schema and the normalized rows in contract order. Its physical hash
    describes the original binary COPY. The [receipt checks](streaming.md)

@@ -36,7 +36,7 @@ Only direct parent grant digests are loaded. Missing parents fail before
 admission. Grant declarations are hashed once per grant per stage. Evidence,
 parent and output writes flush in batches of at most 500 rows. These are row
 bounds. One row can itself contain many identifiers. The private spatial check
-uses the same parent lookup and batches, while its search remains unindexed.
+uses the same parent lookup and batches after [indexed search](spatial-search.md).
 
 ## Explaining exclusions and keeping history once
 
