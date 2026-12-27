@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from copy import deepcopy
+import errno
 import hashlib
 from importlib.resources import files
 import os
@@ -608,13 +609,34 @@ def check_roster(root, namespace, inputs, *, watch=None):
     expected |= shared_headers
     require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
             "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
+    try:
+        actual = _roster_members(root, namespace, watch)
+    except _ObserverDescriptorLimit:
+        # Release the observer and the incomplete inventory before starting over.
+        watch.disable()
+        actual = None
+    if actual is None:
+        actual = _roster_members(root, namespace, None)
+    require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
+    require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
+
+
+class _ObserverDescriptorLimit(Exception):
+    """The folder observer may have taken the last free file descriptor."""
+
+
+def _roster_members(root, namespace, watch):
+    # The starting folder can be replaced while we release the observer.
+    # Check its current target before enrolling or listing on either attempt.
     directory = (root / namespace).resolve()
     require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
     require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
 
     # A partial listing could hide an undeclared file. Refuse it even if
     # every expected file has already been found.
-    def unreadable_directory(_error):
+    def unreadable_directory(error):
+        if error.errno == errno.EMFILE and watch is not None and watch.active:
+            raise _ObserverDescriptorLimit from None
         raise V4Error("required_part_missing", "The complete input directory cannot be read.",
                       "Restore access to every folder in the pinned roster.") from None
 
@@ -643,8 +665,7 @@ def check_roster(root, namespace, inputs, *, watch=None):
             require(identity not in physical, "duplicate_file_identity", "Two member paths resolve to one physical file.", "Bind each physical member once.")
             physical.add(identity)
             actual.add(relative)
-    require(expected <= actual, "required_part_missing", "A required member is missing from the pinned roster.", "Restore all declared members.")
-    require(actual <= expected, "unexpected_part", "An undeclared member exists in the input directory.", "Pin the exact source roster or isolate unrelated files.")
+    return actual
 
 
 def audit_member(root, item, *, connection=None):

@@ -26,6 +26,11 @@ class FolderChanges:
     def __exit__(self, *exc):
         self.disable()
 
+    @property
+    def active(self):
+        """Whether an enrolled observer still holds its monitoring resources."""
+        return self._directory is not None and not self._disabled
+
     def disable(self):
         self._disabled = True
         self._resources.close()

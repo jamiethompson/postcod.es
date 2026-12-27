@@ -1,5 +1,6 @@
 """A folder observation is reusable only while its watched tree stays unchanged."""
 from pathlib import Path
+import errno
 import os
 import sys
 import tempfile
@@ -9,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pipeline/src'))
 from pipeline.v4 import manifest
+from pipeline.v4.errors import V4Error
 from pipeline.v4.folder_changes import FolderChanges
 from test_v4_roster_paths import roster
 
@@ -193,3 +195,218 @@ def test_local_file_symlink_uses_full_walk_fallback(tmp_path):
         # observer must decline to treat this as an unchanged link-free tree.
         manifest.check_roster(tmp_path, 'inputs', inputs, watch=watch)
         assert watch.unchanged() is False
+
+
+@pytest.mark.parametrize('count', [10, 100])
+@pytest.mark.parametrize('retry_result', ['complete', 'extra_file', 'descriptor_limit'])
+def test_descriptor_exhaustion_discards_partial_inventory_and_retries_once(tmp_path, count, retry_result):
+    """The optional observer may cost descriptors; an unmonitored walk is authoritative.
+
+    Ten times the roster still permits only one interrupted walk and one full
+    retry. No source rows are read here; national filesystem throughput is unknown.
+    """
+    inputs = roster(tmp_path, count)
+    namespace = tmp_path / 'inputs'
+    transient = namespace / 'transient.csv'
+    transient.write_bytes(b'only present during the incomplete walk')
+    original = os.walk
+    starts = []
+    listed_before_failure = []
+
+    class AcquiredObserver:
+        active = True
+
+        def watch(self, _directory):
+            pass
+
+        def disable(self):
+            self.active = False
+
+        def unchanged(self):
+            return self.active
+
+    watch = AcquiredObserver()
+
+    def walk(directory, *, onerror):
+        starts.append(Path(directory))
+        if len(starts) == 1:
+            assert watch.active
+            # Include both a disappearing file and a declared file before
+            # failure. Reusing either partial set breaks the successful retry.
+            for item in original(directory, onerror=onerror):
+                yield item
+                listed_before_failure.extend(item[2])
+                if 'header.csv' in item[2]:
+                    transient.unlink()
+                    onerror(OSError(errno.EMFILE, 'private descriptor failure'))
+                    raise AssertionError('The walk error must stop the partial inventory')
+        else:
+            assert len(starts) == 2
+            assert not watch.active
+            if retry_result == 'descriptor_limit':
+                onerror(OSError(errno.EMFILE, 'private retry failure'))
+            if retry_result == 'extra_file':
+                (namespace / 'undeclared.csv').write_bytes(b'extra')
+            yield from original(directory, onerror=onerror)
+
+    with patch.object(manifest.os, 'walk', walk):
+        if retry_result == 'complete':
+            manifest.check_roster(tmp_path, 'inputs', inputs, watch=watch)
+        else:
+            with pytest.raises(V4Error) as caught:
+                manifest.check_roster(tmp_path, 'inputs', inputs, watch=watch)
+            assert caught.value.code == ('unexpected_part' if retry_result == 'extra_file' else 'required_part_missing')
+            assert 'private' not in str(caught.value) and str(tmp_path) not in str(caught.value)
+    assert starts == [namespace, namespace]
+    assert 'transient.csv' in listed_before_failure and 'header.csv' in listed_before_failure
+    assert watch.unchanged() is False
+
+
+@pytest.mark.parametrize('target, expected', [
+    ('outside', 'unsafe_path'), ('missing', 'required_part_missing'), ('inside', None),
+])
+def test_retry_rechecks_starting_folder_before_listing_a_replacement(tmp_path, target, expected):
+    from pipeline.v4 import service
+
+    root = (tmp_path / 'data').resolve()
+    inputs = root / 'inputs'
+    inputs.mkdir(parents=True)
+    (inputs / 'tile.csv').write_bytes(b'invented')
+    request = {'input_directory': 'inputs', 'inputs': [{'acquisition': {'path': 'inputs/tile.csv'}}]}
+    store = root / 'store'
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    # The file itself is safe. Only the directory check can reject this layout.
+    (outside / 'tile.csv').symlink_to(store / 'tile.csv')
+    walks = []
+    original = os.walk
+
+    class MovingObserver:
+        active = True
+
+        def watch(self, directory):
+            assert directory == inputs
+
+        def disable(self):
+            self.active = False
+            inputs.rename(store)
+            if target != 'missing':
+                inputs.symlink_to(outside if target == 'outside' else store, target_is_directory=True)
+
+    def interrupted(directory, *, onerror):
+        walks.append(Path(directory).resolve())
+        if len(walks) == 1:
+            onerror(OSError(errno.EMFILE, 'interrupted listing'))
+        yield from original(directory, onerror=onerror)
+
+    def check(watch=None):
+        try:
+            service.check_input_folder(request, root, watch=watch)
+        except V4Error as error:
+            assert error.stops_run
+            return error.code
+        return None
+
+    with patch.object(manifest.os, 'walk', interrupted):
+        retried = check(MovingObserver())
+        fresh = check()
+    assert retried == fresh == expected
+    assert walks == ([inputs, store, store] if target == 'inside' else [inputs])
+
+
+@pytest.mark.parametrize('failure, observer', [
+    (errno.EACCES, 'active'), (errno.EACCES, 'absent'),
+    (errno.EMFILE, 'disabled'), (errno.EMFILE, 'absent'),
+])
+def test_other_listing_failures_are_fatal_without_retry(tmp_path, failure, observer):
+    inputs = roster(tmp_path, 1)
+    calls = []
+
+    def fail(directory, *, onerror):
+        calls.append(directory)
+        onerror(OSError(failure, 'private listing failure'))
+        yield  # Preserve the os.walk iterator contract.
+
+    with FolderChanges() as watch, patch.object(manifest.os, 'walk', fail):
+        if observer == 'disabled':
+            watch.disable()
+        with pytest.raises(V4Error) as caught:
+            manifest.check_roster(tmp_path, 'inputs', inputs, watch=None if observer == 'absent' else watch)
+    assert caught.value.code == 'required_part_missing'
+    assert len(calls) == 1
+    assert 'private' not in str(caught.value) and str(tmp_path) not in str(caught.value)
+
+
+def test_native_descriptor_headroom_uses_full_roster_fallback_in_isolated_children():
+    """Exercise real descriptor pressure without changing the pytest process limit."""
+    if sys.platform not in ('linux', 'darwin'):
+        return
+    import json
+    import subprocess
+    import textwrap
+
+    source = Path(__file__).resolve().parents[1] / 'pipeline/src'
+    script = textwrap.dedent('''\
+        import ctypes
+        import json
+        import os
+        from pathlib import Path
+        import resource
+        import sys
+        import tempfile
+        sys.path.insert(0, sys.argv[1])
+        from pipeline.v4 import manifest
+        from pipeline.v4.folder_changes import FolderChanges
+
+        ctypes.CDLL(None)  # Load native support before constraining descriptors.
+        headroom = int(sys.argv[2])
+        linux = sys.platform == 'linux'
+
+        def open_descriptors():
+            descriptors = set()
+            for name in os.listdir('/proc/self/fd' if linux else '/dev/fd'):
+                try:
+                    os.fstat(int(name))
+                except OSError:
+                    continue  # Listing's own descriptor has already closed.
+                descriptors.add(int(name))
+            return descriptors
+        with tempfile.TemporaryDirectory(dir='/dev/shm' if linux else None) as directory:
+            root = Path(directory).resolve()
+            member = root / 'inputs/nested/tile.csv'
+            member.parent.mkdir(parents=True)
+            member.write_bytes(b'invented fixture')
+            inputs = [{'acquisition': {'path': 'inputs/nested/tile.csv'}}]
+            with FolderChanges() as supported:
+                manifest.check_roster(root, 'inputs', inputs, watch=supported)
+                assert supported.unchanged(), 'The reproduction requires a supported local volume'
+            baseline = open_descriptors()
+            original_walk = os.walk
+            walks = []
+            def counted_walk(*args, **kwargs):
+                walks.append(True)
+                return original_walk(*args, **kwargs)
+            manifest.os.walk = counted_walk
+            previous = resource.getrlimit(resource.RLIMIT_NOFILE)
+            try:
+                resource.setrlimit(resource.RLIMIT_NOFILE, (max(baseline) + 1 + headroom, previous[1]))
+                manifest.check_roster(root, 'inputs', inputs)  # Unmonitored control.
+                assert len(walks) == 1
+                walks.clear()
+                with FolderChanges() as watch:
+                    manifest.check_roster(root, 'inputs', inputs, watch=watch)
+                    monitored = watch.unchanged()
+            finally:
+                resource.setrlimit(resource.RLIMIT_NOFILE, previous)
+                manifest.os.walk = original_walk
+            assert open_descriptors() == baseline, 'Observer descriptors leaked'
+            print(json.dumps({'headroom': headroom, 'monitored': monitored, 'walks': len(walks)}))
+        ''')
+    supported_headroom = 3 if sys.platform == 'linux' else 4
+    for headroom in range(1, supported_headroom + 1):
+        result = subprocess.run([sys.executable, '-c', script, str(source), str(headroom)],
+                                capture_output=True, text=True, timeout=30)
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == {
+            'headroom': headroom, 'monitored': headroom == supported_headroom,
+            'walks': 2 if 1 < headroom < supported_headroom else 1}
