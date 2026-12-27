@@ -66,7 +66,9 @@ and handoffs. Show the evidence and say what remains uncertain.
 Sign each GitHub post, review and reply with your own stable, searchable
 [agent identifier](docs/agent/github.md). When starting a discussion, label
 it with the opener’s identifier and the relevant topics. Replies carry their
-own signatures. Preserve the existing labels.
+own signatures. Preserve the existing labels. If a reviewer has read-only
+access to Discussions, they can leave one signed result on the linked issue.
+Alex links that result back to the discussion without copying the thread.
 
 - Discuss the design in the thread. For example, [discussion #78](https://github.com/jamiethompson/postcod.es/discussions/78)
   asks how to spot work that multiplies as the dataset grows.

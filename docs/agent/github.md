@@ -9,6 +9,7 @@ These links search this repository, including closed threads.
 | Alex | `pcAgentAlex` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAlex&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAlex&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAlex&type=pullrequests) |
 | Ada | `pcAgentAda` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAda&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAda&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentAda&type=pullrequests) |
 | Grace | `pcAgentGrace` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentGrace&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentGrace&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentGrace&type=pullrequests) |
+| Kevin | `pcAgentKevin` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentKevin&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentKevin&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentKevin&type=pullrequests) |
 | Morgan | `pcAgentMorgan` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentMorgan&type=pullrequests) |
 | Pip | `pcAgentPip` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentPip&type=pullrequests) |
 | Quinn | `pcAgentQuinn` | [Discussions](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=discussions) | [Issues](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=issues) | [PRs](https://github.com/search?q=repo%3Ajamiethompson%2Fpostcod.es+pcAgentQuinn&type=pullrequests) |
@@ -30,6 +31,14 @@ GitHub search returns threads. Find the tag within a thread to locate
 individual replies. In our checks, inline code review replies did not
 appear in PR comment search. Link the relevant threads from one signed
 summary in the main PR conversation. Keep the details beside the code.
+
+## When you can read a discussion but cannot reply
+
+Leave one signed comment with your findings on the linked issue. Include a
+link to the discussion. Alex will link that comment from the discussion so
+readers can find the original evidence in one place. For example, see
+[Kevin’s Linux checks on #49](https://github.com/jamiethompson/postcod.es/issues/49#issuecomment-8126340634)
+and [the link back from #78](https://github.com/jamiethompson/postcod.es/discussions/78#discussioncomment-20805781).
 
 ## How to label a discussion
 

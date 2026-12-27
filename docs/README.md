@@ -5,33 +5,33 @@
 Follow one postcode through the build, then use the reference below for the
 exact rules and tests that apply to this checkout.
 
-## Repository reference
+## V4 reading order
 
-Start with [Understanding V4](v4-guide.md) for the plain-English explanation of
-the pipeline, street decisions, counts and recovery. Alex maintains that guide
-for technical readers without specialist data-pipeline knowledge.
+1. Read [Understanding V4](v4-guide.md) offline to see how we count properties,
+   choose street names and recover a failed build.
+2. Use the [V4 code map](agent/codebase-map.md#v4) to find the rule, the code
+   that applies it and a test you can run.
+3. Check the [V4 overview](spec/pipeline_v4/README.md) for current coverage,
+   detailed contracts, acceptance evidence and remaining limits.
 
-The detailed docs below support agent onboarding and precise implementation.
+For the review process, see [working at national scale](agent/scale.md) and
+[the GitHub contributor directory](agent/github.md). The
+[agent instructions](agent/start-here.md) cover setup and handoffs.
 
-## Read Order
-1. `docs/agent/start-here.md`
-2. `docs/architecture/README.md`
-3. [Codebase map for V4 and V3](agent/codebase-map.md)
-4. `docs/agent/runbook.md`
-5. `docs/spec/pipeline_v3/spec.md`
-6. `docs/spec/pipeline_v3/data_model.md`
-7. `docs/spec/pipeline_v3/canonicalisation.md`
+## V3 reference
 
-## Sections
-- National workload and required scale review: [Working at national scale](agent/scale.md)
-- V4 contracts, baseline evidence and isolated M1 infrastructure: [V4](spec/pipeline_v4/README.md)
-- Agent docs: `docs/agent/`
-- Architecture deep-dive: `docs/architecture/`
-- V3 authoritative spec: `docs/spec/pipeline_v3/`
-- Source acquisition and licensing context: `docs/spec/data_sources.md`
-- Legacy phase docs (historical reference):
-  - `docs/spec/phase_1/`
-  - `docs/spec/phase_2-open-names/`
+V3 never ran in production. We keep this implementation for comparison with V4.
+
+1. [Architecture](architecture/README.md) and [V3 code map](agent/codebase-map.md#v3)
+2. [V3 runbook](agent/runbook.md)
+3. [Pipeline specification](spec/pipeline_v3/spec.md)
+4. [Data model](spec/pipeline_v3/data_model.md)
+5. [Canonicalisation rules](spec/pipeline_v3/canonicalisation.md)
+
+## Other references
+
+- [Source acquisition and licensing](spec/data_sources.md)
+- Historical phase notes in `docs/spec/phase_1/` and `docs/spec/phase_2-open-names/`
 
 ## Rule
 When behavior changes, update both code and the relevant doc in this tree in the same PR.
