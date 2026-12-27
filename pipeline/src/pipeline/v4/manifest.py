@@ -609,10 +609,6 @@ def check_roster(root, namespace, inputs, *, watch=None):
     expected |= shared_headers
     require(all(path.startswith(namespace + "/") for path in expected), "unsafe_path",
             "Every acquisition path must be inside the declared input directory.", "Separate source members from control and output documents.")
-    directory = (root / namespace).resolve()
-    require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
-    require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
-
     try:
         actual = _roster_members(root, namespace, watch)
     except _ObserverDescriptorLimit:
@@ -630,6 +626,12 @@ class _ObserverDescriptorLimit(Exception):
 
 
 def _roster_members(root, namespace, watch):
+    # The starting folder can be replaced while we release the observer.
+    # Check its current target before enrolling or listing on either attempt.
+    directory = (root / namespace).resolve()
+    require(directory.is_relative_to(root), "unsafe_path", "The input directory escapes the data root.", "Use a local input directory.")
+    require(directory.is_dir(), "required_part_missing", "The declared input directory is unavailable.", "Restore the complete pinned member roster.")
+
     # A partial listing could hide an undeclared file. Refuse it even if
     # every expected file has already been found.
     def unreadable_directory(error):

@@ -379,8 +379,9 @@ return.
 
 For example, listening for changes can use the last file handle the
 operating system will give us. If we then run out of handles while listing
-the folder, we stop listening, throw away the partial list and start again
-once. If we still cannot read the whole folder, we stop the build.
+the folder, we stop listening and throw away the partial list. We check
+that the folder still exists inside the data area before trying once more.
+If we still cannot read the whole folder, we stop the build.
 
 A file can keep its name while its contents change. We still read and
 check the source bytes, including when reusing earlier work. See the

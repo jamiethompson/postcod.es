@@ -174,9 +174,10 @@ lineage and physical hashes. Each trial reused the original admitted copies.
 The regression covers both shared and separate grants at both file counts.
 [Boundary tests](../../../../tests/test_v4_grant_window.py) include fractional
 seconds, open-ended grants and several deadlines reached together. In the
-three-grant example only the middle permission limits the interval. It starts
-at midnight and requires review or expires at noon. Checking either end of
-the list alone would wrongly allow work before midnight and at noon.
+three-grant example one permission limits the interval. It starts at
+midnight and requires review or expires at noon. Each position in the
+ordered list takes a turn imposing those limits. Omitting an endpoint or
+relying on just one permission can wrongly allow work.
 
 The 819-tile failure and recovery still took 9,091 and 4,146 clock readings.
 All 826 input identities and all 827 sets of content, lineage and physical
@@ -357,16 +358,22 @@ On Linux, the monitor can take the last two file descriptors for the
 mount table and inotify. If a directory listing then reports `EMFILE`
 while the observer is active, close it and start the entire walk once
 more without monitoring. Discard both sets of paths and physical identities
-from the first attempt. Compare only the complete second inventory with
-the original declaration. Permission errors, an unmonitored failure or
+from the first attempt. Resolve the starting folder again and check that
+it is an existing directory inside the original data root before either
+walk. An outside directory fails even if every member links back inside.
+Compare only the complete second inventory with the original declaration. Permission errors, an unmonitored failure or
 another interrupted listing still stop the check.
 
 The [folder tests](../../../../tests/test_v4_folder_changes.py) interrupt
 a listing with 10 and 100 tiles plus a shared header. Both sizes require
 one partial walk and one fresh walk. An extra file on the second walk still
 fails. Separate Linux processes exercise one, two and three free descriptors
-on tmpfs. Only the third case retains monitoring. The retry adds at most
-one walk to the first check, with memory proportional to the file count.
+on tmpfs. Only the third case retains monitoring. On the Mac the nested
+folder requires a fourth descriptor because the observer holds a queue
+and an open handle for each of the two directories. Both platforms test
+the exact walk count and verify that the observer releases its handles.
+The retry adds at most one walk to the first check, with memory proportional
+to the file count.
 Subsequent checks must list everything again. Ten times as many files and
 ten times as many checks can still mean 100 times the work. Measure this
 on the actual working volume inside a future build job before relying on

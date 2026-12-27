@@ -262,6 +262,58 @@ def test_descriptor_exhaustion_discards_partial_inventory_and_retries_once(tmp_p
     assert watch.unchanged() is False
 
 
+@pytest.mark.parametrize('target, expected', [
+    ('outside', 'unsafe_path'), ('missing', 'required_part_missing'), ('inside', None),
+])
+def test_retry_rechecks_starting_folder_before_listing_a_replacement(tmp_path, target, expected):
+    from pipeline.v4 import service
+
+    root = (tmp_path / 'data').resolve()
+    inputs = root / 'inputs'
+    inputs.mkdir(parents=True)
+    (inputs / 'tile.csv').write_bytes(b'invented')
+    request = {'input_directory': 'inputs', 'inputs': [{'acquisition': {'path': 'inputs/tile.csv'}}]}
+    store = root / 'store'
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    # The file itself is safe. Only the directory check can reject this layout.
+    (outside / 'tile.csv').symlink_to(store / 'tile.csv')
+    walks = []
+    original = os.walk
+
+    class MovingObserver:
+        active = True
+
+        def watch(self, directory):
+            assert directory == inputs
+
+        def disable(self):
+            self.active = False
+            inputs.rename(store)
+            if target != 'missing':
+                inputs.symlink_to(outside if target == 'outside' else store, target_is_directory=True)
+
+    def interrupted(directory, *, onerror):
+        walks.append(Path(directory).resolve())
+        if len(walks) == 1:
+            onerror(OSError(errno.EMFILE, 'interrupted listing'))
+        yield from original(directory, onerror=onerror)
+
+    def check(watch=None):
+        try:
+            service.check_input_folder(request, root, watch=watch)
+        except V4Error as error:
+            assert error.stops_run
+            return error.code
+        return None
+
+    with patch.object(manifest.os, 'walk', interrupted):
+        retried = check(MovingObserver())
+        fresh = check()
+    assert retried == fresh == expected
+    assert walks == ([inputs, store, store] if target == 'inside' else [inputs])
+
+
 @pytest.mark.parametrize('failure, observer', [
     (errno.EACCES, 'active'), (errno.EACCES, 'absent'),
     (errno.EMFILE, 'disabled'), (errno.EMFILE, 'absent'),
@@ -285,10 +337,9 @@ def test_other_listing_failures_are_fatal_without_retry(tmp_path, failure, obser
     assert 'private' not in str(caught.value) and str(tmp_path) not in str(caught.value)
 
 
-def test_linux_descriptor_headroom_uses_full_roster_fallback_in_isolated_children():
-    """Exercise real inotify pressure without ever changing the pytest process limit."""
-    if sys.platform != 'linux':
-        # The deterministic exhaustion matrix above runs on both supported OSes.
+def test_native_descriptor_headroom_uses_full_roster_fallback_in_isolated_children():
+    """Exercise real descriptor pressure without changing the pytest process limit."""
+    if sys.platform not in ('linux', 'darwin'):
         return
     import json
     import subprocess
@@ -307,9 +358,20 @@ def test_linux_descriptor_headroom_uses_full_roster_fallback_in_isolated_childre
         from pipeline.v4 import manifest
         from pipeline.v4.folder_changes import FolderChanges
 
-        ctypes.CDLL(None)  # Load the native module before constraining descriptors.
+        ctypes.CDLL(None)  # Load native support before constraining descriptors.
         headroom = int(sys.argv[2])
-        with tempfile.TemporaryDirectory(dir='/dev/shm') as directory:
+        linux = sys.platform == 'linux'
+
+        def open_descriptors():
+            descriptors = set()
+            for name in os.listdir('/proc/self/fd' if linux else '/dev/fd'):
+                try:
+                    os.fstat(int(name))
+                except OSError:
+                    continue  # Listing's own descriptor has already closed.
+                descriptors.add(int(name))
+            return descriptors
+        with tempfile.TemporaryDirectory(dir='/dev/shm' if linux else None) as directory:
             root = Path(directory).resolve()
             member = root / 'inputs/nested/tile.csv'
             member.parent.mkdir(parents=True)
@@ -317,28 +379,34 @@ def test_linux_descriptor_headroom_uses_full_roster_fallback_in_isolated_childre
             inputs = [{'acquisition': {'path': 'inputs/nested/tile.csv'}}]
             with FolderChanges() as supported:
                 manifest.check_roster(root, 'inputs', inputs, watch=supported)
-                assert supported.unchanged(), 'The Linux reproduction requires monitored tmpfs'
-            descriptors = []
-            for name in os.listdir('/proc/self/fd'):
-                try:
-                    os.fstat(int(name))
-                except OSError:
-                    continue  # os.listdir's own descriptor is already closed.
-                descriptors.append(int(name))
+                assert supported.unchanged(), 'The reproduction requires a supported local volume'
+            baseline = open_descriptors()
+            original_walk = os.walk
+            walks = []
+            def counted_walk(*args, **kwargs):
+                walks.append(True)
+                return original_walk(*args, **kwargs)
+            manifest.os.walk = counted_walk
             previous = resource.getrlimit(resource.RLIMIT_NOFILE)
             try:
-                resource.setrlimit(resource.RLIMIT_NOFILE, (max(descriptors) + 1 + headroom, previous[1]))
+                resource.setrlimit(resource.RLIMIT_NOFILE, (max(baseline) + 1 + headroom, previous[1]))
                 manifest.check_roster(root, 'inputs', inputs)  # Unmonitored control.
+                assert len(walks) == 1
+                walks.clear()
                 with FolderChanges() as watch:
                     manifest.check_roster(root, 'inputs', inputs, watch=watch)
                     monitored = watch.unchanged()
             finally:
                 resource.setrlimit(resource.RLIMIT_NOFILE, previous)
-            assert monitored is (headroom == 3), (headroom, monitored)
-            print(json.dumps({'headroom': headroom, 'monitored': monitored}))
+                manifest.os.walk = original_walk
+            assert open_descriptors() == baseline, 'Observer descriptors leaked'
+            print(json.dumps({'headroom': headroom, 'monitored': monitored, 'walks': len(walks)}))
         ''')
-    for headroom in (1, 2, 3):
+    supported_headroom = 3 if sys.platform == 'linux' else 4
+    for headroom in range(1, supported_headroom + 1):
         result = subprocess.run([sys.executable, '-c', script, str(source), str(headroom)],
                                 capture_output=True, text=True, timeout=30)
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {'headroom': headroom, 'monitored': headroom == 3}
+        assert json.loads(result.stdout) == {
+            'headroom': headroom, 'monitored': headroom == supported_headroom,
+            'walks': 2 if 1 < headroom < supported_headroom else 1}
