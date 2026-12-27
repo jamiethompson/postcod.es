@@ -173,7 +173,10 @@ plus 206. All six cases matched their original input IDs and job content,
 lineage and physical hashes. Each trial reused the original admitted copies.
 The regression covers both shared and separate grants at both file counts.
 [Boundary tests](../../../../tests/test_v4_grant_window.py) include fractional
-seconds, open-ended grants and several deadlines reached together.
+seconds, open-ended grants and several deadlines reached together. In the
+three-grant example only the middle permission limits the interval. It starts
+at midnight and requires review or expires at noon. Checking either end of
+the list alone would wrongly allow work before midnight and at noon.
 
 The 819-tile failure and recovery still took 9,091 and 4,146 clock readings.
 All 826 input identities and all 827 sets of content, lineage and physical
