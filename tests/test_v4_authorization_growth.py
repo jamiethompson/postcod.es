@@ -32,7 +32,11 @@ class AuthorizationGrowthTests(unittest.TestCase):
         cls.lab = cls.resources.enter_context(harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN'])))
 
     def fixture(self, input_count, rows_per_added_file, grant_count):
-        temp = tempfile.TemporaryDirectory(prefix='authorization-growth-')
+        # Only the small source fixture goes on hosted Linux tmpfs. The owned
+        # PostgreSQL cluster remains in harness.postgres's /tmp directory.
+        hosted_linux = sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'
+        temp = tempfile.TemporaryDirectory(prefix='authorization-growth-',
+                                           dir='/dev/shm' if hosted_linux else None)
         self.addCleanup(temp.cleanup)
         root = Path(temp.name).resolve()
         dsn, target = database(self.lab, root)
@@ -107,7 +111,7 @@ class AuthorizationGrowthTests(unittest.TestCase):
         self.assertEqual(counts['locked_grant_versions'], live_checks, dict(counts))
         # Each operation must either prove the tree is unchanged or list it.
         self.assertEqual(counts['check_roster'] + counts['clean'], live_checks, dict(counts))
-        if counts['clean']:
+        if expected_walks is not None:
             self.assertEqual(counts['check_roster'], expected_walks, dict(counts))
         print('authorization growth:', input_count, dict(counts), flush=True)
         return result
@@ -119,26 +123,43 @@ class AuthorizationGrowthTests(unittest.TestCase):
         return {node['role']: tuple(node[field] for field in fields)
                 for node in result['nodes'] if node['stage'] == 'I'}
 
+    def check_commands(self, input_count, rows_per_added_file, grant_count, *, fallback=False):
+        dsn, target, path, lock = self.fixture(input_count, rows_per_added_file, grant_count)
+        known_supported = (sys.platform == 'darwin' or
+                           (sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'))
+
+        def ingest(workers):
+            return run_lock(dsn, target, path, checkout='a' * 40, through='I', workers=workers)
+
+        def walks(live_checks, native_walks):
+            if fallback:
+                return live_checks
+            return native_walks if known_supported else None
+
+        # Each live authorization checks twice except initial setup.
+        # A completed job checks three more times. A reused job checks
+        # once after recording its use. The policy job always runs.
+        n = input_count
+        cold_checks, reuse_checks, inspect_checks = 3 * n + 4, n + 4, n + 3
+        cold = self.measure(lambda: ingest(1), n, cold_checks, walks(cold_checks, 1), 11 * n + 10)
+        reused = self.measure(lambda: ingest(2), n, reuse_checks, walks(reuse_checks, 1), 5 * n + 10)
+        inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
+                                 n, inspect_checks, walks(inspect_checks, 2), 4 * n + 6)
+        original = self.intake_receipts(cold)
+        self.assertCountEqual(original, ['I:' + item['role'] for item in lock['inputs']])
+        self.assertEqual(original, self.intake_receipts(reused))
+        self.assertEqual(original, self.intake_receipts(inspected))
+        self.assertTrue(all(node['decision'] == 'verified_reuse'
+                            for node in reused['nodes'] if node['stage'] == 'I'))
+
     def test_setup_reuse_and_inspection_validate_each_input_once(self):
         # Hold files and rows fixed while varying the number of grants.
         for input_count, rows, grant_count in ((10, 1, 1), (10, 1, 10), (100, 10, 1), (100, 10, 100)):
             with self.subTest(inputs=input_count, rows_per_added_file=rows, grants=grant_count):
-                dsn, target, path, lock = self.fixture(input_count, rows, grant_count)
+                self.check_commands(input_count, rows, grant_count)
 
-                def ingest(workers):
-                    return run_lock(dsn, target, path, checkout='a' * 40, through='I', workers=workers)
-
-                # Each live authorization checks twice except initial setup.
-                # A completed job checks three more times. A reused job checks
-                # once after recording its use. The policy job always runs.
-                n = input_count
-                cold = self.measure(lambda: ingest(1), n, 3 * n + 4, 1, 11 * n + 10)
-                reused = self.measure(lambda: ingest(2), n, n + 4, 1, 5 * n + 10)
-                inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
-                                         n, n + 3, 2, 4 * n + 6)
-                original = self.intake_receipts(cold)
-                self.assertCountEqual(original, ['I:' + item['role'] for item in lock['inputs']])
-                self.assertEqual(original, self.intake_receipts(reused))
-                self.assertEqual(original, self.intake_receipts(inspected))
-                self.assertTrue(all(node['decision'] == 'verified_reuse'
-                                    for node in reused['nodes'] if node['stage'] == 'I'))
+    def test_disabled_observer_walks_every_live_check_and_preserves_receipts(self):
+        # One small whole-command case proves the conservative fallback without
+        # repeating the growth fixtures or depending on the host filesystem.
+        with patch.object(FolderChanges, 'watch', lambda self, directory: self.disable()):
+            self.check_commands(10, 1, 1, fallback=True)

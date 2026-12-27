@@ -101,3 +101,5 @@ the files on disk. [Execution permissions and folder checks](../spec/pipeline_v4
 describe how workers detect directory changes and when a full listing is required.
 The [shared time interval](../spec/pipeline_v4/m3/authorization-scaling.md#when-several-permissions-apply)
 keeps every clock check while avoiding repeated date parsing.
+[Shared refusals and recovery](../spec/pipeline_v4/m2/execution.md#damage-and-recovery)
+explain when a saved copy can be checked again and when to quarantine it.

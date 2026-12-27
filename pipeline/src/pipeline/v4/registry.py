@@ -155,17 +155,22 @@ def locked_grant_versions(conn, identifiers):
     requires reading and checking the complete record again.
     """
     identifiers = sorted(set(identifiers))
-    rows = conn.execute("""SELECT p.grant_id, p.revision, p.grant_digest,
-                                  r.tableoid, r.xmin::text, r.ctid::text
-                           FROM v4_meta.grant_current p JOIN v4_meta.grant_record r
-                             USING (grant_id, revision, grant_digest)
-                           WHERE p.grant_id = ANY(%s)
-                           ORDER BY p.grant_id COLLATE "C" FOR SHARE OF p, r""",
-                        (identifiers,)).fetchall()
-    if len(rows) != len(identifiers):
-        fail('grant_review_required', 'A referenced grant has no current registry revision.',
-             'Register an authoritative reviewed grant revision before admission.', 3)
-    return rows
+    query = """SELECT p.grant_id, p.revision, p.grant_digest,
+                      r.tableoid, r.xmin::text, r.ctid::text
+               FROM v4_meta.grant_current p JOIN v4_meta.grant_record r
+                 USING (grant_id, revision, grant_digest)
+               WHERE p.grant_id = ANY(%s)
+               ORDER BY p.grant_id COLLATE "C" FOR SHARE OF p, r"""
+    # A replacement committed while waiting for the pointer lock can leave
+    # the new pointer without a matching record in this statement's snapshot.
+    # Only a short result needs a fresh READ COMMITTED snapshot. Never use
+    # partial rows or retry indefinitely if a permission really is missing.
+    for _ in range(2):
+        rows = conn.execute(query, (identifiers,)).fetchall()
+        if len(rows) == len(identifiers):
+            return rows
+    fail('grant_review_required', 'A referenced grant has no current registry revision.',
+         'Register an authoritative reviewed grant revision before admission.', 3)
 
 
 def locked_current_grants(conn, identifiers) -> dict:

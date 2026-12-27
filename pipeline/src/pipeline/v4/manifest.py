@@ -54,17 +54,27 @@ def semantic_module_digest(identifier):
     supported.update("adapters/" + name for name in FIXTURE_ADAPTERS.values())
     require(isinstance(identifier, str) and identifier.startswith(prefix) and identifier[len(prefix):] in supported,
             detail="Unknown semantic module identifier; external module paths are not trusted.")
-    resource = files("pipeline.v4").joinpath(identifier[len(prefix):])
+    return _packaged_digest(identifier[len(prefix):])
+
+
+def _packaged_digest(name):
+    """Read pinned code and contracts without exposing installation paths."""
     try:
-        return hashlib.sha256(resource.read_bytes()).hexdigest()
+        data = files("pipeline.v4").joinpath(name).read_bytes()
     except OSError:
-        raise V4Error("semantic_dependency_mismatch", "A packaged semantic module is unavailable.", "Restore the installed package or its pinned environment.") from None
+        raise V4Error("semantic_dependency_mismatch", "A required package resource is unavailable.",
+                      "Restore the installed package or its pinned environment.") from None
+    return hashlib.sha256(data).hexdigest()
 
 
 def unicode_dependency():
     c.require_unicode()
-    return {"name": "unicode-data", "version": c.UNICODE_VERSION,
-            "sha256": sha256_file(Path(unicodedata.__file__))}
+    try:
+        digest = sha256_file(Path(unicodedata.__file__))
+    except OSError:
+        raise V4Error("semantic_dependency_mismatch", "The Unicode implementation is unavailable.",
+                      "Restore the pinned runtime.") from None
+    return {"name": "unicode-data", "version": c.UNICODE_VERSION, "sha256": digest}
 
 
 def default_transforms(config):
@@ -140,7 +150,7 @@ def native_names_parser_descriptor(header_sha256):
             "header_member": "Doc/OS_Open_Names_Header.csv", "header_sha256": header_sha256,
             "code": [{"module": MODULE_PREFIX + name, "sha256": semantic_module_digest(MODULE_PREFIX + name)}
                      for name in sorted(modules)],
-            "resources": [{"name": name, "sha256": hashlib.sha256(files("pipeline.v4").joinpath(name).read_bytes()).hexdigest()}
+            "resources": [{"name": name, "sha256": _packaged_digest(name)}
                           for name in resources]}
 
 
