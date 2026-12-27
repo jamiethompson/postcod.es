@@ -158,6 +158,17 @@ whole-roster check per probe still scales poorly as file count grows.
 
 ### Damage and recovery
 
+During reuse we may know the saved copy's ID before checking its parents.
+A shared authorization failure at any depth keeps its original refusal and
+stops scheduling. It must never create a storage incident against the copy
+being checked. A changed parser or invalid shared filename can return
+`schema_mismatch` (exit 2). An unreadable installed definition returns
+`semantic_dependency_mismatch` (exit 2) without a local path. Restoring the
+shared input allows verification of the original copy again.
+[Real database tests](../../../../tests/test_v4_run_authority.py) also delete
+the stored list of output relations to check that actual damage still causes
+quarantine.
+
 Default reuse of changed/missing physical data records a separate integrity
 incident, quarantines admission and fails the current run. It never edits a
 completed node or erases its original receipt. Explicit rebuild computes fresh

@@ -271,8 +271,16 @@ folder it cannot open. That folder could contain an extra copy of a file.
 The importer has to be able to check. Restore access and make sure the
 contents match the original list before trying again.
 
-The scheduler also stops when permission is withdrawn. The one or two jobs
-already in progress must still pass their final checks before saving anything.
+The scheduler also stops when permission is withdrawn or an installed file
+needed to read the data goes missing. The one or two jobs already in progress
+must still pass their final checks before saving anything.
+
+Imagine we are checking a saved directory of postcodes. While we check one
+of its source files, we discover that the installed list of expected tiles
+has disappeared. We stop and report the missing resource. We can still use
+the saved directory after restoring the installation and checking it again.
+If a table belonging to the saved directory itself is missing, we set that
+copy aside and record the damage. Only the second case needs a rebuild.
 
 On a later attempt we check permission again and verify each completed file.
 The database holds the permission record steady until it has saved which

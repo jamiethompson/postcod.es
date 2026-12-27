@@ -32,7 +32,11 @@ class AuthorizationGrowthTests(unittest.TestCase):
         cls.lab = cls.resources.enter_context(harness.postgres(Path(os.environ['V4_TEST_POSTGRES_BIN'])))
 
     def fixture(self, input_count, rows_per_added_file):
-        temp = tempfile.TemporaryDirectory(prefix='authorization-growth-')
+        # Only the small source fixture goes on hosted Linux tmpfs. The owned
+        # PostgreSQL cluster remains in harness.postgres's /tmp directory.
+        hosted_linux = sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'
+        temp = tempfile.TemporaryDirectory(prefix='authorization-growth-',
+                                           dir='/dev/shm' if hosted_linux else None)
         self.addCleanup(temp.cleanup)
         root = Path(temp.name).resolve()
         dsn, target = database(self.lab, root)
@@ -95,7 +99,7 @@ class AuthorizationGrowthTests(unittest.TestCase):
         self.assertEqual(counts['locked_grant_versions'], live_checks, dict(counts))
         # Each operation must either prove the tree is unchanged or list it.
         self.assertEqual(counts['check_roster'] + counts['clean'], live_checks, dict(counts))
-        if counts['clean']:
+        if expected_walks is not None:
             self.assertEqual(counts['check_roster'], expected_walks, dict(counts))
         print('authorization growth:', input_count, dict(counts), flush=True)
         return result
@@ -107,23 +111,41 @@ class AuthorizationGrowthTests(unittest.TestCase):
         return {node['role']: tuple(node[field] for field in fields)
                 for node in result['nodes'] if node['stage'] == 'I'}
 
+    def check_commands(self, input_count, rows_per_added_file, *, fallback=False):
+        dsn, target, path, lock = self.fixture(input_count, rows_per_added_file)
+        known_supported = (sys.platform == 'darwin' or
+                           (sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'))
+
+        def ingest(workers):
+            return run_lock(dsn, target, path, checkout='a' * 40, through='I', workers=workers)
+
+        def walks(live_checks, native_walks):
+            if fallback:
+                return live_checks
+            return native_walks if known_supported else None
+
+        cold_checks, reuse_checks, inspect_checks = (3 * input_count + 4,
+                                                    input_count + 4, input_count + 3)
+        cold = self.measure(lambda: ingest(1), input_count, cold_checks, walks(cold_checks, 1))
+        reused = self.measure(lambda: ingest(2), input_count, reuse_checks, walks(reuse_checks, 1))
+        inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
+                                 input_count, inspect_checks, walks(inspect_checks, 2))
+        original = self.intake_receipts(cold)
+        self.assertCountEqual(original, ['I:' + item['role'] for item in lock['inputs']])
+        self.assertEqual(original, self.intake_receipts(reused))
+        self.assertEqual(original, self.intake_receipts(inspected))
+        self.assertTrue(all(node['decision'] == 'verified_reuse'
+                            for node in reused['nodes'] if node['stage'] == 'I'))
+
     def test_setup_reuse_and_inspection_validate_each_input_once(self):
         # Tenfold file growth; added files also cover one and ten rows. This
         # checks operation counts, not national throughput or memory acceptance.
         for input_count, rows_per_added_file in ((10, 1), (100, 10)):
             with self.subTest(inputs=input_count, rows_per_added_file=rows_per_added_file):
-                dsn, target, path, lock = self.fixture(input_count, rows_per_added_file)
+                self.check_commands(input_count, rows_per_added_file)
 
-                def ingest(workers):
-                    return run_lock(dsn, target, path, checkout='a' * 40, through='I', workers=workers)
-
-                cold = self.measure(lambda: ingest(1), input_count, 3 * input_count + 4, 1)
-                reused = self.measure(lambda: ingest(2), input_count, input_count + 4, 1)
-                inspected = self.measure(lambda: inspect_run(dsn, target, path, reused['run_id']),
-                                         input_count, input_count + 3, 2)
-                original = self.intake_receipts(cold)
-                self.assertCountEqual(original, ['I:' + item['role'] for item in lock['inputs']])
-                self.assertEqual(original, self.intake_receipts(reused))
-                self.assertEqual(original, self.intake_receipts(inspected))
-                self.assertTrue(all(node['decision'] == 'verified_reuse'
-                                    for node in reused['nodes'] if node['stage'] == 'I'))
+    def test_disabled_observer_walks_every_live_check_and_preserves_receipts(self):
+        # One small whole-command case proves the conservative fallback without
+        # repeating the growth fixtures or depending on the host filesystem.
+        with patch.object(FolderChanges, 'watch', lambda self, directory: self.disable()):
+            self.check_commands(10, 1, fallback=True)

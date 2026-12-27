@@ -100,3 +100,5 @@ distinguish the packaged list of expected filenames from the live check of
 the files on disk. Every authorization still checks the complete directory.
 
 V4 [execution permissions and folder checks](../spec/pipeline_v4/m3/authorization-scaling.md#what-one-command-can-share) separate the instructions shared by workers from changes each worker must detect.
+[Shared refusals and recovery](../spec/pipeline_v4/m2/execution.md#damage-and-recovery)
+explain when a saved copy can be checked again and when to quarantine it.

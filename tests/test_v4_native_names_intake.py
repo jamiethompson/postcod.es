@@ -237,6 +237,50 @@ class NativeNamesIntakeTests(unittest.TestCase):
                     self.store.authorize(conn, checked)
                 self.assertEqual(caught.exception.code, 'schema_mismatch')
 
+    def test_unavailable_packaged_contract_stops_input_queue_without_exposing_paths(self):
+        lock = self.resolve()
+        lock_path = self.root / 'lock.json'
+        service.write_lock(lock, lock_path)
+        with self.store.connect() as conn:
+            register_grants(conn, lock)
+
+        read = Path.read_bytes
+        reuse = PostgresStore.reuse_if_verified
+        for workers, name, failure in (
+            (1, 'native_open_names_members.json', FileNotFoundError),
+            (2, 'native_open_names_local_types.json', PermissionError),
+        ):
+            with self.subTest(workers=workers, resource=name):
+                starts = []
+
+                def begin_probe(store, run_id, node, checked):
+                    starts.append(node['role'])
+                    return reuse(store, run_id, node, checked)
+
+                def unavailable_after_setup(path):
+                    if starts and path.name == name:
+                        raise failure('private-install-path/' + name)
+                    return read(path)
+
+                with patch.object(PostgresStore, 'reuse_if_verified', begin_probe), \
+                        patch.object(Path, 'read_bytes', unavailable_after_setup), \
+                        self.assertRaises(V4Error) as caught:
+                    run_lock(self.dsn, self.target, lock_path, checkout='a' * 40,
+                             through='I', workers=workers)
+                error = caught.exception
+                self.assertEqual((error.code, error.exit_code, error.stops_run),
+                                 ('semantic_dependency_mismatch', 2, True))
+                self.assertNotIn('private-install-path', error.detail + error.recovery)
+                self.assertGreater(len(starts), 0)
+                self.assertLessEqual(len(starts), workers)
+                with self.store.connect() as conn:
+                    self.assertEqual(conn.execute(
+                        "SELECT count(*) FROM v4_meta.run_node WHERE node_role LIKE 'I:%'"
+                    ).fetchone()[0], 0)
+                    self.assertEqual(conn.execute(
+                        'SELECT count(*) FROM v4_meta.materialization_incident'
+                    ).fetchone()[0], 0)
+
     def test_missing_duplicate_unexpected_and_mixed_tiles_refuse_before_source_reads(self):
         for mutation in ('missing', 'duplicate', 'unexpected', 'mixed'):
             request = deepcopy(self.request)

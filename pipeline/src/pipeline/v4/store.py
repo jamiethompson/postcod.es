@@ -46,18 +46,19 @@ class PostgresStore:
             yield conn
 
     def authorize(self, conn, lock):
-        if self._run is not None and self._run.lock is lock:
-            try:
+        try:
+            if self._run is not None and self._run.lock is lock:
                 return self._run.recheck(conn)
-            except V4Error as error:
-                # A broken grant record or installed parser affects every job,
-                # just like a revoked permission or a changed shared folder.
-                error.stops_run = True
-                raise
-        # Standalone callers may edit ordinary dictionaries between calls.
-        records=locked_current_grants(conn, (record['id'] for record in lock['grants']))
-        validate_lock(lock,environment=self.selected.environment,root=self.selected.root,grant_records=records)
-        return records
+            # Standalone callers may edit ordinary dictionaries between calls.
+            records = locked_current_grants(conn, (record['id'] for record in lock['grants']))
+            validate_lock(lock, environment=self.selected.environment, root=self.selected.root,
+                          grant_records=records)
+            return records
+        except V4Error as error:
+            # Authorization checks shared inputs and definitions. A refusal
+            # applies to every job, including when inspecting a cached parent.
+            error.stops_run = True
+            raise
 
     def register_run(self,conn,lock,*,run_id,checkout,actor):
         require(re.fullmatch(r'[0-9a-f]{40}',checkout) is not None,'checkout_invalid','A full reviewed checkout revision is required.','Pass --checkout with the exact source revision.')
@@ -320,7 +321,11 @@ class PostgresStore:
                 check_grant_times(lock['grants'])
                 return result
         except V4Error as error:
-            identifier=observation.get('materialization_id')
+            # A parent can discover a shared refusal after we observed the
+            # outer copy. That refusal says nothing about the copy's health.
+            if error.stops_run:
+                raise
+            identifier = observation.get('materialization_id')
             if identifier is not None and error.code in ('cache_integrity_mismatch','schema_mismatch','provenance_broken','lineage_mismatch'):
                 self.incident(node['node_key'],identifier,'cache_integrity_mismatch',{'failure_code':error.code})
                 raise V4Error('cache_integrity_mismatch','The committed materialization failed physical validation.','Use explicit --rebuild to compare a replacement while retaining history.',4) from None

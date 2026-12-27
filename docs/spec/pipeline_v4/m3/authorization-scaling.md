@@ -49,6 +49,28 @@ Links, unsupported storage, exhausted watches, queue overflow and lost
 observation all require full listings. A directory event tells us to look
 again. It never proves that the contents of an individual file are correct.
 
+### Failure paths count too
+
+- A permission can be replaced while the locking query is waiting. Its new
+  revision may have no matching record in the snapshot that began the query.
+  Only if the result is short, repeat the same locking query once in a fresh
+  statement snapshot. A complete changed result triggers full validation.
+  Revocation and a different allowed revision retain their specific refusal
+  codes. A second short result refuses with `grant_review_required`. Partial
+  results never authorize work. The [concurrency test](../../../../tests/test_v4_run_authority.py)
+  checks the writer is actually blocking the reader before committing.
+- Missing or unreadable shared definitions stop the queue. The
+  [Names test](../../../../tests/test_v4_native_names_intake.py) removes
+  access to one packaged contract after setup and checks that at most one
+  input per worker starts. No input is admitted. An individual damaged tile
+  still allows the other 818 tiles to be saved for recovery.
+- On the local Mac data volume and hosted Linux temporary memory filesystem,
+  [whole-command tests](../../../../tests/test_v4_authorization_growth.py)
+  require one full inventory during intake, one during reuse and two during
+  inspection. A forced fallback with ten inputs requires 34, 14 and 13 full
+  inventories respectively. Both paths verify the saved copies and their
+  content, lineage and physical hashes.
+
 ### Count all the work
 
 The [growth regression](../../../../tests/test_v4_authorization_growth.py)
